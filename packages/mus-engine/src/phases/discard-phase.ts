@@ -149,6 +149,7 @@ export function handleSubmitDiscard(
       ...state,
       phase: "SPEAK_MUS",
       rngSeed: workingSeed,
+      lastSignal: null,
       hand: {
         ...hand,
         manoSeat: nextManoSeat,

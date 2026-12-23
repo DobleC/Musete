@@ -45,6 +45,17 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     );
     expect(screen.getByRole("button", { name: /^40 piedras$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^30 piedras$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Mejor de 3$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Mejor de 5$/i })).toBeTruthy();
+    expect(useSessionStore.getState().lobby?.rules.gamesPerVaca).toBe(3);
+    fireEvent.click(screen.getByRole("button", { name: /^Mejor de 5$/i }));
+    await waitFor(() => {
+      expect(useSessionStore.getState().lobby?.rules.gamesPerVaca).toBe(5);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Mejor de 3$/i }));
+    await waitFor(() => {
+      expect(useSessionStore.getState().lobby?.rules.gamesPerVaca).toBe(3);
+    });
     expect(screen.getByRole("button", { name: /^Presenciales$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Táctiles$/i })).toBeTruthy();
     expect(screen.queryByText(/Sillas en cruz/i)).toBeNull();
@@ -124,37 +135,36 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
       expect(screen.getByTestId("lobby-seat-name-2").textContent).toBe("Lucía");
     });
 
-    // Host kicks "Lucía" from Silla 3 -> seat returns to empty
+    // Host kicks "Lucía" from Silla 3 -> seat returns to empty, then assigns CPU · Extrema
     fireEvent.click(screen.getByTestId("kick-seat-btn-2"));
+    await waitFor(() => expect(useSessionStore.getState().lobby?.seats[2].kind).toBe("EMPTY"));
+
+    const seat3Select = screen.getByLabelText("Configurar asiento 3") as HTMLSelectElement;
+    expect(Array.from(seat3Select.options).map((o) => o.textContent)).toContain("CPU · Extrema");
+    fireEvent.change(seat3Select, { target: { value: "EXTREMA" } });
     await waitFor(() => {
-      expect(useSessionStore.getState().lobby?.seats[2].kind).toBe("EMPTY");
+      expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
     });
+    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("CPU Extrema");
+    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("Asiento CPU · Extrema");
 
-    const startBtn = screen.getByRole("button", {
-      name: /^Empezar$/i,
-    }) as HTMLButtonElement;
+    const startBtn = screen.getByRole("button", { name: /^Empezar$/i }) as HTMLButtonElement;
     expect(startBtn.disabled).toBe(false);
-
     fireEvent.click(startBtn);
 
-    await waitFor(() => {
-      expect(screen.getByTestId("game-table-screen")).toBeTruthy();
-    });
-    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({
-      kind: "BOT",
-      displayName: "CPU 2",
-      botProfile: "OPTIMA",
-    });
+    await waitFor(() => expect(screen.getByTestId("game-table-screen")).toBeTruthy());
+    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "OPTIMA" });
+    expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
   });
 
-  it("renders all 8 RulesManualModal chapters including Tembleque glossary, '¡Fuera!', and zero 'Adentro'", async () => {
+  it("renders all 9 RulesManualModal chapters including Tembleque glossary, Strategy Guide, '¡Fuera!', and zero 'Adentro'", async () => {
     setPlatformAdapterForTesting(new WebPlatformAdapter());
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Reglamento$/i }));
     const modal = screen.getByTestId("rules-manual-modal");
     expect(modal).toBeTruthy();
-    expect(RULES_CHAPTERS.length).toBe(8);
+    expect(RULES_CHAPTERS.length).toBe(9);
 
     const visitedTexts: string[] = [modal.textContent ?? ""];
     for (let i = 1; i < RULES_CHAPTERS.length; i += 1) {
@@ -188,6 +198,16 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     expect(screen.getByTestId("rules-card-copas_7")).toBeTruthy();
     expect(screen.getByTestId("rules-card-oros_10")).toBeTruthy();
 
+    // Jump directly to Strategy Guide tab and verify example cards & quantitative takeaways
+    fireEvent.click(screen.getByTestId("rules-chapter-tab-estrategia-optima"));
+    expect(screen.getByText("Guía Táctica de Mesa (Lecciones de CPU Extrema)")).toBeTruthy();
+    expect(screen.getByTestId("rules-card-oros_12")).toBeTruthy();
+    expect(screen.getByTestId("rules-card-copas_7")).toBeTruthy();
+    expect(screen.getByTestId("rules-card-espadas_7")).toBeTruthy();
+    expect(screen.getByTestId("rules-card-bastos_4")).toBeTruthy();
+    expect(modal.textContent ?? "").toContain("GUIA_MAESTRA_MUS_OPTIMO.md");
+    expect(modal.textContent ?? "").not.toMatch(BANNED_UI_TERMS);
+
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("rules-manual-modal")).toBeNull();
 
@@ -212,12 +232,9 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     // 1. Only Wi-Fi active -> no selector, uses Wi-Fi URL
     useSessionStore.setState({
       hostServerInfo: {
-        port: 6498,
-        pin: "4821",
-        roomName: "Mesa Red",
+        port: 6498, pin: "4821", roomName: "Mesa Red",
         interfaces: [{ name: "wlan0", ip: "192.168.10.243", priority: 100, kind: "wifi" }],
-        primaryUrl: "http://192.168.10.243:6498/?pin=4821",
-        allUrls: ["http://192.168.10.243:6498/?pin=4821"],
+        primaryUrl: "http://192.168.10.243:6498/?pin=4821", allUrls: ["http://192.168.10.243:6498/?pin=4821"],
       },
       selectedQrUrl: null,
     });
@@ -231,12 +248,9 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     act(() => {
       useSessionStore.setState({
         hostServerInfo: {
-          port: 6498,
-          pin: "4821",
-          roomName: "Mesa Red",
+          port: 6498, pin: "4821", roomName: "Mesa Red",
           interfaces: [{ name: "swlan0", ip: "192.168.43.1", priority: 92, kind: "hotspot" }],
-          primaryUrl: "http://192.168.43.1:6498/?pin=4821",
-          allUrls: ["http://192.168.43.1:6498/?pin=4821"],
+          primaryUrl: "http://192.168.43.1:6498/?pin=4821", allUrls: ["http://192.168.43.1:6498/?pin=4821"],
         },
         selectedQrUrl: null,
       });

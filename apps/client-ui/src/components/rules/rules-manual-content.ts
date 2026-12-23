@@ -2,6 +2,7 @@ import {
   CASTIZO_GLOSSARY_CHAPTER,
   type RulesCastizoGlossaryEntry,
 } from "./rules-castizo-glossary.js";
+import { STRATEGY_GUIDE_CHAPTER } from "./rules-strategy-guide.js";
 
 export type { RulesCastizoGlossaryEntry };
 
@@ -50,7 +51,7 @@ export const RULES_CHAPTERS: readonly [
       },
       {
         heading: "Piedras, juegos y vaca",
-        body: "Cada juego se disputa por defecto a 40 piedras (8 amarracos de 5 tantos), pudiendo fijarse en sala a 30 piedras (6 amarracos). La vaca completa se juega al mejor de 3 juegos: vence la primera pareja que cierre 2 juegos.",
+        body: "Cada juego se disputa por defecto a 40 piedras (8 amarracos de 5 tantos), pudiendo fijarse en sala a 30 piedras (6 amarracos). La vaca se juega por defecto al mejor de 3 juegos (gana quien cierre 2 juegos) o configurable al mejor de 5 juegos (gana quien cierre 3 juegos).",
       },
     ],
     callout:
@@ -94,7 +95,7 @@ export const RULES_CHAPTERS: readonly [
       },
       {
         heading: "Hablar el Mus por parejas en el resto de la vaca",
-        body: "Fijada la primera Mano, las señas quedan habilitadas y el Mus se habla siempre por parejas: primero habla la pareja de la Mano (la Mano y su compañero de enfrente pueden pedir Mus en cualquier orden entre ellos) y, solo si ambos se dan Mus, habla después la pareja del Postre (los otros dos jugadores, también en cualquier orden dentro de su pareja). Basta que uno diga Corto para abrir la Grande de Mano a Postre; al cerrar la mano, el mazo pasa una silla a la derecha.",
+        body: "Fijada la primera Mano, las señas quedan habilitadas y el Mus se habla siempre por parejas: primero habla la pareja de la Mano (la Mano y su compañero de enfrente pueden pedir Mus en cualquier orden entre ellos) y, solo si ambos se dan Mus, habla después la pareja del Postre (los otros dos jugadores, también en cualquier orden dentro de su pareja). Quien corta el Mus habla primero en la Grande (siguiendo el orden natural desde él) y en la Chica vuelve a empezar la Mano.",
       },
     ],
   },
@@ -198,4 +199,5 @@ export const RULES_CHAPTERS: readonly [
     ],
   },
   CASTIZO_GLOSSARY_CHAPTER,
+  STRATEGY_GUIDE_CHAPTER,
 ];

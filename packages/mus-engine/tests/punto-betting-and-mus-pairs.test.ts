@@ -120,9 +120,18 @@ describe("GP-10: Mus Speaking Order by Pairs (BUG-012) & Full Punto Lance (BUG-0
       for (let idx = 0; idx < mano; idx++) {
         s = step(s, { type: "SPEAK_MUS", seat: pairOrder[idx]!, decision: "MUS" }).state;
       }
-      s = step(s, { type: "SPEAK_MUS", seat: pairOrder[mano]!, decision: "CORTAR_MUS" }).state;
+      const cutterSeat = pairOrder[mano]!;
+      s = step(s, { type: "SPEAK_MUS", seat: cutterSeat, decision: "CORTAR_MUS" }).state;
       expect(s.phase).toBe("LANCE_GRANDE");
       expect(s.hand?.manoSeat).toBe(mano);
+      expect(s.hand?.currentBetting?.eligibleSeats).toEqual(getSpeakingOrder(cutterSeat));
+      expect(s.hand?.activeSeat).toBe(cutterSeat);
+
+      // Once Grande passes in order from cutterSeat, Chica restarts at manoSeat!
+      for (const seat of getSpeakingOrder(cutterSeat)) {
+        s = step(s, { type: "LANCE_PASO", seat }).state;
+      }
+      expect(s.phase).toBe("LANCE_CHICA");
       expect(s.hand?.currentBetting?.eligibleSeats).toEqual(getSpeakingOrder(mano));
       expect(s.hand?.activeSeat).toBe(mano);
     }

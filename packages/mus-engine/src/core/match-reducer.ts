@@ -41,6 +41,7 @@ export function createMatch(options: CreateMatchOptions = {}): MatchState {
     gameNumber: 1,
     scores: { TEAM_A: 0, TEAM_B: 0 },
     gamesWon: { TEAM_A: 0, TEAM_B: 0 },
+    vacasWon: { TEAM_A: 0, TEAM_B: 0 },
     nextInitialManoSeat: options.initialManoSeat ?? 0,
     hand: null,
     lastSignal: null,

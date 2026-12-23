@@ -83,24 +83,36 @@ describe("Sacred Settlement Order, 'Estar Adentro' & Signals", () => {
     });
   });
 
-  it("closes the game immediately on a mid-hand Dejada without revealing hidden hands", () => {
+  it("closes the game immediately on a mid-hand Dejada without revealing hidden hands (best of 3 and best of 5)", () => {
     let s = must(createMatch({ initialManoSeat: 0, rngSeed: 1337 }), { type: "START_MATCH" });
-    s = { ...s, scores: { TEAM_A: 39, TEAM_B: 10 }, gamesWon: { TEAM_A: 2, TEAM_B: 0 } };
+    s = { ...s, scores: { TEAM_A: 39, TEAM_B: 10 }, gamesWon: { TEAM_A: 1, TEAM_B: 0 } };
 
     s = must(s, { type: "SPEAK_MUS", seat: 0, decision: "CORTAR_MUS" });
     s = must(s, { type: "LANCE_ENVIDO", seat: 0, amount: 2 });
     s = must(s, { type: "LANCE_NO_QUIERO", seat: 1 });
     s = must(s, { type: "LANCE_NO_QUIERO", seat: 3 });
 
-    // Immediate game & Vaca win (3rd game)! Cards remain private (revealedHands === null)
+    // Immediate game & Vaca win (2nd game in best-of-3)! Cards remain private (revealedHands === null)
     expect(s.phase).toBe("GAME_FINISHED");
     expect(s.scores.TEAM_A).toBe(40);
-    expect(s.gamesWon.TEAM_A).toBe(3);
+    expect(s.gamesWon.TEAM_A).toBe(2);
+    expect(s.vacasWon?.TEAM_A).toBe(1);
     expect(s.matchWinnerTeam).toBe("TEAM_A");
     expect(s.hand?.showdown?.revealedHands).toBeNull();
 
     s = must(s, { type: "CONTINUE_AFTER_SHOWDOWN" });
     expect(s.phase).toBe("MATCH_FINISHED");
+
+    // In best-of-5 (gamesPerVaca: 5), winning 2nd game continues to Game 3, and 3rd game wins the Vaca
+    let s5 = must(createMatch({ initialManoSeat: 0, rngSeed: 1337, config: { gamesPerVaca: 5 } }), { type: "START_MATCH" });
+    s5 = { ...s5, scores: { TEAM_A: 39, TEAM_B: 10 }, gamesWon: { TEAM_A: 1, TEAM_B: 0 } };
+    s5 = must(s5, { type: "SPEAK_MUS", seat: 0, decision: "CORTAR_MUS" });
+    s5 = must(s5, { type: "LANCE_ENVIDO", seat: 0, amount: 2 });
+    s5 = must(s5, { type: "LANCE_NO_QUIERO", seat: 1 });
+    s5 = must(s5, { type: "LANCE_NO_QUIERO", seat: 3 });
+    expect(s5.gamesWon.TEAM_A).toBe(2);
+    expect(s5.vacasWon?.TEAM_A).toBe(0);
+    expect(s5.matchWinnerTeam).toBeNull();
   });
 
   it("settles Punto lance (both Pass and Dejada) and enforces Signal mode rules", () => {

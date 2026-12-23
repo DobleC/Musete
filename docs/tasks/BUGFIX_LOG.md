@@ -31,6 +31,7 @@
 | **BUG-021** | Pruebas en vivo | Orden de respuesta a envites según Mano en vez de a la derecha del apostador, salto instantáneo en `No quiero`, bocadillo `"Descarto X"` congelado hasta el 4.º descarte y desglose incompleto en paso/reenvite rechazado. | `[x]` Resuelto |
 | **BUG-022** | Iteración 4 / UX-4 | Aviso de seña enviada flotando permanentemente en el dispositivo emisor, cartas propias visibles de cara durante el reparto 1 a 1 antes del 4.º naipe, redundancia del texto de mano en centro y recorte de `Pares/Juego` en compañero. | `[x]` Resuelto |
 | **BUG-023** | Pruebas en vivo | Las piedras del recuento de lances aparecían visualmente en la mesa antes de llegar al recuento (durante las pausas de cierre/declaración) en vez de cobrarse en vivo solo las dejadas y mostrarse las del recuento a partir de la siguiente mano. | `[x]` Resuelto |
+| **BUG-024** | Pruebas en vivo | Ajustes de reglamento y UX: Piara (4 cerdos), apertura de Grande por quien corta, vaca al mejor de 3/5 con contadores de juegos y vacas, colores Dorado/Plateado por pareja, aviso de lance en paso, limpieza de texto en dejada y acta en 3 columnas. | `[x]` Resuelto |
 
 ---
 
@@ -562,3 +563,30 @@
   - `apps/client-ui/tests/table-declaration-choreography.test.tsx`
 - **Barrera Anti-Regresión:**
   - Test en `apps/client-ui/tests/table-declaration-choreography.test.tsx` verificando que las monedas en `seat-amarracos-*` no suman los puntos de liquidación durante las declaraciones ni en `HAND_SHOWDOWN`, y que aparecen exactamente al ejecutar `CONTINUE_AFTER_SHOWDOWN`.
+
+---
+
+### BUG-024 — Ajustes de reglamento (apertura en Grande por quien corta, vaca al mejor de 3/5, Piara) y pulido visual de equipos, avisos y acta en 3 columnas
+- **Fecha:** 2026-12-23
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. Los 4 cerdos se rotulaban como `"Barco"` en lugar de `"Piara"`.
+  2. Cuando un jugador distinto de la Mano cortaba el Mus en manos normales, `La Grande` empezaba en la Mano en lugar de empezar en quien cortó y seguir en orden natural desde él (volviendo a la Mano al pasar a `La Chica`).
+  3. En la sala no se podía elegir si la vaca era al mejor de 3 o al mejor de 5 debajo del selector de piedras, el motor exigía `gamesPerVaca` victorias en lugar de la mayoría (`Math.ceil(gamesPerVaca / 2)`), y en el acta de recuento el icono de vaca contaba juegos en lugar de separar juegos y vacas.
+  4. Los colores de texto de ambos equipos no se diferenciaban con suficiente claridad (faltaba distinguir Pareja A en dorado y Pareja B en plateado).
+  5. En el acta de recuento, el texto explicativo de los lances podía saltar debajo del nombre del lance en vez de maquetarse en 3 columnas, el título al ganar juego incluía `(1-3)` / `(2-4)` y `· ¡Fuera!`, y encima de las manos descubiertas aparecía el texto redundante `"Mano: asiento X"`.
+  6. Al quedar un lance en paso no se mostraba un aviso central indicándolo, y en el cartel de envite no querido se repetían tanto `(+1 piedra)` arriba como `"En <Lance>"` abajo.
+- **Solución Aplicada:**
+  1. Actualizado `detectCastizoHandBadge` (`packages/mus-engine/src/evaluators/hand-names.ts`) para devolver `label: "Piara"` con 4 cerdos.
+  2. Actualizados `handleSpeakMus` (`mus-phase.ts`) y `enterGrandeLance` (`lance-declaration.ts`) para que quien dice `CORTAR_MUS` sea el primero en hablar en `La Grande` (`getSpeakingOrder(cutterSeat)`), manteniendo el inicio en `manoSeat` a partir de `La Chica`.
+  3. Actualizado `scoring-settlement.ts` con `gamesToWinVaca = Math.ceil(state.config.gamesPerVaca / 2)` y `vacasWon`, añadido el selector **Mejor de 3 / Mejor de 5** en `RoomRulesForm.tsx`, y creado `JuegoMarkIcon` en `MusIcons.tsx` para mostrar en `HandShowdownModal.tsx` tanto los juegos ganados como las vacas ganadas.
+  4. Aplicados colores de texto diferenciados: dorado (`text-brass-300`) para **Pareja A** y plateado (`text-silver-300`) para **Pareja B** en `LobbySeatCard.tsx`, `SideRivalRail.tsx`, `TopPartnerPod.tsx`, `ViewerStatusStrip.tsx`, `TableSeatAvatar.tsx`, `FloatingTableMenu.tsx`, `HandShowdownModal.tsx` y `ShowdownRevealedHandsGrid.tsx`.
+  5. Maquetadas las filas de `HandShowdownModal.tsx` en rejilla de 3 columnas (`grid-cols-[4.25rem_minmax(0,1fr)_auto]`), simplificado `formatTeamLabel` a `"Pareja A"` / `"Pareja B"` y el título de juego ganado a `"<Pareja> gana el juego"`, eliminado `"Mano: asiento X"` en `ShowdownRevealedHandsGrid.tsx` y resaltado el contenedor e insignia de la Mano.
+  6. Añadido el paso de aviso `"<Lance> en paso / Queda en paso para el recuento"` en `table-bet-resolution-beats.ts` y `presentation-timing.ts`, y transformado el aviso de dejada en `"Envite a <Lance> no querido / Cobran una piedra de dejada"` (o `"Reenvite a <Lance> no querido"`).
+- **Archivos Afectados:**
+  - `packages/mus-engine/src/{evaluators/hand-names,phases/mus-phase,phases/lance-declaration,phases/scoring-settlement,core/match-reducer,types/state.types}.ts`
+  - `packages/shared-protocol/src/{schemas/public-view.schema,security/project-player-view}.ts`
+  - `apps/client-ui/src/components/{RoomRulesForm,GameTableScreen,lobby/LobbySeatCard,icons/MusIcons,cards/SideRivalRail,cards/TopPartnerPod,cards/ViewerStatusStrip,table/TableSeatAvatar,table/FloatingTableMenu,table/HandShowdownModal,table/ShowdownRevealedHandsGrid,table/table-helpers}.tsx`
+  - `apps/client-ui/src/presentation/{presentation-timing,table-bet-resolution-beats,table-transition-beats}.ts`
+- **Barrera Anti-Regresión:**
+  - Tests actualizados en `castizo-variants-and-names.test.ts`, `punto-betting-and-mus-pairs.test.ts`, `scoring-adentro.test.ts`, `game-table-ui.test.tsx`, `table-declaration-choreography.test.tsx` y `lobby-ui.test.tsx`.

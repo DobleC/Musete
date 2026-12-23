@@ -44,7 +44,7 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
       meaning: "Nombre castizo tradicional que reciben los Reyes en la mesa de Mus.",
     },
     {
-      term: "Barco (o Piara)",
+      term: "Piara (o Barco)",
       composition: "Cuatro Cerdos",
       meaning: "Jugada cumbre en Grande y Duples máximos de Reyes (40 puntos al Juego).",
     },

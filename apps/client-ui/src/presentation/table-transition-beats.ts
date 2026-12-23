@@ -110,7 +110,7 @@ export function appendTransitionBeats(
     juegoRound,
   });
 
-  if (hasClosingVoiceBeforeDeclarations(recentEvents)) {
+  if (!hasClosingBetHold && hasClosingVoiceBeforeDeclarations(recentEvents)) {
     const settleMs = scaleDurationMs(CHICA_VOICE_SETTLE_MS, speed);
     if (settleMs > 0) {
       const prevPhase: MatchPhase = paresRound ? "LANCE_CHICA" : "LANCE_PARES";

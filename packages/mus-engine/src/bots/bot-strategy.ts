@@ -6,6 +6,10 @@ import { evaluatePares } from "../evaluators/pares.js";
 import { evaluateHandPoints } from "../evaluators/juego-punto.js";
 import type { BotProfile } from "./bot-types.js";
 import {
+  selectExtremeCpuDiscards,
+  shouldExtremeCpuCutMus,
+} from "./extreme-mus-discard.js";
+import {
   selectOptimalCpuDiscards,
   shouldOptimalCpuCutMus,
 } from "./optimal-mus-discard.js";
@@ -72,6 +76,22 @@ export function shouldBotCutMus(
   profile: BotProfile,
   unitFloat = 0.5
 ): boolean {
+  if (profile === "EXTREMA") {
+    return shouldExtremeCpuCutMus(
+      {
+        config,
+        phase: "SPEAK_MUS",
+        scores: { TEAM_A: 0, TEAM_B: 0 },
+        seat: 0,
+        myHand: hand,
+        currentBetting: null,
+        decisionSeed: 1,
+      },
+      undefined,
+      unitFloat
+    );
+  }
+
   if (profile === "OPTIMA") {
     return shouldOptimalCpuCutMus(
       {
@@ -122,6 +142,18 @@ export function selectBotDiscards(
   config: RoomRulesConfig,
   profile: BotProfile = "ESTANDAR"
 ): readonly CardId[] {
+  if (profile === "EXTREMA") {
+    return selectExtremeCpuDiscards({
+      config,
+      phase: "DISCARD",
+      scores: { TEAM_A: 0, TEAM_B: 0 },
+      seat: 0,
+      myHand: hand,
+      currentBetting: null,
+      decisionSeed: 1,
+    });
+  }
+
   if (profile === "OPTIMA") {
     return selectOptimalCpuDiscards({
       config,

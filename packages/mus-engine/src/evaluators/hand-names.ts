@@ -95,7 +95,7 @@ export function detectCastizoHandBadge(
   }
 
   if (cerdos === 4) {
-    return { id: "BARCO", label: "Barco", subtitle: "Cuatro cerdos" };
+    return { id: "BARCO", label: "Piara", subtitle: "Cuatro cerdos" };
   }
   if (cerdos === 3 && pitos === 1) {
     return {

@@ -66,7 +66,7 @@ export function SideRivalRail({
       ? occupant.displayName
       : `Asiento ${seat + 1}`;
 
-  const accentText = team === "TEAM_A" ? "text-brass-300" : "text-copper-300";
+  const accentText = team === "TEAM_A" ? "text-brass-300" : "text-silver-300";
   const borderClass = isActiveTurn
     ? "border-brass-400 bg-wood-900 ring-2 ring-brass-400/65"
     : "border-wood-700/80 bg-wood-900/90";
@@ -103,7 +103,7 @@ export function SideRivalRail({
           {isBot && (
             <AutomataSeatIcon size={11} className={`shrink-0 ${accentText}`} />
           )}
-          <span className="truncate text-[11px] font-bold leading-tight text-ivory-100">
+          <span className={`truncate text-[11px] font-bold leading-tight ${accentText}`}>
             {displayName}
           </span>
           {isDisconnected && (
@@ -119,9 +119,9 @@ export function SideRivalRail({
           {isMano && (
             <span
               title="Mano"
-              className="inline-flex items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-400/40 bg-wood-800 px-1 text-[9px] font-bold text-brass-300"
+              className="inline-flex items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 text-[9px] font-bold text-ivory-100"
             >
-              <ManoCrownIcon size={10} /> M
+              <ManoCrownIcon size={10} className="text-brass-300" /> M
             </span>
           )}
           {isPostre && (

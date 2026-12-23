@@ -87,9 +87,10 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     let grandeEnd = cut;
     for (const s of [0, 1, 2, 3] as const) grandeEnd = runAction(grandeEnd.state, { type: "LANCE_PASO", seat: s });
     act(() => syncStoreState(grandeEnd.state, grandeEnd.events));
-    expect(screen.getByTestId("lance-transition-plaque").textContent).toContain("La Chica");
+    expect(screen.getByTestId("center-transition-notice").textContent).toContain("Grande en paso");
     expect(screen.getByTestId("seat-speech-3").textContent).toBe("Paso");
     act(() => vi.advanceTimersByTime(CHICA_VOICE_SETTLE_MS + 10));
+    expect(screen.getByTestId("lance-transition-plaque").textContent).toContain("La Chica");
     expect(screen.queryByTestId("seat-speech-3")).toBeNull();
     act(() => vi.advanceTimersByTime(LANCE_TRANSITION_PAUSE_MS));
     expect(screen.queryByTestId("lance-transition-plaque")).toBeNull();
@@ -99,6 +100,7 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     expect(chicaEnd.state.phase).toBe("LANCE_PARES");
     act(() => syncStoreState(chicaEnd.state, chicaEnd.events));
 
+    expect(screen.getByTestId("center-transition-notice").textContent).toContain("Chica en paso");
     expect(screen.getByTestId("seat-speech-3").textContent).toBe("Paso");
     expect(screen.queryByTestId("seat-speech-0")).toBeNull();
     expect(screen.queryByTestId("seat-speech-1")).toBeNull();
@@ -170,7 +172,8 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     act(() => syncStoreState(declinedChica.state, declinedChica.events));
 
     expect(screen.getByTestId("seat-speech-3").textContent).toBe("No quiero");
-    expect(screen.getByTestId("center-transition-notice").textContent).toContain("Envite no querido (+1 piedra)");
+    expect(screen.getByTestId("center-transition-notice").textContent).toContain("Envite a Chica no querido");
+    expect(screen.getByTestId("center-transition-notice").textContent).not.toContain("(+1 piedra)");
     expect(screen.queryByTestId("seat-speech-0")).toBeNull();
     expect(screen.queryByTestId("seat-speech-1")).toBeNull();
     expect(screen.queryByTestId("seat-speech-2")).toBeNull();

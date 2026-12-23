@@ -1,22 +1,23 @@
 import {
   computePhysicalAmarracos,
   getEligibleMusSpeakers,
-  type BotProfile,
   type EngineDomainEvent,
   type LanceBettingState,
   type LanceId,
   type MatchPhase,
   type PhysicalAmarracosState,
   type SeatIndex,
-  type SignalCode,
   type TeamId,
 } from "@musete/mus-engine";
-import type {
-  LobbyState,
-  PublicHandView,
-  PublicPlayerView,
-  SeatOccupant,
-} from "@musete/shared-protocol";
+import type { LobbyState, PublicHandView, PublicPlayerView, SeatOccupant } from "@musete/shared-protocol";
+
+export {
+  SIGNAL_CATALOG,
+  formatBotProfileLabel,
+  formatBotStyleName,
+  formatSignalLabel,
+  type SignalCatalogItem,
+} from "./table-bot-signal-catalog.js";
 
 export type VoiceBubbleTone = "ivory" | "brass" | "terracotta" | "ceremonial";
 
@@ -31,11 +32,8 @@ export interface SpeechLookupOptions {
   readonly epoch?: number | undefined;
 }
 
-export function resolveViewAmarracos(
-  playerView: PublicPlayerView
-): PhysicalAmarracosState {
-  const preShowdownScores = playerView.hand?.showdown?.preShowdownScores;
-  const visibleTableScores = preShowdownScores ?? playerView.scores;
+export function resolveViewAmarracos(playerView: PublicPlayerView): PhysicalAmarracosState {
+  const visibleTableScores = playerView.hand?.showdown?.preShowdownScores ?? playerView.scores;
   const pa = playerView.physicalAmarracos;
   if (
     pa &&
@@ -45,10 +43,7 @@ export function resolveViewAmarracos(
   ) {
     return pa;
   }
-  return computePhysicalAmarracos(
-    visibleTableScores,
-    playerView.config.targetScore
-  );
+  return computePhysicalAmarracos(visibleTableScores, playerView.config.targetScore);
 }
 
 export interface RelativeTableSeats {
@@ -136,11 +131,7 @@ export function getLatestSpeechDescriptorForSeat(
         : { text: "Mus", tone: "ivory", key: `${seat}-${epoch}-${i}-mus` };
     }
     if (ev.type === "DISCARD_SUBMITTED" && ev.seat === seat) {
-      return {
-        text: `Descarto ${ev.count}`,
-        tone: "brass",
-        key: `${seat}-${epoch}-${i}-desc-${ev.count}`,
-      };
+      return { text: `Descarto ${ev.count}`, tone: "brass", key: `${seat}-${epoch}-${i}-desc-${ev.count}` };
     }
     if (ev.type === "LANCE_PASO_SPOKEN" && ev.seat === seat) {
       return { text: "Paso", tone: "ivory", key: `${seat}-${epoch}-${i}-paso-${ev.lance}` };
@@ -186,101 +177,28 @@ export function getLatestSpeechForSeat(
 }
 
 const PHASE_TITLES: Record<MatchPhase, string> = {
-  LOBBY: "Sala de espera",
-  SPEAK_MUS: "Hablar mus",
-  DISCARD: "Descarte",
-  LANCE_GRANDE: "La Grande",
-  LANCE_CHICA: "La Chica",
-  LANCE_PARES: "Los Pares",
-  LANCE_JUEGO: "El Juego",
-  LANCE_PUNTO: "El Punto",
-  HAND_SHOWDOWN: "Recuento de mano",
-  ORDAGO_SHOWDOWN: "Resolución de órdago",
-  GAME_FINISHED: "Juego terminado",
-  MATCH_FINISHED: "Vaca terminada",
+  LOBBY: "Sala de espera", SPEAK_MUS: "Hablar mus", DISCARD: "Descarte",
+  LANCE_GRANDE: "La Grande", LANCE_CHICA: "La Chica", LANCE_PARES: "Los Pares",
+  LANCE_JUEGO: "El Juego", LANCE_PUNTO: "El Punto", HAND_SHOWDOWN: "Recuento de mano",
+  ORDAGO_SHOWDOWN: "Resolución de órdago", GAME_FINISHED: "Juego terminado", MATCH_FINISHED: "Vaca terminada",
 };
 
 const PHASE_SHORT_LABELS: Record<MatchPhase, string> = {
-  LOBBY: "Sala",
-  SPEAK_MUS: "Mus",
-  DISCARD: "Descarte",
-  LANCE_GRANDE: "Grande",
-  LANCE_CHICA: "Chica",
-  LANCE_PARES: "Pares",
-  LANCE_JUEGO: "Juego",
-  LANCE_PUNTO: "Punto",
-  HAND_SHOWDOWN: "Recuento",
-  ORDAGO_SHOWDOWN: "Órdago",
-  GAME_FINISHED: "Fin juego",
-  MATCH_FINISHED: "Fin vaca",
+  LOBBY: "Sala", SPEAK_MUS: "Mus", DISCARD: "Descarte",
+  LANCE_GRANDE: "Grande", LANCE_CHICA: "Chica", LANCE_PARES: "Pares",
+  LANCE_JUEGO: "Juego", LANCE_PUNTO: "Punto", HAND_SHOWDOWN: "Recuento",
+  ORDAGO_SHOWDOWN: "Órdago", GAME_FINISHED: "Fin juego", MATCH_FINISHED: "Fin vaca",
 };
 
 const LANCE_NAMES: Record<LanceId, string> = {
-  GRANDE: "Grande",
-  CHICA: "Chica",
-  PARES: "Pares",
-  JUEGO: "Juego",
-  PUNTO: "Punto",
+  GRANDE: "Grande", CHICA: "Chica", PARES: "Pares", JUEGO: "Juego", PUNTO: "Punto",
 };
 
-export function formatPhaseTitle(phase: MatchPhase): string {
-  return PHASE_TITLES[phase];
-}
+export function formatPhaseTitle(phase: MatchPhase): string { return PHASE_TITLES[phase]; }
+export function formatPhaseShortLabel(phase: MatchPhase): string { return PHASE_SHORT_LABELS[phase]; }
+export function formatLanceName(lance: LanceId): string { return LANCE_NAMES[lance]; }
+export function formatTeamLabel(team: TeamId): string { return team === "TEAM_A" ? "Pareja A" : "Pareja B"; }
 
-export function formatPhaseShortLabel(phase: MatchPhase): string {
-  return PHASE_SHORT_LABELS[phase];
-}
-
-export function formatLanceName(lance: LanceId): string {
-  return LANCE_NAMES[lance];
-}
-
-export function formatTeamLabel(team: TeamId): string {
-  return team === "TEAM_A" ? "Pareja A (1-3)" : "Pareja B (2-4)";
-}
-
-export function formatRelativeTeamLabel(
-  team: TeamId,
-  viewerTeam: TeamId
-): string {
+export function formatRelativeTeamLabel(team: TeamId, viewerTeam: TeamId): string {
   return team === viewerTeam ? "Nosotros" : "Ellos";
-}
-
-export function formatBotStyleName(profile: BotProfile): string {
-  switch (profile) {
-    case "OPTIMA":
-      return "Maestra";
-    case "ESTANDAR":
-      return "Formal";
-    case "PRUDENTE":
-      return "Piedrera";
-    case "FAROLERO":
-      return "Bravucona";
-  }
-}
-
-export function formatBotProfileLabel(profile: BotProfile): string {
-  return `CPU ${formatBotStyleName(profile)}`;
-}
-
-export interface SignalCatalogItem {
-  readonly code: SignalCode;
-  readonly label: string;
-  readonly gestureHint: string;
-}
-
-export const SIGNAL_CATALOG: readonly SignalCatalogItem[] = [
-  { code: "DOS_REYES", label: "2 Reyes", gestureHint: "Morder labio inferior" },
-  { code: "TRES_REYES", label: "3 Reyes", gestureHint: "Morder labio lateral" },
-  { code: "DOS_ASES", label: "2 Pitos", gestureHint: "Sacar punta de lengua" },
-  { code: "TRES_ASES", label: "3 Pitos", gestureHint: "Sacar lengua al lado" },
-  { code: "DUPLES", label: "Duples", gestureHint: "Elevar ambas cejas" },
-  { code: "MEDIAS", label: "Medias", gestureHint: "Torcer boca a un lado" },
-  { code: "TREINTA_Y_UNA", label: "31 (La Una)", gestureHint: "Guiñar un ojo" },
-  { code: "TREINTA_PUNTO", label: "30 al Punto", gestureHint: "Alzar hombros" },
-  { code: "CIEGO", label: "Ciego (Sin nada)", gestureHint: "Cerrar ambos ojos" },
-];
-
-export function formatSignalLabel(code: SignalCode): string {
-  return SIGNAL_CATALOG.find((item) => item.code === code)?.label ?? code;
 }

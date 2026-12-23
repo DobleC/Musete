@@ -118,6 +118,7 @@ export interface MatchState {
   readonly gameNumber: number;
   readonly scores: TeamMap<number>;
   readonly gamesWon: TeamMap<number>;
+  readonly vacasWon?: TeamMap<number> | undefined;
   readonly nextInitialManoSeat: SeatIndex;
   readonly hand: HandState | null;
   readonly lastSignal: ActiveSignalState | null;

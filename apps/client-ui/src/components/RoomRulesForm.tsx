@@ -69,7 +69,7 @@ export function RoomRulesForm({
               Tanteo por cada juego
             </div>
             <p className="mt-0.5 text-xs text-ivory-300 tabular-nums">
-              Cada 5 piedras forman 1 amarraco; la vaca es al mejor de 3 juegos.
+              Cada 5 piedras forman 1 amarraco en la cuenta del juego.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:col-span-6">
@@ -90,6 +90,37 @@ export function RoomRulesForm({
               className="tabular-nums"
             >
               30 piedras
+            </TactileButton>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-12 sm:items-center">
+          <div className="sm:col-span-6">
+            <div className="text-sm font-bold text-ivory-100">
+              Duración de la vaca
+            </div>
+            <p className="mt-0.5 text-xs text-ivory-300 tabular-nums">
+              Se lleva la vaca quien gane 2 juegos (mejor de 3) o 3 juegos (mejor de 5).
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:col-span-6">
+            <TactileButton
+              variant={rules.gamesPerVaca === 3 ? "brass" : "wood"}
+              size="md"
+              disabled={!canEdit}
+              onClick={() => onUpdateRules({ gamesPerVaca: 3 })}
+              className="tabular-nums"
+            >
+              Mejor de 3
+            </TactileButton>
+            <TactileButton
+              variant={rules.gamesPerVaca === 5 ? "brass" : "wood"}
+              size="md"
+              disabled={!canEdit}
+              onClick={() => onUpdateRules({ gamesPerVaca: 5 })}
+              className="tabular-nums"
+            >
+              Mejor de 5
             </TactileButton>
           </div>
         </div>

@@ -53,12 +53,13 @@ export function TableSeatAvatar({
     ? "border-brass-400 bg-wood-900 ring-2 ring-brass-400/65 shadow-[var(--shadow-frame)]"
     : team === "TEAM_A"
       ? "border-brass-400/35 bg-wood-900/95"
-      : "border-copper-300/35 bg-wood-900/95";
+      : "border-silver-300/35 bg-wood-900/95";
 
   const teamAccent =
     team === "TEAM_A"
       ? "bg-wood-800 text-brass-300 border-brass-400/35"
-      : "bg-wood-800 text-copper-300 border-copper-300/35";
+      : "bg-wood-800 text-silver-300 border-silver-300/35";
+  const nameColorClass = team === "TEAM_A" ? "text-brass-300" : "text-silver-300";
 
   const declarations: string[] = [];
   if (
@@ -98,7 +99,7 @@ export function TableSeatAvatar({
 
         <div className="min-w-0 text-left">
           <div className="flex items-center gap-1.5">
-            <span className="max-w-32 truncate font-bold text-ivory-100 lg:text-[13px]">
+            <span className={`max-w-32 truncate font-bold lg:text-[13px] ${nameColorClass}`}>
               {displayName}
             </span>
             {isViewer && (
@@ -125,8 +126,8 @@ export function TableSeatAvatar({
                   : `Asiento ${seat + 1}`}
             </span>
             {isMano && (
-              <span className="inline-flex items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-400/40 bg-wood-800 px-1 font-bold text-brass-300">
-                <ManoCrownIcon size={11} /> Mano
+              <span className="inline-flex items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 font-bold text-ivory-100">
+                <ManoCrownIcon size={11} className="text-brass-300" /> Mano
               </span>
             )}
             {isPostre && (

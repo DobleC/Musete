@@ -8,8 +8,8 @@ import {
 import { SpeedGaugeIcon } from "../icons/CoinIcons.js";
 import {
   BarajaIcon,
+  JuegoMarkIcon,
   ReglamentoBookIcon,
-  VacaMarkIcon,
 } from "../icons/MusIcons.js";
 
 export interface FloatingTableMenuProps {
@@ -108,11 +108,17 @@ export function FloatingTableMenu({
               Juego {gameNumber} · {deckModeLabel} · a {targetScore}
             </div>
             <div className="flex items-center gap-1.5 text-ivory-200">
-              <VacaMarkIcon size={12} className="text-brass-400" />
+              <JuegoMarkIcon size={12} className="text-brass-400" />
               <span>
-                Vaca: Nosotros{" "}
-                <strong className="text-brass-300">{ourGames}</strong> –{" "}
-                <strong className="text-copper-300">{rivalGames}</strong> Ellos
+                Juegos: Nosotros{" "}
+                <strong className={viewerTeam === "TEAM_A" ? "text-brass-300" : "text-silver-300"}>
+                  {ourGames}
+                </strong>{" "}
+                –{" "}
+                <strong className={rivalTeam === "TEAM_A" ? "text-brass-300" : "text-silver-300"}>
+                  {rivalGames}
+                </strong>{" "}
+                Ellos
               </span>
             </div>
           </div>

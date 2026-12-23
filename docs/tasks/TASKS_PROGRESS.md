@@ -96,7 +96,7 @@
 ## Proyecto Gran Coliseo Estocástico Multi-Modalidad & 5.ª CPU de Élite `EXTREMA` (`Fases EX-1 a EX-4`)
 
 ### Fase EX-1: Canal Estocástico Anti-Trampas de Señas/Caza y Memoria Pública de Mesa (`packages/mus-engine`)
-- [ ] **T-EX-1.1 — Emisión Estratégica de Señas por CPUs y Caza Estocástica Rival sin Fugas de Información**
+- [x] **T-EX-1.1 — Emisión Estratégica de Señas por CPUs y Caza Estocástica Rival sin Fugas de Información**
   - **Sub-agente ideal:** `Engine & Game-Theory Specialist` (`self`).
   - **Archivos de entrada:** `AGENTS.md`, `docs/domain/REGLAS_MUS_ESPECIFICACION.md`, `packages/mus-engine/src/core/match-reducer.ts`, `packages/mus-engine/src/phases/discard-phase.ts`, `packages/mus-engine/src/bots/{bot-types,bot-runner}.ts`, `packages/shared-protocol/src/security/project-player-view.ts`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
@@ -104,7 +104,7 @@
     - Modificar `packages/mus-engine/src/phases/discard-phase.ts` (limpiar `lastSignal: null` al completarse `DISCARD_COMPLETED` para no arrastrar señas previas sobre manos renovadas).
   - **Comando de verificación (bajo demanda del usuario):** `node scripts/check-file-limits.mjs && corepack pnpm --filter @musete/mus-engine typecheck`
 
-- [ ] **T-EX-1.2 — Rastreador Bayesiano de Perfiles en Mesa (`In-Match Opponent & Partner Modeling`)**
+- [x] **T-EX-1.2 — Rastreador Bayesiano de Perfiles en Mesa (`In-Match Opponent & Partner Modeling`)**
   - **Sub-agente ideal:** `Engine & Game-Theory Specialist` (`self`).
   - **Archivos de entrada:** `packages/mus-engine/src/types/{state.types,actions.types}.ts`, `packages/mus-engine/src/bots/bot-types.ts`, `packages/shared-protocol/src/security/project-player-view.ts`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
@@ -113,25 +113,25 @@
   - **Comando de verificación (bajo demanda del usuario):** `node scripts/check-file-limits.mjs && corepack pnpm --filter @musete/mus-engine typecheck`
 
 ### Fase EX-2: Infraestructura Paralela del Gran Coliseo Multi-Regla (`scripts/cpu-arena/`)
-- [ ] **T-EX-2.1 — Aleatorizador Completo de Dominio ($2^7 = 128$ Reglamentos + Parejas Mixtas) y Motor Instrumentado de Vacas Espejo**
+- [x] **T-EX-2.1 — Aleatorizador Completo de Dominio ($2^7 = 128$ Reglamentos + Parejas Mixtas) y Motor Instrumentado de Vacas Espejo**
   - **Sub-agente ideal:** `Simulation & Statistical Systems Engineer` (`self`).
   - **Archivos de entrada:** `scripts/calibrate-optimal-cpu.mjs`, `packages/mus-engine/src/types/config.types.ts`, `packages/mus-engine/src/bots/public-table-memory.ts`, `packages/mus-engine/src/bots/bot-signals.ts`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
     - Crear `scripts/cpu-arena/ts-loader-hook.mjs` (resolución directa `.js -> .ts` en Node 22+ para hilo principal y *workers*).
     - Crear `scripts/cpu-arena/domain-randomizer.mjs` (estratificación exacta y muestreo de las 128 variantes `RoomRulesConfig`: `8_REYES`/`4_REYES`, `40`/`30` tantos, `3`/`5` juegos, `DIGITAL_TACTIL`/`PRESENCIAL_FISICO`, *Mus corrido*, *La Rebonita*, *El Perete*, mesas espejo puras `A+A vs B+B` y heterogéneas mixtas `A+C vs B+D`, más bancos separados de semillas de entrenamiento y *holdout*).
-    - Crear `scripts/cpu-arena/match-driver.mjs` (`playInstrumentedVaca` y `playMirroredPair` con *Common Random Numbers*, PRNG independiente para señas/caza y contadores desagregados por lance, posición, dejadas, faroles, *Mus Negro*, señas y marcador).
+    - Crear `scripts/cpu-arena/match-driver.mjs` y `scripts/cpu-arena/telemetry-aggregator.mjs` (`playInstrumentedVaca` y `playMirroredPair` con *Common Random Numbers*, PRNG independiente para señas/caza y contadores desagregados por lance, posición, dejadas, faroles, *Mus Negro*, señas y marcador).
   - **Comando de verificación (bajo demanda del usuario):** `node scripts/check-file-limits.mjs && corepack pnpm run lint`
 
-- [ ] **T-EX-2.2 — Pool Paralelo en `node:worker_threads`, Inferencia Estadística (Elo / IC Wilson 95 %) y Coliseo Base 4-CPUs**
+- [x] **T-EX-2.2 — Pool Paralelo en `node:worker_threads`, Inferencia Estadística (Elo / IC Wilson 95 %) y Coliseo Base 4-CPUs**
   - **Sub-agente ideal:** `Simulation & Statistical Systems Engineer` (`self`).
   - **Archivos de entrada:** `scripts/cpu-arena/{ts-loader-hook,domain-randomizer,match-driver}.mjs`, `.gitignore`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
-    - Crear `scripts/cpu-arena/arena-worker.mjs` y `scripts/cpu-arena/worker-pool.mjs` (ejecución paralela persistente a `0ms` sobre `os.availableParallelism() - 2` hilos).
+    - Crear `scripts/cpu-arena/arena-worker.mjs`, `scripts/cpu-arena/worker-pool.mjs`, `scripts/cpu-arena/colosseum-and-sweep.mjs` y `scripts/cpu-arena/holdout-evaluator.mjs` (ejecución paralela persistente a `0ms` sobre `os.availableParallelism() - 2` hilos).
     - Crear `scripts/cpu-arena/stats-and-elo.mjs` (intervalos de confianza de Wilson al 95 %, test pareado de McNemar / signo sobre vacas espejo, ajuste Bradley-Terry / Elo individual y por parejas mixtas, y curvas de convergencia suerte vs. habilidad).
   - **Comando de verificación (bajo demanda del usuario):** `node scripts/check-file-limits.mjs && corepack pnpm run lint`
 
 ### Fase EX-3: Arquitectura Cognitiva y Entrenamiento Evolutivo Minimax de `EXTREMA`
-- [ ] **T-EX-3.1 — Módulos Cognitivos Puros de `EXTREMA` en `packages/mus-engine/src/bots/`**
+- [x] **T-EX-3.1 — Módulos Cognitivos Puros de `EXTREMA` en `packages/mus-engine/src/bots/`**
   - **Sub-agente ideal:** `Principal Imperfect-Information Game Theorist` (`self`).
   - **Archivos de entrada:** `packages/mus-engine/src/bots/{optimal-hand-model,optimal-mus-discard,optimal-equity-eval,optimal-betting,public-table-memory,bot-signals}.ts`, `packages/mus-engine/src/phases/scoring-settlement.ts`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
@@ -143,18 +143,18 @@
     - Modificar `packages/mus-engine/src/bots/{bot-runner,bot-strategy}.ts` y `packages/mus-engine/src/index.ts`.
   - **Comando de verificación (bajo demanda del usuario):** `node scripts/check-file-limits.mjs && corepack pnpm --filter @musete/mus-engine typecheck`
 
-- [ ] **T-EX-3.2 — Optimizador Evolutivo `Sep-CEM` con *Racing* Minimax-CVaR, Entrenamiento Masivo y Suite Anti-Trampas / SLA `< 2ms`**
+- [x] **T-EX-3.2 — Optimizador Evolutivo `Sep-CEM` con *Racing* Minimax-CVaR, Entrenamiento Masivo y Suite Anti-Trampas / SLA `< 2ms`**
   - **Sub-agente ideal:** `Principal Imperfect-Information Game Theorist` (`self`).
   - **Archivos de entrada:** `packages/mus-engine/src/bots/extreme-*.ts`, `scripts/cpu-arena/{worker-pool,domain-randomizer,stats-and-elo}.mjs`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
-    - Crear `scripts/cpu-arena/cem-optimizer.mjs` (muestreo antitético separable $\boldsymbol{\mu} \pm \boldsymbol{\sigma} \odot \boldsymbol{\epsilon}$, *Racing* en 2 etapas y función objetivo compuesta $J(\boldsymbol{\theta}) = 0.60 \overline{W} + 0.25 \text{CVaR}_{0.25}(W) + 0.15 \min_s W_s + 0.02 \overline{\Delta \text{Juegos}}$).
+    - Crear `scripts/cpu-arena/cem-optimizer.mjs` y `scripts/cpu-arena/evolution-runner.mjs` (muestreo antitético separable $\boldsymbol{\mu} \pm \boldsymbol{\sigma} \odot \boldsymbol{\epsilon}$, *Racing* en 2 etapas y función objetivo compuesta $J(\boldsymbol{\theta}) = 0.60 \overline{W} + 0.25 \text{CVaR}_{0.25}(W) + 0.15 \min_s W_s + 0.02 \overline{\Delta \text{Juegos}}$).
     - Crear `scripts/train-extreme-cpu.mjs` (CLI maestro `--mode=all|colosseum|train|evaluate` y `--quick`, volcando todos los artefactos exclusivamente en `.artifacts/cpu-arena/`).
     - Actualizar `CALIBRATED_EXTREME_PARAMS` en `packages/mus-engine/src/bots/extreme-params.ts` con el genoma campeón validado fuera de muestra.
     - Crear `packages/mus-engine/tests/extreme-cpu-and-signals.test.ts` (prueba matemática de invariancia *Zero-Cheat* ante mutación de mazo/descartes/manos rivales/señas no cazadas, test de latencia `< 2ms` p99 y tests conductuales de caza, *endgame* y adaptación a `FAROLERO`/`PRUDENTE`) y actualizar `packages/mus-engine/tests/bot-simulation.test.ts`.
   - **Comando de verificación (bajo demanda del usuario):** `node scripts/train-extreme-cpu.mjs --mode=all && corepack pnpm --filter @musete/mus-engine test`
 
 ### Fase EX-4: Integración en Producto (`shared-protocol` + `client-ui`), Tratado Empírico y Certificación Final
-- [ ] **T-EX-4.1 — Integración Completa de `CPU · Extrema` en Protocolo, Sala, Coordinador Host de Señas/Caza y Barreras UI**
+- [x] **T-EX-4.1 — Integración Completa de `CPU · Extrema` en Protocolo, Sala, Coordinador Host de Señas/Caza y Barreras UI**
   - **Sub-agente ideal:** `Full-Stack Protocol & Artisanal UI Specialist` (`self`).
   - **Archivos de entrada:** `AGENTS.md`, `docs/ai-references/anti-ai-design-rules.md`, `docs/ui-audit/DESIGN_SYSTEM_MUSETE.md`, `packages/shared-protocol/src/schemas/room.schema.ts`, `apps/client-ui/src/components/PartnerSeatsGrid.tsx`, `apps/client-ui/src/components/lobby/LobbySeatCardControls.tsx`, `apps/client-ui/src/components/table/table-helpers.ts`, `apps/client-ui/src/host/{host-bot-coordinator,cpu-turn-scheduler}.ts`, `apps/client-ui/tests/visual-audit-checks.mjs`.
   - **Archivos a crear/modificar (`<= 280` líneas efectivas):**
@@ -165,7 +165,7 @@
     - Modificar `apps/client-ui/tests/visual-audit-checks.mjs` (añadir `EXTREMA` en mayúsculas a `RAW_ENUM_REGEX`) y `apps/client-ui/tests/lobby-ui.test.tsx`.
   - **Comando de verificación (bajo demanda del usuario):** `corepack pnpm run check:governance && corepack pnpm run typecheck`
 
-- [ ] **T-EX-4.2 — Tratado Analítico Basado en Datos (`docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md`) y Certificación Integral**
+- [x] **T-EX-4.2 — Tratado Analítico Basado en Datos (`docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md`) y Certificación Integral**
   - **Sub-agente ideal:** `Lead Statistical Data Scientist & Domain Author` (`self`).
   - **Archivos de entrada:** `.artifacts/cpu-arena/*.json` (métricas reales extraídas del Coliseo, del entrenamiento evolutivo y del *holdout* de 80 000+ vacas espejo), `docs/domain/REGLAS_MUS_ESPECIFICACION.md`.
   - **Archivos a crear/modificar:**
@@ -173,7 +173,14 @@
     - Actualizar `docs/tasks/TASKS_PROGRESS.md` y `docs/tasks/BUGFIX_LOG.md` (si aplica).
   - **Comando de verificación (bajo demanda del usuario):** `corepack pnpm run check:governance && corepack pnpm run typecheck && corepack pnpm test && corepack pnpm run test:visual`
 
-- [ ] **Hito EX (Human-in-the-Loop)** — Revisión por el usuario del tratado `docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md`, auditoría de tablas Elo/Wilson y partida en vivo junto/contra `CPU · Extrema`.
+- [ ] **Hito EX (Human-in-the-Loop)** — Revisión por el usuario del tratado `docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md`, auditoría de tablas Elo/Wilson y partida en vivo junto/contra `CPU · Extrema` (ejecución de `pnpm test` y `pnpm run test:visual` lista bajo demanda explícita).
+
+---
+
+## Guía Maestra Aplicada y Atlas Táctico del Mus Óptimo (`Fases SG-1 a SG-3`)
+- [x] **T-SG-1 — Pipeline Extractor Exacto sobre las `91 390` Manos del Motor (`scripts/cpu-arena/extract-human-playbook-stats.mjs`)** — Módulos `playbook-mus-and-discards.mjs`, `playbook-lances-and-signals.mjs`, `playbook-endgame-matrix.mjs` y `extract-human-playbook-stats.mjs` (`81`–`222` líneas efectivas) generando `8 094` métricas verificadas en `.artifacts/cpu-arena/playbook-stats.json` en `< 3 s`.
+- [x] **T-SG-2 — Obra Editorial en 5 Volúmenes (`docs/strategy-guide/`) y Capítulo 9 en `RulesManualModal`** — Creación de `GUIA_MAESTRA_MUS_OPTIMO.md` (Índice Maestro + *Las 15 Reglas Cuantitativas de Mesa*), `01_CORTE_DESCARTE_Y_MAZO.md`, `02_SINERGIA_PAREJA_Y_SENAS.md`, `03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md` y `04_FINAL_DE_JUEGO_PARA_SALIRSE.md` (`221 KB` totales, cero cifras inventadas), más pestaña artesanal `9. Estrategia` (`rules-strategy-guide.ts`) en `RulesManualModal`.
+- [x] **T-SG-3 — Verificación de Gobernanza, Tipado e Higiene Git** — Validación completa de `check:governance` (`207` archivos `<= 280` líneas efectivas, `eslint .`, `verify-packaging.mjs` y `check-anti-ai-ui.mjs --strict` sobre `93` archivos UI), `typecheck` limpio y `.artifacts/cpu-arena/playbook-stats.json` aislado fuera de Git.
 
 ---
 
@@ -188,6 +195,17 @@
   - **Declaraciones `Pares` y `Juego` en nueva línea inferior:** Actualizados `TopPartnerPod.tsx`, `ViewerStatusStrip.tsx` y `TableSeatAvatar.tsx` (`data-testid="seat-declarations-{seat}"`) para que `Pares: Sí/No` y `Juego: Sí/No` salten siempre debajo de la línea de `Compañero` o del nombre del jugador en móvil vertical, móvil apaisado y escritorio, evitando ensanchamientos excesivos y recortes de texto.
   - **Unificación documental:** Fusionados `docs/tasks/UI_REDESIGN_PLAN.md` y `docs/tasks/GAMEPLAY_AND_POLISH_PLAN.md` en `docs/tasks/TASKS_PROGRESS.md` y eliminados ambos archivos redundantes.
   - **Cobro visual diferido de las piedras del recuento (`BUG-023`):** Añadido `preShowdownScores` en `HandShowdownSummary` (`@musete/mus-engine` y `@musete/shared-protocol`) y actualizado `resolveViewAmarracos` (`table-helpers.ts`) para que sobre el tapete solo se sumen en vivo las piedras de envites no queridos (`DEJADA`), mientras que las piedras del recuento de lances se desglosan en `HandShowdownModal` y aparecen visualmente en las monedillas de la mesa a partir de la siguiente mano (`CONTINUE_AFTER_SHOWDOWN`).
+  - **Pulido de reglamento, colores por pareja, sala y acta de recuento (`BUG-024`):**
+    - Renombrada la jugada de 4 cerdos de `"Barco"` a **`"Piara"`** en `hand-names.ts` y el glosario castizo.
+    - En `mus-phase.ts` y `lance-declaration.ts`, quien corta el Mus (`CORTAR_MUS`) abre la palabra en **La Grande** siguiendo el orden natural desde su asiento, mientras que **La Chica** retoma el orden desde la Mano (`manoSeat`).
+    - Añadido selector de vaca **Mejor de 3** (por defecto, a 2 juegos ganados) o **Mejor de 5** (a 3 juegos ganados) en `RoomRulesForm.tsx`, calculando `gamesToWinVaca = Math.ceil(gamesPerVaca / 2)` en `scoring-settlement.ts` y proyectando tanto `gamesWon` (con `JuegoMarkIcon`) como `vacasWon` (con `VacaMarkIcon`) en `HandShowdownModal.tsx`.
+    - Diferenciados cromáticamente los textos de equipo con dorado (`text-brass-300`) para **Pareja A** y plateado (`text-silver-300`) para **Pareja B** en sala, mesa y acta de recuento.
+    - Añadido aviso central **`"<Lance> en paso / Queda en paso para el recuento"`** al cerrarse un lance en paso y simplificado el aviso de dejada a **`"Envite a <Lance> no querido / Cobran una piedra de dejada"`** (o reenvite) sin redundancias en `table-bet-resolution-beats.ts`.
+    - Reestructurado el desglose del acta (`HandShowdownModal.tsx`) en 3 columnas alineadas (nombre del lance, motivo explicativo y piedras ganadas), limpiado el encabezado de cierre de juego a **`"<Pareja> gana el juego"`** (sin `(1-3)` / `(2-4)` ni `· ¡Fuera!`) y eliminado `"Mano: asiento X"` en `ShowdownRevealedHandsGrid.tsx` resaltando el borde e insignia de la Mano.
   - **Refinamiento de *El Perete*, monedas retiradas, acta de escritorio y tipografía del recuadro central:** Activadas por defecto *La Rebonita* y *El Perete* en `DEFAULT_ROOM_RULES`; *El Perete* introduce una pausa de `2s` (`PERETE_BANNER_MS`) tras voltear las cartas donde el portador canta `¡Perete!` y habla en primer lugar (`peretePrioritySeats`) para elegir entre cortar o forzar Mus (`pereteForcedMus: true`, permitiendo descartar `0..4` cartas al resto); monedas de 5 retiradas representadas como fichas semitransparentes con borde discontinuo (`withdrawn` en `SilverCoinIcon`); `HandTurnCounterBadge` incluye `Juego Y` debajo de `Mano X`; subtítulos de avisos centrales unidos con coma en una misma línea (`table-presentation-types.ts`, `table-bet-resolution-beats.ts`) y expresiones entre paréntesis (`(...)`) envueltas en bloques indivisibles (`inline-block whitespace-nowrap`) en `LanceTransitionPlaque.tsx` y `TableCenterMat.tsx` para que nunca se partan a mitad de renglón.
   - **Animación de colocación/recolocación/retirada de monedillas y +2s en mensajes explicativos centrales (mitad de tiempo en `x2`):** Añadido soporte de animación vectorial (`CoinMotionSpec` en `CoinIcons.tsx` y `getCoinSlotOffsets` en `TableCoinCluster.tsx`) para posar piedras nuevas, deslizar las ya presentes a su nueva formación geométrica y retirar las monedas de 1 necesarias (`seat-amarracos-removing-{seat}`) al canjearlas por una moneda extra de 5; incrementada en `+2000ms` la duración de todos los avisos explicativos del centro (`PERETE_BANNER_MS`, `DECLARATION_CONTESTED_SETTLE_MS`, `LANCE_OMITTED_PAUSE_MS`, `LANCE_TRANSITION_PAUSE_MS`, `QUIERO_ACCEPTED_HOLD_MS`, `NO_QUIERO_HOLD_MS`, `PRE_SHOWDOWN_BEAT_MS`) y creada `scaleCenterNoticeDurationMs` (`presentation-timing.ts`) para que en velocidad `Rápida (x2)` duren exactamente la mitad (`tiempo / 2`).
-- **Planificación Proyecto Coliseo & CPU `EXTREMA` (`Fases EX-1 a EX-4` Diseñadas):** Auditado al completo `@musete/mus-engine`, `@musete/shared-protocol`, `calibrate-optimal-cpu.mjs` y selectores/host en `apps/client-ui`. Definida arquitectura modular (`<= 280` líneas efectivas por fichero) para: (1) emisión táctica de señas por CPUs y caza estocástica rival $p_{\text{caza}} \in [0.15, 0.35]$ sin violar jamás `projectPlayerView` + limpieza de `lastSignal` en `DISCARD_COMPLETED`; (2) memoria bayesiana pública por asiento (`PublicTableMemory`); (3) motor multihilo `node:worker_threads` (`scripts/cpu-arena/*.mjs`) sobre las $2^7 = 128$ combinaciones de `RoomRulesConfig` con vacas espejo CRN y artefactos aislados en `.artifacts/cpu-arena/`; y (4) optimización evolutiva `Sep-CEM` con *Racing* y objetivo compuesto Minimax-CVaR del genoma de 32 parámetros de `EXTREMA` valorando jugadas en probabilidad exacta de victoria de juego $W_T(s_A, s_B)$. Pendiente de confirmación del usuario para iniciar ejecución.
+- **Proyecto Gran Coliseo Estocástico Multi-Modalidad & 5.ª CPU de Élite `EXTREMA` (`Fases EX-1 a EX-4` Completadas):**
+  - **Canal Anti-Trampas de Señas/Caza y Memoria Pública (`T-EX-1.1..1.2`):** Creados `bot-signals.ts` y `public-table-memory.ts` en `@musete/mus-engine` (con limpieza de `lastSignal` tras `DISCARD_COMPLETED` y blindaje de semilla propia en `bot-runner.ts` sin leer jamás `rngSeed`, mazo, descartes ni señas no interceptadas), modelando emisión estratégica, Silencio de Mano, probabilidad realista de caza rival $p_{\text{caza}} \in [0.16, 0.34]$ y perfilado bayesiano Beta-Binomial por asiento ($\hat{\theta}_{\text{cut}}, \hat{\theta}_{\text{agg}}, \hat{\theta}_{\text{fold}}, \hat{\theta}_{\text{bluff}}$).
+  - **Gran Coliseo Multihilo y Evolución `Sep-CEM` Minimax-CVaR (`T-EX-2.1..2.2` y `T-EX-3.1..3.2`):** Creada la suite modular `scripts/cpu-arena/*.mjs` + `scripts/train-extreme-cpu.mjs` sobre 20 `worker_threads` (artefactos aislados en `.artifacts/cpu-arena/`) y los 5 módulos cognitivos de `EXTREMA` (`extreme-params.ts`, `extreme-game-equity.ts` con DP exacta $W_{40}/W_{30}$, `extreme-equity-eval.ts`, `extreme-mus-discard.ts` y `extreme-betting.ts`) más la suite `extreme-cpu-and-signals.test.ts` (*Zero-Leakage Certificate* + SLA `< 2ms`). Tras simular **`234 208` vacas completas** sobre las $2^7 = 128$ variantes de `RoomRulesConfig` y congelar `CALIBRATED_EXTREME_PARAMS`, `EXTREMA` alcanza el **#1 absoluto en *holdout* fuera de muestra con `1833.1` Elo** (`+88.5` Elo sobre `OPTIMA` `1744.6`, venciéndola por **`64.84 %`** en `2v2` puro con $p = 2.16 \times 10^{-80}$, `87.89 %` vs `ESTANDAR`, `87.23 %` vs `PRUDENTE`, `81.48 %` vs `FAROLERO` y `55.31 %` mejorando todas las parejas mixtas).
+  - **Integración en Producto y Tratado Analítico (`T-EX-4.1..4.2`):** Integrado `"EXTREMA"` (`CPU · Extrema` / `CPU Extrema`) en `BotProfileSchema`, `LobbySeatCardControls.tsx`, `table-bot-signal-catalog.ts` (`table-helpers.ts` reducido a `180` líneas efectivas), `host-bot-signals.ts` + `host-bot-coordinator.ts` (señas y caza en vivo en `DIGITAL_TACTIL`) y `visual-audit-checks.mjs`, y redactado el estudio empírico completo en `docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md` sobre `9 789 005` piedras liquidadas (`check:governance` y `typecheck` en verde sobre los 202 archivos de código).
+- **Guía Maestra y Atlas Estadístico del Mus Óptimo (`Fases SG-1 a SG-3` Completadas):** Extraídas programáticamente `8 094` métricas exactas del motor (`scripts/cpu-arena/extract-human-playbook-stats.mjs` y `playbook-{mus-and-discards,lances-and-signals,endgame-matrix}.mjs` -> `.artifacts/cpu-arena/playbook-stats.json`, `2.98 s`), redactados los 5 volúmenes aplicados en `docs/strategy-guide/` (`GUIA_MAESTRA_MUS_OPTIMO.md` + `01..04_*.md`, `221 KB`, cubriendo Manos Bisagra, ley en dos fases del mazo gastado `-78.8 %`, teoremas de `"Pares: No"` y `1` descarte + `"Juego: Sí"` `82.3 %`, Regla del `-1`, Silencio de Mano, matrices $W_{40}/W_{30}$ y 10 problemas de *"Para salirse"*), e incorporada la pestaña `9. Estrategia` (`rules-strategy-guide.ts`) en `RulesManualModal` (`lobby-ui.test.tsx` actualizado a 9 capítulos).

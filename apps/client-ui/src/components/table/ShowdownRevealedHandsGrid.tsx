@@ -87,7 +87,6 @@ export function ShowdownRevealedHandsGrid({
     <section aria-label="Cartas descubiertas">
       <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ivory-300 lg:mb-2 lg:text-sm">
         <span>Naipes descubiertos sobre el paño</span>
-        <span>Mano: asiento {manoSeat + 1}</span>
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-2.5 lg:gap-3.5">
@@ -101,19 +100,23 @@ export function ShowdownRevealedHandsGrid({
           const badgeToneClass =
             team === "TEAM_A"
               ? "border-brass-400/50 bg-wood-900 text-brass-300"
-              : "border-copper-300/45 bg-wood-900 text-copper-300";
+              : "border-silver-300/45 bg-wood-900 text-silver-300";
 
           return (
             <div
               key={seat}
               data-testid={`showdown-hand-seat-${seat}`}
-              className={`flex min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-inset)] border border-wood-700/75 bg-wood-800/90 p-2.5 sm:p-2 lg:gap-2.5 lg:p-3.5 ${PORTRAIT_PAIR_ORDER_CLASS[seat]}`}
+              className={`flex min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-inset)] border p-2.5 sm:p-2 lg:gap-2.5 lg:p-3.5 ${
+                isMano
+                  ? "border-brass-300/80 bg-wood-800 shadow-[var(--shadow-card)]"
+                  : "border-wood-700/75 bg-wood-800/90"
+              } ${PORTRAIT_PAIR_ORDER_CLASS[seat]}`}
             >
               <div className="flex min-w-0 flex-col gap-1">
                 <div className="flex min-w-0 items-center justify-between gap-1 text-[11px] lg:text-sm">
                   <span
                     className={`truncate font-bold ${
-                      team === "TEAM_A" ? "text-brass-300" : "text-copper-300"
+                      team === "TEAM_A" ? "text-brass-300" : "text-silver-300"
                     }`}
                   >
                     {getSeatDisplayName(lobby, seat)} · #{seat + 1}
@@ -129,8 +132,8 @@ export function ShowdownRevealedHandsGrid({
                       </span>
                     )}
                     {isMano && (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-400/45 bg-wood-900 px-1 py-px text-[9px] font-bold text-brass-300 lg:px-1.5 lg:py-0.5 lg:text-xs">
-                        <ManoCrownIcon size={11} /> M
+                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/75 bg-brass-500/20 px-1 py-px text-[9px] font-bold text-ivory-100 lg:px-1.5 lg:py-0.5 lg:text-xs">
+                        <ManoCrownIcon size={11} className="text-brass-300" /> M
                       </span>
                     )}
                   </div>

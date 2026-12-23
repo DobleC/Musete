@@ -91,6 +91,19 @@ export function hasFirstDefenderNoQuieroOnly(
   );
 }
 
+export function hasLanceClosedInPassEvent(
+  events: readonly EngineDomainEvent[]
+): boolean {
+  const hasPaso = events.some((ev) => ev.type === "LANCE_PASO_SPOKEN");
+  if (!hasPaso) return false;
+  return events.some(
+    (ev) =>
+      (ev.type === "PHASE_CHANGED" && ev.from.startsWith("LANCE_")) ||
+      ev.type === "PARES_DECLARED" ||
+      ev.type === "JUEGO_DECLARED"
+  );
+}
+
 export function hasClosingVoiceBeforeDeclarations(
   events: readonly EngineDomainEvent[]
 ): boolean {
@@ -216,11 +229,11 @@ export function computeCpuChoreographyHoldMs(
     totalHoldMs += scaleCenterNoticeDurationMs(QUIERO_ACCEPTED_HOLD_MS, speed);
   } else if (hasDejadaAwardedEvent(events)) {
     totalHoldMs += scaleCenterNoticeDurationMs(NO_QUIERO_HOLD_MS, speed);
+  } else if (hasLanceClosedInPassEvent(events)) {
+    totalHoldMs += scaleDurationMs(CHICA_VOICE_SETTLE_MS, speed);
   } else if (hasFirstDefenderNoQuieroOnly(events)) {
     totalHoldMs += scaleDurationMs(FIRST_NO_QUIERO_BEAT_MS, speed);
-  }
-
-  if (hasClosingVoiceBeforeDeclarations(events)) {
+  } else if (hasClosingVoiceBeforeDeclarations(events)) {
     totalHoldMs += scaleDurationMs(CHICA_VOICE_SETTLE_MS, speed);
   }
 

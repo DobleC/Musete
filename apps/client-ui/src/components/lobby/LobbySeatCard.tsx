@@ -112,7 +112,7 @@ export function LobbySeatCard({
             ? "!bg-wood-700/75 border-brass-400 ring-1 ring-brass-400/60 shadow-[var(--shadow-card-lifted)]"
             : isTeamA
               ? "border-brass-500/35"
-              : "border-copper-300/35";
+              : "border-silver-300/35";
 
   return (
     <WoodInsetWell
@@ -125,7 +125,7 @@ export function LobbySeatCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className={`text-xs font-semibold ${isTeamA ? "text-brass-300" : "text-copper-300"}`}>
+          <div className={`text-xs font-semibold ${isTeamA ? "text-brass-300" : "text-silver-300"}`}>
             {isTeamA ? "Pareja A" : "Pareja B"} · {meta.partnerNote}
           </div>
           <h3 className="mt-0.5 text-sm font-bold text-ivory-100">{meta.title}</h3>
@@ -140,7 +140,7 @@ export function LobbySeatCard({
               ? "border-dashed border-wood-700 bg-wood-900/60 text-ivory-300"
               : isTeamA
                 ? "border-brass-400/40 bg-wood-900 text-brass-300"
-                : "border-copper-300/40 bg-wood-900 text-copper-300"
+                : "border-silver-300/40 bg-wood-900 text-silver-300"
           }`}
         >
           {isSeatHost ? <ManoCrownIcon size={18} /> : occ.kind === "BOT" ? <AutomataSeatIcon size={18} /> : seat + 1}
@@ -149,7 +149,16 @@ export function LobbySeatCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             {canDragThisSeat && <DragSeatGripIcon size={15} className="text-ivory-300/75" />}
-            <span data-testid={`lobby-seat-name-${seat}`} className="truncate text-base font-bold text-ivory-100">
+            <span
+              data-testid={`lobby-seat-name-${seat}`}
+              className={`truncate text-base font-bold ${
+                occ.kind === "EMPTY"
+                  ? "text-ivory-100"
+                  : isTeamA
+                    ? "text-brass-300"
+                    : "text-silver-300"
+              }`}
+            >
               {occ.kind === "EMPTY" ? "Esperando jugador..." : occ.displayName}
             </span>
             {isMe && <StatusPlate tone="brass">Tú</StatusPlate>}

@@ -1,9 +1,10 @@
+import { getTeamOfSeat, type SeatIndex } from "@musete/mus-engine";
 import { ManoCrownIcon } from "../icons/MusIcons.js";
 import { SeatVoiceBubble } from "../table/SeatVoiceBubble.js";
 import type { SpeechDescriptor } from "../table/table-helpers.js";
 
 export interface ViewerStatusStripProps {
-  readonly viewerSeat: number;
+  readonly viewerSeat: SeatIndex;
   readonly displayName: string;
   readonly isMano: boolean;
   readonly isPostre: boolean;
@@ -31,6 +32,8 @@ export function ViewerStatusStrip({
   speechBubbleText,
   compact = false,
 }: ViewerStatusStripProps) {
+  const team = getTeamOfSeat(viewerSeat);
+  const nameColorClass = team === "TEAM_A" ? "text-brass-300" : "text-silver-300";
   const resolvedSpeech: SpeechDescriptor | null =
     speech ??
     (speechBubbleText
@@ -66,12 +69,12 @@ export function ViewerStatusStrip({
       />
 
       <div className="flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden whitespace-nowrap leading-tight">
-        <span className="max-w-28 truncate font-bold text-ivory-100">
+        <span className={`max-w-28 truncate font-bold ${nameColorClass}`}>
           {displayName}
         </span>
         {!musCorridoActive && isMano && (
-          <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-brass-300">
-            · <ManoCrownIcon size={compact ? 10 : 11} /> Mano
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 font-bold text-ivory-100">
+            <ManoCrownIcon size={compact ? 10 : 11} className="text-brass-300" /> Mano
           </span>
         )}
         {!musCorridoActive && isPostre && (

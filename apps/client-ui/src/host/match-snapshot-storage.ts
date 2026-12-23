@@ -41,6 +41,7 @@ const MatchStateSnapshotSchema: z.ZodType<
   gameNumber: z.number().int().positive(),
   scores: z.object({ TEAM_A: z.number().int(), TEAM_B: z.number().int() }),
   gamesWon: z.object({ TEAM_A: z.number().int(), TEAM_B: z.number().int() }),
+  vacasWon: z.object({ TEAM_A: z.number().int(), TEAM_B: z.number().int() }).optional(),
   nextInitialManoSeat: SeatIndexSchema,
   hand: z
     .object({
@@ -128,6 +129,12 @@ const MatchStateSnapshotSchema: z.ZodType<
             .nullable(),
           ordagoLance: LanceIdSchema.nullable(),
           gameWinnerTeam: TeamIdSchema.nullable(),
+          preShowdownScores: z
+            .object({
+              TEAM_A: z.number().int().nonnegative(),
+              TEAM_B: z.number().int().nonnegative(),
+            })
+            .optional(),
         })
         .nullable(),
     })

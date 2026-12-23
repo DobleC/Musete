@@ -10,8 +10,10 @@ import type {
   SignalCode,
   TeamMap,
 } from "../types/state.types.js";
+import type { PublicTableMemory } from "./public-table-memory.js";
 
-export type BotProfile = "PRUDENTE" | "ESTANDAR" | "FAROLERO" | "OPTIMA";
+export const BOT_PROFILES = ["PRUDENTE", "ESTANDAR", "FAROLERO", "OPTIMA", "EXTREMA"] as const;
+export type BotProfile = (typeof BOT_PROFILES)[number];
 
 /**
  * Strictly legal, single-seat visible view passed to CPU decision engines.
@@ -35,8 +37,10 @@ export interface BotTurnView {
   readonly paresDeclarations?: SeatMap<boolean> | null;
   readonly juegoDeclarations?: SeatMap<boolean> | null;
   readonly completedLances?: Partial<Readonly<Record<LanceId, CompletedLanceRecord>>>;
-  readonly partnerSignal?: SignalCode | null;
-  readonly interceptedRivalSignal?: SignalCode | null;
+  readonly partnerSignal?: SignalCode | null | undefined;
+  readonly interceptedRivalSignal?: SignalCode | null | undefined;
+  readonly interceptedRivalSeat?: SeatIndex | null | undefined;
+  readonly tableMemory?: PublicTableMemory | null | undefined;
 }
 
 /**

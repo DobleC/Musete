@@ -257,8 +257,13 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     expect(screen.getByTestId("showdown-hand-points-3").textContent).toBe("Punto: 22");
     expect(screen.getByTestId("showdown-hand-badge-0").textContent).toBe("Solomillo");
     expect(screen.getByTestId("showdown-hand-badge-1").textContent).toBe("La Rebonita");
-    expect(screen.getByTestId("showdown-hand-badge-2").textContent).toBe("Barco");
+    expect(screen.getByTestId("showdown-hand-badge-2").textContent).toBe("Piara");
     expect(screen.getByTestId("showdown-hand-badge-3").textContent).toBe("El Perete");
+    expect(modal.textContent).toContain("Pareja B gana el juego");
+    expect(modal.textContent).not.toContain("(2-4)");
+    expect(modal.textContent).not.toContain("Mano: asiento");
+    expect(screen.getByTestId("showdown-games-won-TEAM_B").textContent).toBe("1");
+    expect(screen.getByTestId("showdown-vacas-won-TEAM_B").textContent).toBe("0");
 
     act(() => useUiPreferencesStore.getState().setShowHandPoints(false));
     expect(screen.queryByTestId("showdown-hand-points-0")).toBeNull();

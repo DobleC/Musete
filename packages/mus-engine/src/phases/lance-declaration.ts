@@ -17,12 +17,10 @@ import { evaluatePares } from "../evaluators/pares.js";
 import { evaluateHandPoints } from "../evaluators/juego-punto.js";
 import { settleHandShowdown } from "./scoring-settlement.js";
 
-export function createInitialBettingState(
+function createInitialBettingStateWithOrder(
   lance: LanceId,
-  eligibleSeats: readonly SeatIndex[],
-  manoSeat: SeatIndex
+  ordered: readonly SeatIndex[]
 ): LanceBettingState {
-  const ordered = orderSeatsByMano(eligibleSeats, manoSeat);
   const firstSeat = ordered[0];
   if (firstSeat === undefined) {
     throw new Error(`Cannot start betting on ${lance} with zero eligible seats`);
@@ -43,17 +41,31 @@ export function createInitialBettingState(
   };
 }
 
+export function createInitialBettingState(
+  lance: LanceId,
+  eligibleSeats: readonly SeatIndex[],
+  manoSeat: SeatIndex
+): LanceBettingState {
+  return createInitialBettingStateWithOrder(
+    lance,
+    orderSeatsByMano(eligibleSeats, manoSeat)
+  );
+}
+
 function transitionToContestedLance(
   state: MatchState,
   targetPhase: MatchPhase,
   lance: LanceId,
   eligibleSeats: readonly SeatIndex[],
-  events: EngineDomainEvent[]
+  events: EngineDomainEvent[],
+  preserveOrder = false
 ): MatchState {
   const hand = state.hand;
   if (!hand) return state;
 
-  const betting = createInitialBettingState(lance, eligibleSeats, hand.manoSeat);
+  const betting = preserveOrder
+    ? createInitialBettingStateWithOrder(lance, eligibleSeats)
+    : createInitialBettingState(lance, eligibleSeats, hand.manoSeat);
   events.push({ type: "PHASE_CHANGED", from: state.phase, to: targetPhase });
 
   return {
@@ -69,16 +81,19 @@ function transitionToContestedLance(
 
 export function enterGrandeLance(
   state: MatchState,
-  events: EngineDomainEvent[]
+  events: EngineDomainEvent[],
+  openingSeat?: SeatIndex
 ): MatchState {
   const hand = state.hand;
   if (!hand) return state;
+  const startSeat = openingSeat ?? hand.manoSeat;
   return transitionToContestedLance(
     state,
     "LANCE_GRANDE",
     "GRANDE",
-    getSpeakingOrder(hand.manoSeat),
-    events
+    getSpeakingOrder(startSeat),
+    events,
+    true
   );
 }
 

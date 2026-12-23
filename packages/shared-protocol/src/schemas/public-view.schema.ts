@@ -54,6 +54,7 @@ export interface PublicPlayerView {
   readonly scores: TeamMap<number>;
   readonly physicalAmarracos: PhysicalAmarracosState;
   readonly gamesWon: TeamMap<number>;
+  readonly vacasWon?: TeamMap<number> | undefined;
   readonly matchWinnerTeam: TeamId | null;
   readonly hand: PublicHandView | null;
   readonly visibleSignal: ProjectedSignalView | null;
@@ -222,6 +223,7 @@ export const PublicPlayerViewSchema: z.ZodType<
   scores: z.object({ TEAM_A: z.number().int(), TEAM_B: z.number().int() }),
   physicalAmarracos: PhysicalAmarracosStateSchema,
   gamesWon: z.object({ TEAM_A: z.number().int(), TEAM_B: z.number().int() }),
+  vacasWon: z.object({ TEAM_A: z.number().int(), TEAM_B: z.number().int() }).optional(),
   matchWinnerTeam: TeamIdSchema.nullable(),
   hand: PublicHandViewSchema.nullable(),
   visibleSignal: ProjectedSignalViewSchema.nullable(),

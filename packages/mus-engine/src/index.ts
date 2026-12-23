@@ -88,6 +88,7 @@ export {
 } from "./evaluators/juego-punto.js";
 
 export {
+  BOT_PROFILES,
   CALIBRATED_OPTIMAL_PARAMS,
   type BotProfile,
   type BotTurnView,
@@ -95,11 +96,69 @@ export {
 } from "./bots/bot-types.js";
 
 export {
+  CALIBRATED_EXTREME_PARAMS,
+  EXTREME_PARAM_SPECS,
+  extremeParamsToVector,
+  paramsToVector,
+  vectorToExtremeParams,
+  vectorToParams,
+  type ExtremeCpuParams,
+  type ExtremeParamSpec,
+} from "./bots/extreme-params.js";
+
+export {
+  createInitialTableMemory,
+  getPosteriorSeatProfile,
+  recordPublicMatchTransition,
+  recordPublicTransition,
+  type InterceptedRivalSignalRecord,
+  type PosteriorSeatProfile,
+  type PublicMemoryInputSnapshot,
+  type PublicTableMemory,
+  type SeatBehaviorStats,
+} from "./bots/public-table-memory.js";
+
+export {
+  chooseBotSignalForSeat,
+  chooseBotSignalForView,
+  detectTruthfulHandSignal,
+  getBotInterceptProbability,
+  shouldAttemptSignalInterception,
+  type SignalInterceptionCheckParams,
+  type TruthfulHandSignal,
+} from "./bots/bot-signals.js";
+
+export {
+  computeEndgameHorizon,
+  computeGameEquityCallThreshold,
+  computeOrdagoWinThreshold,
+  getGameWinProbability,
+  type EndgameSettlementHorizon,
+  type GameEquityCallThresholdArgs,
+} from "./bots/extreme-game-equity.js";
+
+export {
   chooseBotActionForMatchState,
   chooseBotActionForSeat,
   chooseBotActionFromView,
   chooseBotDiscardForSeat,
+  type BotExecutionOptions,
 } from "./bots/bot-runner.js";
+
+export {
+  computeExtremeLanceEquity,
+  matchesCanonicalSignal,
+  type ExtremeLanceEquityResult,
+} from "./bots/extreme-equity-eval.js";
+
+export {
+  selectExtremeCpuDiscards,
+  shouldExtremeCpuCutMus,
+} from "./bots/extreme-mus-discard.js";
+
+export {
+  chooseExtremeCpuBettingAction,
+} from "./bots/extreme-betting.js";
 
 export {
   evaluateBotLanceStrength,

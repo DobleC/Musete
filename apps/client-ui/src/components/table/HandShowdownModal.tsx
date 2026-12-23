@@ -12,7 +12,11 @@ import {
 import type { LobbyState } from "@musete/shared-protocol";
 import { scaleDurationMs } from "../../presentation/presentation-timing.js";
 import { useUiPreferencesStore } from "../../store/use-ui-preferences-store.js";
-import { PiedraIcon, VacaMarkIcon } from "../icons/MusIcons.js";
+import {
+  JuegoMarkIcon,
+  PiedraIcon,
+  VacaMarkIcon,
+} from "../icons/MusIcons.js";
 import { TactileButton } from "../ui/SurfacePrimitives.js";
 import { ShowdownRevealedHandsGrid } from "./ShowdownRevealedHandsGrid.js";
 import { formatLanceName, formatTeamLabel } from "./table-helpers.js";
@@ -22,6 +26,7 @@ export interface HandShowdownModalProps {
   readonly showdown: HandShowdownSummary;
   readonly scores: TeamMap<number>;
   readonly gamesWon: TeamMap<number>;
+  readonly vacasWon?: TeamMap<number> | undefined;
   readonly matchWinnerTeam: TeamId | null;
   readonly lobby: LobbyState | null;
   readonly manoSeat: SeatIndex;
@@ -39,6 +44,7 @@ export function HandShowdownModal({
   showdown,
   scores,
   gamesWon,
+  vacasWon,
   matchWinnerTeam,
   lobby,
   manoSeat,
@@ -50,11 +56,19 @@ export function HandShowdownModal({
   const isOff = animationSpeed === "OFF";
   const isOrdago = showdown.kind === "ORDAGO_RESOLVED";
   const isMatchOver = phase === "MATCH_FINISHED" || matchWinnerTeam !== null;
+  const resolvedVacasWon: TeamMap<number> =
+    vacasWon ??
+    (matchWinnerTeam
+      ? {
+          TEAM_A: matchWinnerTeam === "TEAM_A" ? 1 : 0,
+          TEAM_B: matchWinnerTeam === "TEAM_B" ? 1 : 0,
+        }
+      : { TEAM_A: 0, TEAM_B: 0 });
 
   const headingText = isMatchOver
     ? `${formatTeamLabel(matchWinnerTeam ?? "TEAM_A")} gana la vaca`
     : showdown.gameWinnerTeam
-      ? `${formatTeamLabel(showdown.gameWinnerTeam)} se sale · ¡Fuera!`
+      ? `${formatTeamLabel(showdown.gameWinnerTeam)} gana el juego`
       : "Acta de recuento de la mano";
 
   const subheadingText = isOrdago
@@ -104,25 +118,49 @@ export function HandShowdownModal({
               <div>
                 <div className="font-bold text-brass-300">Pareja A</div>
                 <div className="mt-0.5 flex items-center gap-2 font-semibold text-ivory-100">
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1" title="Piedras en el juego">
                     <span>{scores.TEAM_A}</span>
                     <PiedraIcon size={12} className="text-brass-300" />
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-brass-300 lg:text-xs">
+                  <span
+                    data-testid="showdown-games-won-TEAM_A"
+                    className="inline-flex items-center gap-1 text-[11px] text-brass-300 lg:text-xs"
+                    title="Juegos ganados"
+                  >
                     <span>{gamesWon.TEAM_A}</span>
+                    <JuegoMarkIcon size={12} />
+                  </span>
+                  <span
+                    data-testid="showdown-vacas-won-TEAM_A"
+                    className="inline-flex items-center gap-1 text-[11px] text-brass-300 lg:text-xs"
+                    title="Vacas ganadas"
+                  >
+                    <span>{resolvedVacasWon.TEAM_A}</span>
                     <VacaMarkIcon size={12} />
                   </span>
                 </div>
               </div>
               <div className="border-l border-wood-700/70 pl-2.5 lg:pl-3.5">
-                <div className="font-bold text-copper-300">Pareja B</div>
+                <div className="font-bold text-silver-300">Pareja B</div>
                 <div className="mt-0.5 flex items-center gap-2 font-semibold text-ivory-100">
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1" title="Piedras en el juego">
                     <span>{scores.TEAM_B}</span>
-                    <PiedraIcon size={12} className="text-copper-300" />
+                    <PiedraIcon size={12} className="text-silver-300" />
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-copper-300 lg:text-xs">
+                  <span
+                    data-testid="showdown-games-won-TEAM_B"
+                    className="inline-flex items-center gap-1 text-[11px] text-silver-300 lg:text-xs"
+                    title="Juegos ganados"
+                  >
                     <span>{gamesWon.TEAM_B}</span>
+                    <JuegoMarkIcon size={12} />
+                  </span>
+                  <span
+                    data-testid="showdown-vacas-won-TEAM_B"
+                    className="inline-flex items-center gap-1 text-[11px] text-silver-300 lg:text-xs"
+                    title="Vacas ganadas"
+                  >
+                    <span>{resolvedVacasWon.TEAM_B}</span>
                     <VacaMarkIcon size={12} />
                   </span>
                 </div>
@@ -142,13 +180,14 @@ export function HandShowdownModal({
                 <div
                   key={`${step.lance}-${idx}`}
                   data-testid={`settlement-step-${step.lance}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs lg:px-4 lg:py-3 lg:text-sm"
+                  className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2.5 text-xs sm:grid-cols-[5rem_minmax(0,1fr)_auto] lg:px-4 lg:py-3 lg:text-sm"
                 >
-                  <div className="min-w-0 flex-1">
-                    <span className="font-[var(--font-display)] text-sm font-bold text-ink-950 lg:text-base">
-                      {formatLanceName(step.lance)}
-                    </span>
-                    <span className="ml-2 text-ink-700">
+                  <div className="font-[var(--font-display)] text-sm font-bold text-ink-950 lg:text-base">
+                    {formatLanceName(step.lance)}
+                  </div>
+
+                  <div className="min-w-0 leading-snug text-ink-700">
+                    <span>
                       {step.reason.replace(
                         /\b(GRANDE|CHICA|PARES|JUEGO|PUNTO)\b/g,
                         (m) => formatLanceName(m as LanceId)
@@ -157,14 +196,14 @@ export function HandShowdownModal({
                     {step.gameClosedHere && (
                       <span
                         title="Se salen · Están fuera"
-                        className="ml-2 inline-flex items-center rounded-[var(--radius-tight)] border border-ink-950/20 bg-brass-500 px-1.5 py-0.5 text-[10px] font-extrabold text-ink-950 lg:text-xs"
+                        className="ml-1.5 inline-flex items-center rounded-[var(--radius-tight)] border border-ink-950/20 bg-brass-500 px-1.5 py-0.5 text-[10px] font-extrabold text-ink-950 lg:text-xs"
                       >
                         ¡Fuera!
                       </span>
                     )}
                   </div>
 
-                  <div className="shrink-0 font-bold">
+                  <div className="shrink-0 justify-self-end font-bold">
                     {step.winningTeam ? (
                       <span className="inline-flex items-center gap-1 rounded-[var(--radius-tight)] bg-wood-900 px-2 py-0.5 text-[11px] text-ivory-100 lg:px-2.5 lg:py-1 lg:text-xs">
                         <PiedraIcon
@@ -172,7 +211,7 @@ export function HandShowdownModal({
                           className={
                             step.winningTeam === "TEAM_A"
                               ? "text-brass-400"
-                              : "text-copper-300"
+                              : "text-silver-300"
                           }
                         />
                         +{step.pointsAwarded} ·{" "}
@@ -180,7 +219,7 @@ export function HandShowdownModal({
                           className={
                             step.winningTeam === "TEAM_A"
                               ? "text-brass-300"
-                              : "text-copper-300"
+                              : "text-silver-300"
                           }
                         >
                           {step.winningTeam === "TEAM_A" ? "Pareja A" : "Pareja B"}

@@ -73,11 +73,19 @@ describe("Zod Network Protocol Schemas & Reconnect Helpers", () => {
       seats: {
         0: { kind: "HUMAN" as const, seat: 0 as const, displayName: "Anfitrión", connected: true, isHost: true },
         1: { kind: "BOT" as const, seat: 1 as const, displayName: "Bot 1", botProfile: "OPTIMA" as const },
-        2: { kind: "EMPTY" as const, seat: 2 as const },
+        2: { kind: "BOT" as const, seat: 2 as const, displayName: "CPU 3", botProfile: "EXTREMA" as const },
         3: { kind: "EMPTY" as const, seat: 3 as const },
       },
     };
     expect(BotProfileSchema.safeParse("OPTIMA").success).toBe(true);
+    expect(BotProfileSchema.safeParse("EXTREMA").success).toBe(true);
+    expect(
+      ClientMessageSchema.safeParse({
+        type: "CONFIGURE_BOT_SEAT",
+        seat: 2,
+        botProfile: "EXTREMA",
+      }).success
+    ).toBe(true);
     expect(LobbyStateSchema.safeParse(lobby).success).toBe(true);
 
     const amarracos = computePhysicalAmarracos({ TEAM_A: 36, TEAM_B: 12 }, 40);

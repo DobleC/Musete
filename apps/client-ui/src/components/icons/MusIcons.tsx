@@ -99,7 +99,32 @@ export const ManoCrownIcon: React.FC<MusIconProps> = ({
 );
 
 /**
- * Cabeza de vaca de trazo simple para representar los juegos de la Vaca.
+ * Emblema de juego ganado (estandarte / corona de laurel con naipe) dentro de la Vaca.
+ */
+export const JuegoMarkIcon: React.FC<MusIconProps> = ({
+  size = 18,
+  className = "",
+  title,
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={`inline-block shrink-0 align-[-0.125em] ${className}`}
+    {...getSvgA11yProps(title)}
+  >
+    <rect x="6" y="3.5" width="12" height="17" rx="2" />
+    <path d="M12 7.5L13.4 10.3L16.5 10.7L14.2 12.9L14.8 16L12 14.5L9.2 16L9.8 12.9L7.5 10.7L10.6 10.3L12 7.5Z" />
+  </svg>
+);
+
+/**
+ * Cabeza de vaca de trazo simple para representar las Vacas ganadas.
  */
 export const VacaMarkIcon: React.FC<MusIconProps> = ({
   size = 20,

@@ -17,7 +17,7 @@ import {
   type Suit,
 } from "../src/index.js";
 
-const PROFILES: readonly BotProfile[] = ["PRUDENTE", "ESTANDAR", "FAROLERO", "OPTIMA"];
+const PROFILES: readonly BotProfile[] = ["PRUDENTE", "ESTANDAR", "FAROLERO", "OPTIMA", "EXTREMA"];
 
 function card(suit: Suit, faceValue: MusFaceValue): Card {
   return { id: `${suit}_${faceValue}`, suit, faceValue };
@@ -82,7 +82,7 @@ function playFullMatch(
 }
 
 describe("500-Match Automated Bot Stress Simulation & OPTIMA Benchmark", () => {
-  it("completes 500 full multi-game matches across all 4 profiles with 0 illegal moves", () => {
+  it("completes 500 full multi-game matches across all 5 profiles with 0 illegal moves", () => {
     let teamAWins = 0;
     let teamBWins = 0;
 

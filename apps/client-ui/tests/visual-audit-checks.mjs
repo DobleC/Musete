@@ -10,7 +10,7 @@ export const REQUIRED_VIEWPORTS = [
 
 const EMOJI_REGEX = /\p{Extended_Pictographic}/u;
 const RAW_ENUM_REGEX =
-  /\b(?:SPEAK_MUS|LANCE_GRANDE|LANCE_CHICA|LANCE_PARES|LANCE_JUEGO|LANCE_PUNTO|GRANDE|CHICA|PARES|JUEGO|PUNTO|HAND_SHOWDOWN|ORDAGO_SHOWDOWN|ESTANDAR|PRUDENTE|FAROLERO|OPTIMA|_musete\._tcp\.local\.)\b/;
+  /\b(?:SPEAK_MUS|LANCE_GRANDE|LANCE_CHICA|LANCE_PARES|LANCE_JUEGO|LANCE_PUNTO|GRANDE|CHICA|PARES|JUEGO|PUNTO|HAND_SHOWDOWN|ORDAGO_SHOWDOWN|ESTANDAR|PRUDENTE|FAROLERO|OPTIMA|EXTREMA|_musete\._tcp\.local\.)\b/;
 const BANNED_UI_TERMS_REGEX =
   /\b(?:Bots?|Autómatas?|Ases|Adentro)\b|Mus corrido inicial|8 Reyes y 8 Pitos|\bAs de (?:Oros|Copas|Espadas|Bastos)\b|La casa\s*·/i;
 const BANNED_COIN_MULTIPLIER_REGEX =
@@ -23,13 +23,7 @@ const BANNED_DOM_CLASS_REGEX =
  */
 export async function auditPageScreen(
   page,
-  {
-    screenName,
-    viewport,
-    requireNoVerticalScroll = false,
-    checkTableCollisions = false,
-    requirePhysicalCoins = false,
-  }
+  { screenName, viewport, requireNoVerticalScroll = false, checkTableCollisions = false, requirePhysicalCoins = false }
 ) {
   const snapshot = await page.evaluate(
     ({ mobileCheck, tableCheck }) => {
@@ -37,14 +31,7 @@ export async function auditPageScreen(
       const doc = globalThis.document;
       const docEl = doc.documentElement;
 
-      const toPlainRect = (r) => ({
-        left: r.left,
-        top: r.top,
-        right: r.right,
-        bottom: r.bottom,
-        width: r.width,
-        height: r.height,
-      });
+      const toPlainRect = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
 
       const getRect = (sel) => {
         const el = doc.querySelector(sel);
@@ -87,11 +74,7 @@ export async function auditPageScreen(
       const seatBoxes = tableCheck
         ? Array.from(doc.querySelectorAll('[data-testid^="table-seat-"]')).map((el) => {
             const id = el.getAttribute("data-testid") ?? "table-seat-0";
-            return {
-              id,
-              seat: Number(id.replace("table-seat-", "")),
-              rect: toPlainRect(el.getBoundingClientRect()),
-            };
+            return { id, seat: Number(id.replace("table-seat-", "")), rect: toPlainRect(el.getBoundingClientRect()) };
           })
         : [];
 
@@ -139,9 +122,7 @@ export async function auditPageScreen(
         if (!cls.includes("bg-wood-800") || cls.includes("bg-ivory-100")) {
           spanishCardIssues.push(`Base clara anti-BUG-010 ausente en ${id}`);
         }
-        if (!loaded) {
-          spanishCardIssues.push(`SVG sin rasterizar en ${id}`);
-        }
+        if (!loaded) spanishCardIssues.push(`SVG sin rasterizar en ${id}`);
       }
 
       const deckEl = tableCheck ? doc.querySelector('[data-testid="table-physical-deck"]') : null;
@@ -237,25 +218,15 @@ export async function auditPageScreen(
   const failures = [];
 
   if (snapshot.scrollWidth > snapshot.innerWidth) {
-    failures.push(
-      `Desborde horizontal: scrollWidth (${snapshot.scrollWidth}) > innerWidth (${snapshot.innerWidth})`
-    );
+    failures.push(`Desborde horizontal: scrollWidth (${snapshot.scrollWidth}) > innerWidth (${snapshot.innerWidth})`);
   }
   if (requireNoVerticalScroll && snapshot.scrollHeight > snapshot.innerHeight) {
-    failures.push(
-      `Desborde vertical en mesa 100dvh: scrollHeight (${snapshot.scrollHeight}) > innerHeight (${snapshot.innerHeight})`
-    );
+    failures.push(`Desborde vertical en mesa 100dvh: scrollHeight (${snapshot.scrollHeight}) > innerHeight (${snapshot.innerHeight})`);
   }
-  if (snapshot.spanishCardIssues.length > 0) {
-    failures.push(...snapshot.spanishCardIssues);
-  }
-  if (checkTableCollisions) {
-    failures.push(...evaluateTableGeometryFailures(snapshot));
-  }
+  if (snapshot.spanishCardIssues.length > 0) failures.push(...snapshot.spanishCardIssues);
+  if (checkTableCollisions) failures.push(...evaluateTableGeometryFailures(snapshot));
   if (requirePhysicalCoins && (snapshot.silverCoinCount === 0 || snapshot.copperCoinCount === 0)) {
-    failures.push(
-      `Se esperaban monedillas SVG repetidas de plata y cobre (silver=${snapshot.silverCoinCount}, copper=${snapshot.copperCoinCount})`
-    );
+    failures.push(`Se esperaban monedillas SVG repetidas de plata y cobre (silver=${snapshot.silverCoinCount}, copper=${snapshot.copperCoinCount})`);
   }
   if (snapshot.undersizedTargets.length > 0) {
     failures.push(`Botones móviles < 44x44px: ${JSON.stringify(snapshot.undersizedTargets)}`);

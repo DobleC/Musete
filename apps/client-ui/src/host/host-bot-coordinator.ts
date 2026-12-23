@@ -1,7 +1,6 @@
 import {
   SEATS,
   applyGameAction,
-  chooseBotDiscardForSeat,
   type EngineDomainEvent,
   type MatchState,
   type SeatIndex,
@@ -11,9 +10,12 @@ import { computeCpuChoreographyHoldMs } from "../presentation/presentation-timin
 import type { AnimationSpeed } from "../store/use-ui-preferences-store.js";
 import type { CpuTurnScheduler } from "./cpu-turn-scheduler.js";
 import {
-  hasAnyConnectedHuman,
-  resolveNextSequentialBotAction,
-} from "./host-lobby-manager.js";
+  chooseMemoryAwareBotDiscard,
+  getHostBotSeatMemory,
+  recordHostBotTableTransition,
+  resolveNextHostBotAction,
+} from "./host-bot-signals.js";
+import { hasAnyConnectedHuman } from "./host-lobby-manager.js";
 
 export interface BotCoordinationContext {
   readonly isDisposed: () => boolean;
@@ -36,15 +38,21 @@ function executeScheduledBotDiscard(
   if (ctx.isDisposed() || matchState.phase !== "DISCARD") return;
   const seatOcc = ctx.getLobby().seats[seat];
   if (seatOcc.kind !== "BOT") return;
-  const action = chooseBotDiscardForSeat(matchState, seat, seatOcc.botProfile);
+  const seatMemory = getHostBotSeatMemory(ctx.cpuScheduler, seat);
+  const action = chooseMemoryAwareBotDiscard(
+    matchState,
+    seat,
+    seatOcc.botProfile,
+    seatMemory
+  );
   if (!action) return;
   const res = applyGameAction(matchState, action);
   if (res.ok) ctx.onCommitTransition(res.state, res.events);
 }
 
 /**
- * Sincroniza los temporizadores de CPUs (descarte paralelo o turno secuencial)
- * respetando la coreografía visual activa y deteniéndose si no hay humanos conectados.
+ * Sincroniza los temporizadores de CPUs (memoria pública de mesa, señas, caza,
+ * descarte paralelo o turno secuencial) respetando la coreografía visual activa.
  */
 export function scheduleHostBotTurns(
   ctx: BotCoordinationContext,
@@ -53,6 +61,12 @@ export function scheduleHostBotTurns(
   const matchState = ctx.getMatchState();
   const lobby = ctx.getLobby();
   const hand = matchState.hand;
+
+  const seatMemories = recordHostBotTableTransition(
+    ctx.cpuScheduler,
+    matchState,
+    recentEvents
+  );
 
   if (ctx.isDisposed() || !hand || !hasAnyConnectedHuman(lobby)) {
     ctx.cpuScheduler.cancel();
@@ -97,7 +111,13 @@ export function scheduleHostBotTurns(
   }
 
   ctx.cpuScheduler.cancel();
-  const botAction = resolveNextSequentialBotAction(lobby, matchState);
+  const botAction = resolveNextHostBotAction(
+    lobby,
+    matchState,
+    seatMemories,
+    recentEvents,
+    ctx.botThinkDelayMs
+  );
   if (!botAction) return;
 
   ctx.cpuScheduler.scheduleAction(
@@ -106,7 +126,11 @@ export function scheduleHostBotTurns(
     () => {
       if (ctx.isDisposed()) return;
       const res = applyGameAction(ctx.getMatchState(), botAction);
-      if (res.ok) ctx.onCommitTransition(res.state, res.events);
+      if (res.ok) {
+        ctx.onCommitTransition(res.state, res.events);
+      } else {
+        scheduleHostBotTurns(ctx, []);
+      }
     },
     holdMs,
     speed

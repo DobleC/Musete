@@ -11,6 +11,25 @@ import {
   evaluateLanceNaturalWinner,
 } from "./lance-settlement-calc.js";
 
+function computeGameWinTransition(
+  state: MatchState,
+  winnerTeam: TeamId
+): {
+  readonly nextGamesWon: Record<TeamId, number>;
+  readonly nextVacasWon: Record<TeamId, number>;
+  readonly matchWon: boolean;
+} {
+  const gamesToWinVaca = Math.ceil(state.config.gamesPerVaca / 2);
+  const nextGamesWonCount = state.gamesWon[winnerTeam] + 1;
+  const nextGamesWon = { ...state.gamesWon, [winnerTeam]: nextGamesWonCount };
+  const matchWon = nextGamesWonCount >= gamesToWinVaca;
+  const prevVacas = state.vacasWon ?? { TEAM_A: 0, TEAM_B: 0 };
+  const nextVacasWon = matchWon
+    ? { ...prevVacas, [winnerTeam]: prevVacas[winnerTeam] + 1 }
+    : prevVacas;
+  return { nextGamesWon, nextVacasWon, matchWon };
+}
+
 /**
  * Applies immediate points from a Dejada ("No Quiero") during an active hand.
  */
@@ -36,9 +55,10 @@ export function applyImmediateDejadaPoints(
     return { ...state, scores: nextScores };
   }
 
-  const nextGamesWonCount = state.gamesWon[winnerTeam] + 1;
-  const nextGamesWon = { ...state.gamesWon, [winnerTeam]: nextGamesWonCount };
-  const matchWon = nextGamesWonCount >= state.config.gamesPerVaca;
+  const { nextGamesWon, nextVacasWon, matchWon } = computeGameWinTransition(
+    state,
+    winnerTeam
+  );
 
   events.push({ type: "GAME_WON", team: winnerTeam, gameNumber: state.gameNumber });
   if (matchWon) events.push({ type: "MATCH_WON", team: winnerTeam });
@@ -67,6 +87,7 @@ export function applyImmediateDejadaPoints(
     phase: "GAME_FINISHED",
     scores: nextScores,
     gamesWon: nextGamesWon,
+    vacasWon: nextVacasWon,
     matchWinnerTeam: matchWon ? winnerTeam : null,
     hand: { ...hand, activeSeat: null, currentBetting: null, showdown },
   };
@@ -90,9 +111,10 @@ export function resolveOrdagoShowdown(
 
   const { winnerTeam, winnerSeat } = winnerInfo;
   const nextScores = { ...state.scores, [winnerTeam]: state.config.targetScore };
-  const nextGamesWonCount = state.gamesWon[winnerTeam] + 1;
-  const nextGamesWon = { ...state.gamesWon, [winnerTeam]: nextGamesWonCount };
-  const matchWon = nextGamesWonCount >= state.config.gamesPerVaca;
+  const { nextGamesWon, nextVacasWon, matchWon } = computeGameWinTransition(
+    state,
+    winnerTeam
+  );
 
   events.push({ type: "GAME_WON", team: winnerTeam, gameNumber: state.gameNumber });
   if (matchWon) events.push({ type: "MATCH_WON", team: winnerTeam });
@@ -121,6 +143,7 @@ export function resolveOrdagoShowdown(
     phase: "ORDAGO_SHOWDOWN",
     scores: nextScores,
     gamesWon: nextGamesWon,
+    vacasWon: nextVacasWon,
     matchWinnerTeam: matchWon ? winnerTeam : null,
     hand: { ...hand, activeSeat: null, currentBetting: null, showdown },
   };
@@ -188,13 +211,15 @@ export function settleHandShowdown(
   }
 
   let nextGamesWon = state.gamesWon;
+  let nextVacasWon = state.vacasWon ?? { TEAM_A: 0, TEAM_B: 0 };
   let matchWinnerTeam = state.matchWinnerTeam;
 
   if (gameWinnerTeam) {
-    const count = state.gamesWon[gameWinnerTeam] + 1;
-    nextGamesWon = { ...state.gamesWon, [gameWinnerTeam]: count };
+    const winInfo = computeGameWinTransition(state, gameWinnerTeam);
+    nextGamesWon = winInfo.nextGamesWon;
+    nextVacasWon = winInfo.nextVacasWon;
     events.push({ type: "GAME_WON", team: gameWinnerTeam, gameNumber: state.gameNumber });
-    if (count >= state.config.gamesPerVaca) {
+    if (winInfo.matchWon) {
       matchWinnerTeam = gameWinnerTeam;
       events.push({ type: "MATCH_WON", team: gameWinnerTeam });
     }
@@ -207,6 +232,7 @@ export function settleHandShowdown(
     phase: "HAND_SHOWDOWN",
     scores: runningScores,
     gamesWon: nextGamesWon,
+    vacasWon: nextVacasWon,
     matchWinnerTeam,
     hand: {
       ...hand,

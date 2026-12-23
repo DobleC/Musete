@@ -95,6 +95,7 @@ const STRICT_MIGRATED_PATHS = new Set([
   path.normalize("apps/client-ui/src/components/OptionalCastizoRulesSection.tsx"),
   path.normalize("apps/client-ui/src/components/HotspotGuideModal.tsx"),
   path.normalize("apps/client-ui/src/components/rules/rules-castizo-glossary.ts"),
+  path.normalize("apps/client-ui/src/components/rules/rules-strategy-guide.ts"),
   path.normalize("apps/client-ui/src/components/rules/rules-manual-content.ts"),
   path.normalize("apps/client-ui/src/components/rules/RulesManualModal.tsx"),
   path.normalize("apps/client-ui/src/hooks/useResponsiveTable.ts"),

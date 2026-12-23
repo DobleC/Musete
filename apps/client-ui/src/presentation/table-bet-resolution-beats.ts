@@ -7,6 +7,7 @@ import {
   lancesToHideDuringQuieroHold,
 } from "./lance-herald-descriptors.js";
 import {
+  CHICA_VOICE_SETTLE_MS,
   FIRST_NO_QUIERO_BEAT_MS,
   NO_QUIERO_HOLD_MS,
   QUIERO_ACCEPTED_HOLD_MS,
@@ -130,11 +131,11 @@ export function appendBetResolutionBeats(
           centerNotice: {
             key: `dejada-${epoch}-${dejadaEv.lance}`,
             title: isReenvite
-              ? `Reenvite no querido (+${dejadaEv.points} piedras)`
-              : "Envite no querido (+1 piedra)",
+              ? `Reenvite a ${lanceLabel} no querido`
+              : `Envite a ${lanceLabel} no querido`,
             subtitle: isReenvite
-              ? `En ${lanceLabel}, cobran la apuesta anterior`
-              : `En ${lanceLabel}, cobran una piedra de dejada`,
+              ? `Cobran ${dejadaEv.points} piedras de la apuesta anterior`
+              : "Cobran una piedra de dejada",
             tone: "terracotta",
           },
           speechOverrides: noQuieroEv
@@ -160,6 +161,64 @@ export function appendBetResolutionBeats(
           presentedCompletedLances: omitLances(
             hand.completedLances,
             lancesToHideDuringQuieroHold(dejadaEv.lance, paresRound, juegoRound)
+          ),
+        })
+      );
+    }
+    return true;
+  }
+
+  const lastPasoEv = [...recentEvents]
+    .reverse()
+    .find(
+      (e): e is Extract<EngineDomainEvent, { readonly type: "LANCE_PASO_SPOKEN" }> =>
+        e.type === "LANCE_PASO_SPOKEN"
+    );
+  const closedLanceInPass =
+    lastPasoEv !== undefined &&
+    hand.completedLances[lastPasoEv.lance]?.resolution === "PASS" &&
+    recentEvents.some(
+      (e) =>
+        (e.type === "PHASE_CHANGED" &&
+          e.from === lanceIdToPhase(lastPasoEv.lance)) ||
+        e.type === "PARES_DECLARED" ||
+        e.type === "JUEGO_DECLARED"
+    );
+
+  if (closedLanceInPass && lastPasoEv) {
+    const pasoHoldMs = scaleDurationMs(CHICA_VOICE_SETTLE_MS, speed);
+    if (pasoHoldMs > 0) {
+      const lanceLabel = formatLanceName(lastPasoEv.lance);
+      steps.push(
+        makeStep(base, {
+          durationMs: pasoHoldMs,
+          centerNotice: {
+            key: `paso-closed-${epoch}-${lastPasoEv.lance}`,
+            title: `${lanceLabel} en paso`,
+            subtitle: "Queda en paso para el recuento",
+            tone: "ivory",
+          },
+          speechOverrides: {
+            [lastPasoEv.seat]: {
+              text: "Paso",
+              tone: "ivory",
+              key: `paso-voice-${epoch}-${lastPasoEv.seat}`,
+            },
+          },
+          suppressEventSpeech: true,
+          presentedPhase: lanceIdToPhase(lastPasoEv.lance),
+          presentedActiveSeat: lastPasoEv.seat,
+          hideCurrentBetting: true,
+          presentedParesDeclarations: paresRound
+            ? HIDDEN_DECLARATIONS_MAP
+            : (hand.paresDeclarations ?? HIDDEN_DECLARATIONS_MAP),
+          presentedJuegoDeclarations:
+            paresRound || juegoRound
+              ? HIDDEN_DECLARATIONS_MAP
+              : (hand.juegoDeclarations ?? HIDDEN_DECLARATIONS_MAP),
+          presentedCompletedLances: omitLances(
+            hand.completedLances,
+            lancesToHideDuringQuieroHold(lastPasoEv.lance, paresRound, juegoRound)
           ),
         })
       );

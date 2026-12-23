@@ -48,7 +48,7 @@ describe("T-GP-6.2: La Rebonita, El Perete, Castizo Hand Badges & Parallel Optim
 
     const cases: ReadonlyArray<{ hand: PlayerHand; id: string; label: string }> = [
       { hand: rebonita, id: "LA_REBONITA", label: "La Rebonita" },
-      { hand: h(12, 3, 12, 3), id: "BARCO", label: "Barco" },
+      { hand: h(12, 3, 12, 3), id: "BARCO", label: "Piara" },
       { hand: h(12, 3, 12, 2), id: "SOLOMILLO", label: "Solomillo" },
       { hand: h(1, 2, 1, 3), id: "BESUGO", label: "Besugo" },
       { hand: h(12, 3, 1, 2), id: "DUPLES_GALLEGOS", label: "Duples Gallegos" },

@@ -42,7 +42,13 @@ export const DeckModeSchema = z.enum(["8_REYES", "4_REYES"]);
 export const TargetScoreSchema = z.union([z.literal(40), z.literal(30)]);
 export const GamesPerVacaSchema = z.union([z.literal(3), z.literal(5)]);
 export const SignalsModeSchema = z.enum(["PRESENCIAL_FISICO", "DIGITAL_TACTIL"]);
-export const BotProfileSchema = z.enum(["PRUDENTE", "ESTANDAR", "FAROLERO", "OPTIMA"]);
+export const BotProfileSchema = z.enum([
+  "PRUDENTE",
+  "ESTANDAR",
+  "FAROLERO",
+  "OPTIMA",
+  "EXTREMA",
+]);
 
 export const RoomRulesConfigSchema: z.ZodType<
   RoomRulesConfig,

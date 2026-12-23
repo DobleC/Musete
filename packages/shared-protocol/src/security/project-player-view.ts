@@ -96,6 +96,15 @@ export function projectPlayerView(
     };
   }
 
+  const vacasWon =
+    state.vacasWon ??
+    (state.matchWinnerTeam
+      ? {
+          TEAM_A: state.matchWinnerTeam === "TEAM_A" ? 1 : 0,
+          TEAM_B: state.matchWinnerTeam === "TEAM_B" ? 1 : 0,
+        }
+      : { TEAM_A: 0, TEAM_B: 0 });
+
   return {
     viewerSeat,
     config: state.config,
@@ -104,6 +113,7 @@ export function projectPlayerView(
     scores: state.scores,
     physicalAmarracos: computePhysicalAmarracos(state.scores, state.config.targetScore),
     gamesWon: state.gamesWon,
+    vacasWon,
     matchWinnerTeam: state.matchWinnerTeam,
     hand: projectedHand,
     visibleSignal: projectSignalForViewer(state, viewerSeat),

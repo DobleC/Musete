@@ -130,7 +130,7 @@ export function handleSpeakMus(
         musResponses: { ...hand.musResponses, [seat]: "CORTAR_MUS" },
       },
     };
-    const nextState = enterGrandeLance(updatedState, events);
+    const nextState = enterGrandeLance(updatedState, events, seat);
     return { ok: true, state: nextState, events };
   }
 

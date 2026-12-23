@@ -141,6 +141,7 @@ export function GameTableScreen() {
           showdown={hand.showdown}
           scores={playerView.scores}
           gamesWon={playerView.gamesWon}
+          vacasWon={playerView.vacasWon}
           matchWinnerTeam={playerView.matchWinnerTeam}
           lobby={lobby}
           manoSeat={hand.manoSeat}
