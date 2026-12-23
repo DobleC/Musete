@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-latin-wght-normal.woff2") format("woff2");
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/fonts/source-sans-3-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* FROZEN FOUNDATION TOKENS — DARK FIRST (TAPETE ARTESANAL Y NOGAL ESPAÑOL) */
+@theme {
+  /* Familias tipográficas 100% locales */
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Paleta Material: Nogal, Paño de Lana, Papel Naipe, Latón/Albero y Terracota */
+  --color-wood-950: #16110E;
+  --color-wood-900: #211914;
+  --color-wood-800: #2E231C;
+  --color-wood-700: #46362B;
+
+  --color-felt-900: #15281E;
+  --color-felt-800: #1D3729;
+  --color-felt-700: #264736;
+
+  --color-ivory-100: #F6F0E2;
+  --color-ivory-200: #E8DEC8;
+  --color-ivory-300: #C8B99E;
+
+  --color-ink-950: #1B1510;
+  --color-ink-700: #4A3C31;
+
+  --color-brass-500: #D49A3A;
+  --color-brass-400: #E3B054;
+  --color-brass-300: #ECC478;
+
+  --color-terracotta-600: #B83A28;
+  --color-terracotta-400: #EE7A68;
+
+  --color-silver-300: #DCE1E5;
+  --color-silver-400: #BFC6CC;
+  --color-silver-600: #6E767E;
+
+  --color-copper-300: #E4A988;
+  --color-copper-400: #C97D55;
+  --color-copper-600: #7D4427;
+
+  --color-sage-300: #A9CBB7;
+
+  /* Gramática Semántica de Radios (shell >= surface >= inset >= control >= tight) */
+  --radius-shell: 18px;
+  --radius-surface: 14px;
+  --radius-inset: 10px;
+  --radius-control: 8px;
+  --radius-tight: 5px;
+  --radius-pill: 9999px;
+
+  /* Sombras físicas multicapa sin neón ni blur excesivo */
+  --shadow-frame: 0 10px 24px -6px rgba(10, 7, 5, 0.55), inset 0 1px 0 rgba(246, 240, 226, 0.06);
+  --shadow-card: 0 4px 10px -2px rgba(10, 7, 5, 0.48), 0 1px 2px rgba(10, 7, 5, 0.36);
+  --shadow-card-lifted: 0 12px 20px -4px rgba(10, 7, 5, 0.62), 0 3px 6px rgba(10, 7, 5, 0.4);
+  --shadow-stone: 0 2px 3px rgba(10, 7, 5, 0.55), inset 0 1px 1px rgba(255, 250, 240, 0.35);
+
+  /* Curvas de movimiento táctil */
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --color-primary: var(--color-felt-800);
+  --color-secondary: var(--color-wood-900);
+  --color-accent: var(--color-brass-500);
+  --color-bg: var(--color-wood-950);
+  --color-surface: var(--color-wood-900);
+  --color-text: var(--color-ivory-100);
+  --color-text-muted: var(--color-ivory-300);
+  --font-heading: var(--font-display);
+  --font-body: var(--font-sans);
+  --space-base: 4px;
+  --motion-micro: 120ms;
+  --motion-state: 180ms;
+  --motion-panel: 260ms;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-wood-950);
+    color: var(--color-ivory-100);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass-400);
+    outline-offset: 2px;
+  }
+}
+
+/* Textura ligera de paño de lana merina (0 coste de shader GPU) */
+.bg-felt-weave {
+  background-color: var(--color-felt-800);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6' viewBox='0 0 6 6'%3E%3Cpath d='M0 6L6 0M-1 1L1 -1M5 7L7 5' stroke='rgba(246,240,226,0.022)' stroke-width='0.6'/%3E%3C/svg%3E"),
+    radial-gradient(
+      ellipse at 50% 45%,
+      var(--color-felt-700) 0%,
+      var(--color-felt-800) 58%,
+      var(--color-felt-900) 100%
+    );
+}
+
+.bg-wood-panel {
+  background-color: var(--color-wood-900);
+  background-image: linear-gradient(
+    180deg,
+    rgba(246, 240, 226, 0.03) 0%,
+    rgba(10, 7, 5, 0.16) 100%
+  );
+  box-shadow: var(--shadow-frame);
+}
+
+.felt-tailor-stitch {
+  box-shadow: inset 0 0 0 1px rgba(227, 176, 84, 0.16);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-table-viewport {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-top: max(6px, env(safe-area-inset-top));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding-left: max(8px, env(safe-area-inset-left));
+  padding-right: max(8px, env(safe-area-inset-right));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,366 @@
+# Musete
+
+**Juego de Mus tradicional multiplataforma, *local-first* y 100 % offline (Web PWA + Tauri v2 para Escritorio y Móvil).**
+
+**Musete** permite organizar una partida de Mus de 4 jugadores en cualquier lugar —un bar, una casa rural o en mitad del campo sin cobertura de Internet— combinando un anfitrión nativo (Windows, macOS, Linux, Android o iOS) con acceso instantáneo por **Código QR** para que el resto de la mesa se una desde el navegador de su teléfono sin instalar nada, o jugar en solitario acompañado por **CPUs** locales.
+
+---
+
+## Tabla de Contenidos
+
+1. [Qué se ha buscado en el desarrollo](#1-qué-se-ha-buscado-en-el-desarrollo)
+2. [Características del Juego y Ritual de Mesa](#2-características-del-juego-y-ritual-de-mesa)
+3. [Stack Tecnológico](#3-stack-tecnológico)
+4. [Arquitectura del Monorepo y Gobernanza](#4-arquitectura-del-monorepo-y-gobernanza)
+5. [Requisitos Previos](#5-requisitos-previos)
+6. [Instalación y Desarrollo Local](#6-instalación-y-desarrollo-local)
+7. [Cómo Compilar (Build) por Plataforma](#7-cómo-compilar-build-por-plataforma)
+   - [7.1 Web / PWA Estática Offline](#71-web--pwa-estática-offline)
+   - [7.2 Escritorio — Windows (.exe autónomo, NSIS y MSI)](#72-escritorio--windows-exe-autónomo-nsis-y-msi)
+   - [7.3 Escritorio — macOS (.app, .dmg y Universal Binary)](#73-escritorio--macos-app-dmg-y-universal-binary)
+   - [7.4 Escritorio — Linux (.deb, .rpm y .AppImage)](#74-escritorio--linux-deb-rpm-y-appimage)
+   - [7.5 Móvil — Android (.apk y .aab)](#75-móvil--android-apk-y-aab)
+   - [7.6 Móvil — iOS (.ipa y Xcode)](#76-móvil--ios-ipa-y-xcode)
+8. [Verificación, Gobernanza y Pruebas](#8-verificación-gobernanza-y-pruebas)
+9. [Documentación Técnica del Repositorio](#9-documentación-técnica-del-repositorio)
+
+---
+
+## 1. Qué se ha buscado en el desarrollo
+
+El diseño e implementación de **Musete** parte de cinco pilares técnicos y de producto bien definidos:
+
+### 1.1 Conectividad *Local-First* sin servidores en la nube ni dependencia de Internet
+Las partidas presenciales suelen jugarse donde el Wi-Fi falla o no hay cobertura móvil. En lugar de depender de servidores remotos o de protocolos P2P incompatibles entre iOS y Android, el anfitrión Tauri levanta en Rust un servidor embebido **HTTP + Hub WebSocket (`axum`)** junto con autodescubrimiento **mDNS/Bonjour (`_musete._tcp.local.`)**:
+- **Modo Hotspot sin datos móviles:** Basta con que uno de los teléfonos active el *Punto de acceso Wi-Fi / Compartir Internet* (incluso sin tarjeta SIM ni tarifa de datos) para formar una red local estándar. El motor de red en Rust detecta y prioriza automáticamente subredes de Hotspot en Android (`192.168.43.x`), iOS (`172.20.10.x`) y Windows (`192.168.137.x`).
+- **Fricción cero para invitados vía QR:** Como el binario anfitrión sirve también la PWA estática completa desde memoria/disco en el mismo puerto local, los otros 3 jugadores pueden apuntar con su cámara al **Código QR** (con PIN de 4 dígitos) y entrar directamente desde Safari o Chrome en menos de un segundo, además de reconectarse al instante (`0ms`) tras desbloquear la pantalla del móvil gracias a `reconnectToken` y `Screen Wake Lock`.
+
+### 1.2 Seguridad Anti-Trampas por Diseño (`projectPlayerView`)
+Para evitar tanto hacer trampas inspeccionando el tráfico WebSocket como duplicar las reglas del Mus en dos lenguajes (TypeScript y Rust):
+- Toda la verdad de la partida (`MatchState`) reside únicamente en el `HostMatchController` del dispositivo anfitrión.
+- Ningún paquete de red transmite jamás el estado crudo: antes de enviar cualquier actualización por unicast al asiento `S` (`0..3`), el estado atraviesa obligatoriamente `projectPlayerView(state, S)` y `sanitizeEventsForSeat`, ocultando las cartas privadas de los otros 3 jugadores, el orden del mazo (`drawPile`), los descartes y las señas táctiles no cazadas hasta que llega legalmente la fase de descubrimiento (`HAND_SHOWDOWN`).
+
+### 1.3 Identidad Artesanal («Anti-AI Design») y Ergonomía `100dvh` Mobile-First
+Se ha huido deliberadamente de las plantillas genéricas generadas por IA (*glassmorphism*, degradados neón, lluvia de *pill badges* o dependencias externas):
+- **Sistema material propio:** Paleta cálida y contrastada (WCAG AA/AAA) inspirada en tapete de paño verde tejido, madera de nogal, papel naipe marfil, latón envejecido, plata mate y cobre bruñido.
+- **100 % autónomo en local:** Fuentes `.woff2` empaquetadas localmente (`Fraunces`, `Source Sans 3`, `IBM Plex Mono`), iconografía SVG artesanal propia, los **49 SVGs** vectoriales optimizados de la baraja española y síntesis acústica procedural mediante **Web Audio API** (barajado, corte, reparto, toque en madera y monedas sin archivos de audio externos).
+- **Presupuesto espacial `100dvh` sin scroll:** En móvil vertical (`360×670` a `430×932`), la mesa activa ocupa exactamente el alto útil del viewport con `0px` de desplazamiento vertical u horizontal, objetivos táctiles mínimos de `44×44px` en la zona del pulgar y verificación geométrica automatizada con tolerancia `< 1px` frente a solapamientos.
+
+### 1.4 Fidelidad al Reglamento Físico y Ritual Castizo
+Más allá de calcular puntos, la mesa reproduce el ritmo y las costumbres reales de una partida presencial: barajeo criptográfico sin sesgo (`crypto.getRandomValues` + Fisher-Yates con *rejection sampling*), ritual físico del Postre, custodia real de monedillas sobre el paño y vocabulario tradicional castizo (inspirado en las peñas clásicas y el glosario de *Amigos del Mus de Tembleque*).
+
+### 1.5 Modularidad Estricta y Código Libre de Monolitos
+El repositorio aplica barreras mecánicas automatizadas: ningún archivo de código fuente (`.ts`, `.tsx`, `.rs`, `.mjs`) puede superar las **280 líneas efectivas**, TypeScript compila en modo ultra-estricto (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, cero `any`) y toda entrada/salida de red o IPC se valida en tiempo de ejecución con **Zod**.
+
+---
+
+## 2. Características del Juego y Ritual de Mesa
+
+- **Modalidades y Tanteo Configurables:**
+  - **8 Reyes** por defecto (`12` y `3` valen como Rey; `1` y `2` valen como **Pito**) o **4 Reyes** clásicos.
+  - Partidas a **40 tantos** (8 amarracos de 5 piedras) o **30 tantos**, disputando la **vaca** al mejor de 3 juegos.
+  - Variantes opcionales de sala: **Mus corrido y sin señas** en la primera mano de cada vaca (activo por defecto, sin adjudicar corona de Mano hasta el primer corte), **La Rebonita / Real Verdadera** (`7` de Bastos, `7` de Espadas, `7` de Copas y Sota de Oros batiendo a cualquier otra 31) y **El Perete** (`4-5-6-7` forzando Mus).
+- **Mecánica Fiel de Turnos, Descartes y Lances:**
+  - Consulta de **Mus por parejas** (`Pareja de la Mano -> Pareja del Postre`) en manos con Mano fijada, y rueda individual durante el *Mus corrido y sin señas*.
+  - **Descarte simultáneo** sin esperas artificiales de turno, con vuelo inmediato de naipes al centro y reposición de Mano a Postre (reciclando descartes si se agota el mazo).
+  - Disputa completa de **La Grande**, **La Chica**, **Los Pares** y **El Juego** (o **Al Punto** cuando nadie alcanza 31, con soporte íntegro de Paso, Envido, Reenvido, Dejadas y Órdago), además de anuncios ceremoniales en el centro del paño y corte inmediato de juego al cantar **«¡Fuera!»**.
+- **Custodia Física de Monedillas y Coreografía del Mazo:**
+  - Las monedillas reposan físicamente sobre el paño fuera de las cajas de jugador en formaciones geométricas naturales: monedas de **Plata** (`5` tantos) en las sillas 1-2 y de **Cobre** (`1` tanto) en las sillas 3-4, retirando las de 5 al entrar en **«Para salirse»** (cuando restan 5 o menos tantos).
+  - Animación del mazo físico en el Postre (barajado, corte en dos mitades por el jugador a su izquierda, reparto carta a carta en sentido antihorario y reposo a la izquierda de la Mano), con selector de velocidad en vivo (`Normal x1`, `Rápida x2`, `Apagadas`) y respeto automático a `prefers-reduced-motion`.
+- **Señas y Perfiles de CPUs:**
+  - Modo **`PRESENCIAL_FISICO`** (para jugar mirándose en la misma mesa real) e interruptor **`DIGITAL_TACTIL`** con panel deslizable de las 9 señas tradicionales y botón de **Cazar seña** para los rivales.
+  - Autorrelleno de asientos libres y modo Solitario con 4 perfiles de **CPU** (`Formal`, `Piedrera`, `Bravucona` y **`Maestra`**, esta última calibrada por simulación Monte-Carlo alcanzando un **76.1 % de victorias** en vacas espejo).
+  - **Reglamento interactivo integrado** accesible desde inicio, sala y mesa activa.
+
+### Perfiles de CPU Disponibles
+
+| Nombre en Mesa | Clave de Motor | Comportamiento y Personalidad |
+| :--- | :--- | :--- |
+| **CPU · Maestra** *(por defecto)* | `OPTIMA` | Motor combinatorio y probabilístico completo: evalúa las 15 combinaciones posibles de descarte maximizando el valor esperado (*EV*) tras el robo, filtra las manos rivales según declaraciones y descartes, lee las señas de su pareja, gestiona el tanteo global (*«Para salirse»*) y delega la defensa en su compañero cuando lleva jugada débil. |
+| **CPU · Formal** | `ESTANDAR` | Jugador clásico y equilibrado de bar sin sesgos artificiales: corta el Mus con manos ligadas (`31`, `32`, `Duples`, `Medias`), conserva Reyes y parejas al descartar y envida de forma proporcional a la fuerza real de sus cartas. |
+| **CPU · Piedrera** | `PRUDENTE` | Jugador conservador que va *piedra a piedra*: penaliza el riesgo al evaluar su mano, no tira faroles, rehúye los reenvidos dudosos y prefiere amarrar tantos seguros antes que comprometer el juego. |
+| **CPU · Bravucona** | `FAROLERO` | Jugador agresivo y echado para adelante: corta el Mus a la mínima oportunidad para intimidar, infla la valoración de su mano, mete envites de farol sin llevar jugada y busca el *Órdago* con frecuencia. |
+
+---
+
+## 3. Stack Tecnológico
+
+| Capa | Tecnologías Principales | Propósito en Musete |
+| :--- | :--- | :--- |
+| **Motor de Dominio** (`@musete/mus-engine`) | TypeScript 5.7 (ESM puro, **0 dependencias externas**) | Máquina de estados determinista del Mus, evaluadores de lances, barajeo criptográfico y motores de decisión de CPUs. |
+| **Protocolo y Seguridad** (`@musete/shared-protocol`) | TypeScript 5.7, `Zod` 3.24 | Contratos tipados Cliente/Host, validación de mensajes en frontera, interfaz `NetworkTransport` y proyector anti-trampas `projectPlayerView`. |
+| **Interfaz y PWA** (`@musete/client-ui`) | React 19, Vite 6, TailwindCSS v4, `motion` 12 (`motion/react`), `Zustand` 5, `qrcode`, Web Audio API, Service Worker | Interfaz artesanal responsive (`100dvh`), adaptadores `TauriPlatformAdapter` / `WebPlatformAdapter`, controlador de partida Host y soporte PWA 100 % offline. |
+| **Backend Nativo y Red** (`src-tauri`) | Rust (Edición 2021), **Tauri v2**, `tokio`, `axum` 0.8 (HTTP + WebSocket), `tower-http`, `mdns-sd` 0.13, `local-ip-address` | Contenedor nativo ligero para Escritorio y Móvil, servidor estático LAN/Hotspot, enrutamiento WebSocket unicast y anuncio/escaneo mDNS local. |
+| **Calidad, Gobernanza y QA** | `pnpm` 9 Workspaces, ESLint 9 (`typescript-eslint` 8), Vitest 2 + Testing Library, Playwright 1.49, Cargo Test, SVGO | Verificación de límites de archivo (`<= 280` líneas), auditor estático Anti-IA, tests unitarios/estadísticos de motor, tests de red en Rust y auditoría geométrica multi-viewport. |
+
+---
+
+## 4. Arquitectura del Monorepo y Gobernanza
+
+El proyecto se estructura como un monorepo gestionado con `pnpm` workspaces y una separación estricta de responsabilidades donde las reglas del juego residen en un único lugar:
+
+```mermaid
+flowchart TD
+    subgraph Monorepo["Monorepo Musete (pnpm + Cargo)"]
+        Engine["@musete/mus-engine (TS puro, 0 deps)"]
+        Protocol["@musete/shared-protocol (Zod + projectPlayerView)"]
+        ClientUI["@musete/client-ui (React 19 + Tailwind v4 + motion + Zustand)"]
+        TauriRust["src-tauri (Rust: Tauri v2 + Axum HTTP/WS + mdns-sd)"]
+    end
+
+    Protocol --> Engine
+    ClientUI --> Protocol
+    ClientUI --> Engine
+    TauriRust -. "Incrusta dist/ + Puente IPC" .-> ClientUI
+```
+
+### Estructura de Directorios
+
+```text
+Musete/
+├── apps/
+│   └── client-ui/             # Frontend React 19, PWA offline, HostMatchController y tests visuales
+│       ├── public/            # 49 SVGs de baraja española (/cards), fuentes .woff2 (/fonts) y sw.js
+│       └── src/               # Componentes artesanales, layouts 100dvh, coreografía, audio y stores
+├── packages/
+│   ├── mus-engine/            # Motor puro y determinista del Mus + CPUs (incl. perfil Maestra)
+│   └── shared-protocol/       # Esquemas Zod, contratos WebSocket/IPC y barrera projectPlayerView
+├── src-tauri/                 # Backend nativo Rust (Tauri v2, servidor LAN Axum, mDNS, Android/iOS)
+│   ├── capabilities/          # Permisos Tauri v2 para escritorio (default.json) y móvil (mobile.json)
+│   ├── gen/android/           # Proyecto Gradle Android completo (LAN cleartext, Multicast, WakeLock y BuildTask)
+│   ├── Info.ios.plist         # Permisos de Red Local y Bonjour (_musete._tcp) para iOS 14+
+│   └── src/                   # Comandos IPC, hub WebSocket unicast, mDNS e inspección de interfaces IP
+├── scripts/                   # Scripts de gobernanza (límite 280 líneas, Anti-IA, packaging, build:android)
+└── docs/                      # Especificación formal del Mus, ADRs (001-005), diseño de sistema y guías
+```
+
+---
+
+## 5. Requisitos Previos
+
+### Comunes (Web y Todas las Plataformas)
+- **Node.js** `>= 20.0.0`
+- **pnpm** `9.15.4` (recomendado activarlo mediante Corepack incluido en Node.js: `corepack enable`)
+
+### Adicionales para Compilación Nativa (Escritorio y Móvil con Tauri v2)
+- **Rust y Cargo** estables instalados vía [rustup](https://rustup.rs/).
+- Dependencias nativas según el sistema operativo anfitrión:
+  - **Windows:** *Microsoft C++ Build Tools* (Visual Studio 2022 Build Tools con carga de trabajo «Desarrollo para el escritorio con C++») y *WebView2 Runtime* (preinstalado en Windows 10/11).
+  - **macOS:** *Xcode Command Line Tools* (`xcode-select --install`).
+  - **Linux (Debian/Ubuntu y derivados):**
+    ```bash
+    sudo apt update && sudo apt install -y \
+      libwebkit2gtk-4.1-dev build-essential curl wget file \
+      libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+    ```
+  - **Android:** **JDK 17** (por ejemplo *Microsoft OpenJDK 17*) y *Android SDK / NDK* (ya sea mediante *Android Studio* o únicamente con las *Android Command-Line Tools*: `platform-tools`, `platforms;android-34`, `platforms;android-36`, `build-tools;34.0.0` y `ndk;26.3.11579264`) en `JAVA_HOME`, `ANDROID_HOME` y `NDK_HOME`.
+  - **iOS (requiere macOS):** *Xcode* completo (App Store), *Xcode Command Line Tools* y *CocoaPods* (`brew install cocoapods`).
+
+---
+
+## 6. Instalación y Desarrollo Local
+
+1. **Clonar el repositorio e instalar dependencias del monorepo:**
+   ```bash
+   git clone <URL_DEL_REPOSITORIO>
+   cd Musete
+   corepack enable
+   pnpm install
+   ```
+
+2. **Modo desarrollo Web / PWA (para trabajar rápido en interfaz o jugar en Solitario):**
+   ```bash
+   pnpm --filter @musete/client-ui dev
+   ```
+   Abre `http://localhost:5173` en el navegador (expuesto también en la red local gracias a `host: true`).
+
+3. **Modo desarrollo Nativo con Tauri v2 (habilita crear salas LAN/Hotspot y mDNS en vivo):**
+   ```bash
+   pnpm dlx @tauri-apps/cli dev
+   ```
+   *(O bien `cargo tauri dev` si tienes instalado globalmente `tauri-cli` con `cargo install tauri-cli@^2.0.0`).*
+
+---
+
+## 7. Cómo Compilar (Build) por Plataforma
+
+### 7.1 Web / PWA Estática Offline
+
+Genera la aplicación web optimizada lista para alojar en cualquier servidor estático (GitHub Pages, Cloudflare Pages, Netlify, Nginx) con soporte **PWA instalable y 100 % offline** (precacheando fuentes `.woff2` y las 49 cartas SVG):
+
+```bash
+pnpm run build:web
+```
+
+- **Salida generada:** `apps/client-ui/dist/`
+- **Previsualizar el build de producción en red local (`:4173`):**
+  ```bash
+  pnpm --filter @musete/client-ui preview
+  ```
+> **Nota de arquitectura:** La versión Web pura permite jugar en **Modo Solitario contra CPUs** offline o **unirse como cliente** a una sala LAN existente. Para actuar como **Anfitrión (Host)** que abre un servidor local Wi-Fi/Hotspot y genera el QR para otros dispositivos, utiliza cualquiera de las compilaciones nativas (Escritorio o Móvil).
+
+---
+
+### 7.2 Escritorio — Windows (`.exe` autónomo, NSIS y MSI)
+
+En un equipo Windows tienes dos formas de compilar la aplicación:
+
+#### Opción A: Ejecutable autónomo rápido (`musete.exe` portable)
+Compila el frontend web y enlaza el binario nativo en modo `release` con la *feature* `custom-protocol` activada por defecto (incrustando dentro del propio `.exe` el HTML/JS/CSS, las fuentes locales y las 49 cartas SVG tanto para la ventana nativa como para el servidor LAN `axum` de invitados QR):
+
+```bash
+pnpm run build:desktop
+```
+- **Binario portable resultante:** `src-tauri/target/release/musete.exe`
+
+#### Opción B: Instaladores oficiales de Windows (`.exe` NSIS y `.msi` WiX)
+Ejecuta el empaquetador completo de Tauri v2, que invoca automáticamente `beforeBuildCommand` y empaqueta los recursos declarados en `src-tauri/tauri.conf.json`:
+
+```bash
+pnpm dlx @tauri-apps/cli build
+```
+- **Instaladores generados:**
+  - `src-tauri/target/release/bundle/nsis/Musete_0.1.0_x64-setup.exe`
+  - `src-tauri/target/release/bundle/msi/Musete_0.1.0_x64_en-US.msi`
+
+---
+
+### 7.3 Escritorio — macOS (`.app`, `.dmg` y Universal Binary)
+
+Ejecutar desde un equipo con **macOS** y *Xcode Command Line Tools*:
+
+1. **Compilar para la arquitectura nativa del Mac actual (Apple Silicon `aarch64` o Intel `x86_64`):**
+   ```bash
+   pnpm dlx @tauri-apps/cli build
+   ```
+
+2. **Compilar un Binario Universal (compatible simultáneamente con Apple Silicon M1/M2/M3/M4 e Intel):**
+   ```bash
+   rustup target add aarch64-apple-darwin x86_64-apple-darwin
+   pnpm dlx @tauri-apps/cli build --target universal-apple-darwin
+   ```
+
+- **Artefactos generados:**
+  - `src-tauri/target/<target>/release/bundle/macos/Musete.app`
+  - `src-tauri/target/<target>/release/bundle/dmg/Musete_0.1.0_<arch>.dmg`
+
+---
+
+### 7.4 Escritorio — Linux (`.deb`, `.rpm` y `.AppImage`)
+
+Ejecutar desde una distribución Linux con las librerías de sistema de WebKitGTK 4.1 instaladas (ver [Requisitos Previos](#5-requisitos-previos)):
+
+```bash
+pnpm dlx @tauri-apps/cli build
+```
+
+- **Paquetes generados:**
+  - `src-tauri/target/release/bundle/deb/musete_0.1.0_amd64.deb`
+  - `src-tauri/target/release/bundle/rpm/musete-0.1.0-1.x86_64.rpm`
+  - `src-tauri/target/release/bundle/appimage/Musete_0.1.0_amd64.AppImage`
+
+*(También puedes compilar únicamente el binario nativo sin empaquetadores ejecutando `pnpm run build:desktop`, obteniendo `src-tauri/target/release/musete`).*
+
+---
+
+### 7.5 Móvil — Android (`.apk` y `.aab`)
+
+El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `src-tauri/gen/android/` junto con las *capabilities* móviles (`src-tauri/capabilities/mobile.json`):
+- `AndroidManifest.xml` con todos los permisos requeridos para partidas locales sin Internet (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` para mDNS, `WAKE_LOCK` y `android:usesCleartextTraffic="true"` para WebSockets LAN).
+- `BuildTask.kt` adaptado para copiar automáticamente la librería nativa `libmusete_lib.so` a `jniLibs/` en Windows sin exigir privilegios de administrador ni *Modo Desarrollador* para enlaces simbólicos (*symlinks*).
+- `app/build.gradle.kts` configurado para producir un `.apk` firmado e instalable directamente en dispositivos físicos.
+
+> **Importante:** No necesitas ejecutar `tauri android init` (hacerlo sobrescribiría la configuración de `AndroidManifest.xml`, `build.gradle.kts` y `BuildTask.kt`).
+
+1. **Añadir los *targets* de compilación cruzada de Rust para Android (solo la primera vez):**
+   ```bash
+   rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+   ```
+
+2. **Compilar el `.apk` firmado para móviles ARM64 (`arm64-v8a` / `aarch64`) con un solo comando:**
+   El script `scripts/build-android.mjs` autodetecta las rutas locales de `JAVA_HOME` (OpenJDK 17), `ANDROID_HOME` (`%LOCALAPPDATA%\Android\Sdk`) y `NDK_HOME`, empaqueta el frontend web, compila `libmusete_lib.so` en modo `release` y ensambla el APK con Gradle:
+   ```bash
+   pnpm run build:android
+   ```
+   - **APK firmado listo para instalar:**
+     `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk`
+
+3. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
+   ```bash
+   pnpm exec tauri android dev
+   ```
+
+4. **Compilar paquetes universales multi-arquitectura (`.apk` universal o `.aab` para Google Play):**
+   ```bash
+   pnpm exec tauri android build
+   ```
+   - **Salida APK Universal:** `src-tauri/gen/android/app/build/outputs/apk/universal/release/`
+   - **Salida AAB (Google Play):** `src-tauri/gen/android/app/build/outputs/bundle/universalRelease/`
+
+---
+
+### 7.6 Móvil — iOS (`.ipa` y Xcode)
+
+La compilación para iPhone y iPad requiere **macOS** con **Xcode** y **CocoaPods**:
+
+1. **Añadir los *targets* de Rust para iOS:**
+   ```bash
+   rustup target add aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim
+   ```
+
+2. **Inicializar el proyecto Xcode de Tauri Mobile:**
+   ```bash
+   pnpm dlx @tauri-apps/cli ios init
+   ```
+   > **Importante (Permisos de Red Local en iOS 14+):** El repositorio incluye `src-tauri/Info.ios.plist` con las claves obligatorias `NSLocalNetworkUsageDescription`, `NSBonjourServices` (`_musete._tcp`) y `NSAllowsLocalNetworking`. Asegúrate de que dichas claves estén presentes en el `Info.plist` del proyecto generado en `src-tauri/gen/apple/` antes de firmar y desplegar, para que iOS permita abrir el servidor LAN/Hotspot y descubrir mesas por Bonjour.
+
+3. **Probar en el Simulador de iOS o en un iPhone conectado por cable:**
+   ```bash
+   pnpm dlx @tauri-apps/cli ios dev
+   ```
+
+4. **Generar el archivo `.ipa` de distribución (requiere cuenta de Apple Developer configurada en Xcode):**
+   ```bash
+   pnpm dlx @tauri-apps/cli ios build
+   ```
+   - **Salida IPA:** `src-tauri/gen/apple/build/arm64/Musete.ipa`
+
+---
+
+## 8. Verificación, Gobernanza y Pruebas
+
+El proyecto cuenta con una batería completa de puertas de calidad automatizadas desde la raíz del monorepo:
+
+```bash
+# 1. Gobernanza arquitectónica: límite duro <= 280 líneas efectivas por archivo,
+#    ESLint estricto (cero any), validación de empaquetado Desktop/Mobile/PWA
+#    y auditor estático Anti-IA / terminología castiza:
+pnpm run check:governance
+
+# 2. Comprobación estricta de tipos TypeScript en todos los paquetes:
+pnpm run typecheck
+
+# 3. Suite de tests unitarios, de integración y estadísticos (Vitest):
+pnpm test
+
+# 4. Tests unitarios y de integración nativa en Rust (servidor HTTP/WS Axum + mDNS):
+cargo test --manifest-path src-tauri/Cargo.toml
+
+# 5. Auditoría visual y geométrica E2E con Playwright en 5 viewports
+#    (360x780, 390x844, 412x915, 844x390, 1280x800 + rotación de las 4 sillas):
+pnpm run test:visual
+```
+
+---
+
+## 9. Documentación Técnica del Repositorio
+
+Para profundizar en las decisiones de ingeniería, el reglamento formalizado o el sistema de diseño, consulta la documentación interna en [`docs/`](./docs):
+
+- [`AGENTS.md`](./AGENTS.md) — Constitución de arquitectura, modularidad y estándares del repositorio.
+- [`docs/domain/REGLAS_MUS_ESPECIFICACION.md`](./docs/domain/REGLAS_MUS_ESPECIFICACION.md) — Especificación formal y matemática del reglamento del Mus implementado.
+- [`docs/architecture/SYSTEM_DESIGN.md`](./docs/architecture/SYSTEM_DESIGN.md) — Diseño del sistema, patrón `PlatformAdapter` y proyector anti-trampas `projectPlayerView`.
+- [`docs/architecture/STATE_MACHINE_MUS.md`](./docs/architecture/STATE_MACHINE_MUS.md) — Máquina de estados finitos de manos, envites, órdagos y liquidación.
+- [`docs/architecture/LAN_HOTSPOT_PLAYBOOK.md`](./docs/architecture/LAN_HOTSPOT_PLAYBOOK.md) — Guía operativa y técnica de subredes en modo Hotspot sin Internet.
+- [`docs/ui-audit/DESIGN_SYSTEM_MUSETE.md`](./docs/ui-audit/DESIGN_SYSTEM_MUSETE.md) — Tokens visuales congelados, tipografía offline y anatomía espacial `100dvh`.
+- [`docs/adr/`](./docs/adr) — *Architecture Decision Records* (`ADR-001` a `ADR-005`: elección de stack, reductor puro, Host autoridad con relay Rust, transporte LAN/Hotspot y señas presenciales vs. táctiles).

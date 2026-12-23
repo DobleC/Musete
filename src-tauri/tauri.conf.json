@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Musete",
+  "version": "0.1.0",
+  "identifier": "com.musete.app",
+  "build": {
+    "beforeDevCommand": "corepack pnpm --filter @musete/client-ui dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "corepack pnpm --filter @musete/client-ui build",
+    "frontendDist": "../apps/client-ui/dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Musete",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 360,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": {
+      "../apps/client-ui/dist/index.html": "dist/index.html",
+      "../apps/client-ui/dist/manifest.webmanifest": "dist/manifest.webmanifest",
+      "../apps/client-ui/dist/sw.js": "dist/sw.js",
+      "../apps/client-ui/dist/assets/*": "dist/assets/",
+      "../apps/client-ui/dist/cards/*": "dist/cards/",
+      "../apps/client-ui/dist/fonts/*": "dist/fonts/"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ]
+  }
+}

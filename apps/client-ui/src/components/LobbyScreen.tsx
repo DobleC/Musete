@@ -1,0 +1,156 @@
+import { useState } from "react";
+import { canHostStartMatch } from "../host/index.js";
+import { resolveQrWebGuestParams, useSessionStore } from "../store/index.js";
+import { PartnerSeatsGrid } from "./PartnerSeatsGrid.js";
+import { QrInviteCard } from "./QrInviteCard.js";
+import { RoomRulesForm } from "./RoomRulesForm.js";
+import { HotspotGuideModal } from "./HotspotGuideModal.js";
+import { ReglamentoBookIcon } from "./icons/MusIcons.js";
+import { RulesManualModal } from "./rules/RulesManualModal.js";
+import {
+  StatusPlate,
+  TactileButton,
+  WoodShellCard,
+  WoodSurfacePanel,
+} from "./ui/SurfacePrimitives.js";
+
+export function LobbyScreen() {
+  const {
+    role,
+    lobby,
+    assignedSeat,
+    hostServerInfo,
+    selectedQrUrl,
+    setDisplayName,
+    selectQrUrl,
+    selectSeat,
+    swapSeats,
+    kickPlayer,
+    renamePlayer,
+    configureBotSeat,
+    updateRoomRules,
+    dispatchGameAction,
+    leaveSession,
+  } = useSessionStore();
+
+  const [showHotspotGuide, setShowHotspotGuide] = useState(false);
+  const [showRulesManual, setShowRulesManual] = useState(false);
+
+  if (!lobby) return null;
+
+  const isHost = assignedSeat !== null && assignedSeat === lobby.hostSeat;
+  const canStart = canHostStartMatch(lobby);
+  const canLeaveRoom = resolveQrWebGuestParams() === null;
+
+  const roleLabel =
+    role === "SOLO_LOCAL"
+      ? "Solitario"
+      : role === "HOST_LAN"
+        ? "Anfitrión de mesa"
+        : "Invitado en mesa";
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-5 px-4 pt-5 pb-28 sm:py-7">
+      <WoodShellCard
+        as="header"
+        className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+      >
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPlate tone="brass">{roleLabel}</StatusPlate>
+            <span className="font-[var(--font-mono)] text-xs font-semibold text-ivory-300 tabular-nums">
+              PIN: {lobby.pin}
+            </span>
+          </div>
+          <h1 className="mt-1 truncate font-[var(--font-display)] text-[clamp(1.35rem,3vw,1.75rem)] font-bold leading-tight text-ivory-100">
+            {lobby.roomName}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <TactileButton
+            variant="wood"
+            size="md"
+            onClick={() => setShowRulesManual(true)}
+          >
+            <ReglamentoBookIcon size={18} className="text-brass-400" />
+            <span>Reglamento</span>
+          </TactileButton>
+
+          {canLeaveRoom && (
+            <TactileButton
+              variant="terracotta"
+              size="md"
+              onClick={() => void leaveSession()}
+            >
+              Salir de la sala
+            </TactileButton>
+          )}
+        </div>
+      </WoodShellCard>
+
+      {role !== "SOLO_LOCAL" && (
+        <QrInviteCard
+          pin={lobby.pin}
+          serverInfo={hostServerInfo}
+          selectedUrl={selectedQrUrl}
+          onSelectUrl={selectQrUrl}
+          onOpenHotspotGuide={() => setShowHotspotGuide(true)}
+        />
+      )}
+
+      <PartnerSeatsGrid
+        lobby={lobby}
+        mySeat={assignedSeat}
+        isHost={isHost}
+        onSelectSeat={(seat) => void selectSeat(seat)}
+        onSwapSeats={(seatA, seatB) => void swapSeats(seatA, seatB)}
+        onKickPlayer={(seat) => void kickPlayer(seat)}
+        onRenamePlayer={(seat, name) => {
+          if (assignedSeat === seat) {
+            setDisplayName(name);
+          }
+          void renamePlayer(seat, name);
+        }}
+        onConfigureBot={(seat, profile) => void configureBotSeat(seat, profile)}
+      />
+
+      <RoomRulesForm
+        rules={lobby.rules}
+        canEdit={isHost}
+        onUpdateRules={(partial) => void updateRoomRules(partial)}
+      />
+
+      <WoodSurfacePanel
+        as="section"
+        className="sticky bottom-3 z-20 flex items-center justify-center border-brass-400/35 p-4 sm:static sm:p-5"
+      >
+        {isHost ? (
+          <TactileButton
+            variant="felt"
+            size="lg"
+            disabled={!canStart}
+            onClick={() => void dispatchGameAction({ type: "START_MATCH" })}
+            className="w-full max-w-xs border-sage-300/45 text-center sm:w-auto sm:min-w-[200px]"
+          >
+            <span>Empezar</span>
+          </TactileButton>
+        ) : (
+          <StatusPlate tone="brass" className="px-3 py-2 text-xs">
+            Esperando a que el anfitrión reparta la primera mano
+          </StatusPlate>
+        )}
+      </WoodSurfacePanel>
+
+      <HotspotGuideModal
+        isOpen={showHotspotGuide}
+        onClose={() => setShowHotspotGuide(false)}
+      />
+
+      <RulesManualModal
+        isOpen={showRulesManual}
+        onClose={() => setShowRulesManual(false)}
+      />
+    </main>
+  );
+}

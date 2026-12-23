@@ -1,0 +1,40 @@
+# Dependencies & Package Manager
+node_modules/
+**/node_modules/
+.pnpm-store/
+
+# Build & Coverage Outputs
+dist/
+**/dist/
+coverage/
+**/coverage/
+*.tsbuildinfo
+
+# Test, Visual QA & Scratch Artifacts
+.artifacts/
+test-results/
+playwright-report/
+.tmp/
+*.log
+
+# Tauri & Native Binaries / Bundles
+src-tauri/target/
+src-tauri/WixTools/
+src-tauri/gen/android/app/src/main/assets/
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+
+# OS & Local Environment
+.DS_Store
+Thumbs.db
+.env
+.env.*

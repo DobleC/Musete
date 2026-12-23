@@ -1,0 +1,35 @@
+{
+  "name": "musete",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Musete - Juego de Mus multiplataforma local-first (Web PWA + Tauri v2 Desktop & Mobile)",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "check:size": "node scripts/check-file-limits.mjs",
+    "check:packaging": "node scripts/verify-packaging.mjs",
+    "lint": "eslint .",
+    "check:governance": "node scripts/check-file-limits.mjs && eslint . && node scripts/verify-packaging.mjs && node scripts/check-anti-ai-ui.mjs --strict",
+    "typecheck": "corepack pnpm -r typecheck",
+    "test": "vitest run",
+    "test:visual": "node apps/client-ui/tests/visual-audit-playwright.mjs",
+    "build:web": "corepack pnpm --filter @musete/client-ui build",
+    "build:desktop": "corepack pnpm --filter @musete/client-ui build && cargo build --release --manifest-path src-tauri/Cargo.toml",
+    "build:android": "node scripts/build-android.mjs",
+    "extract:deck": "node scripts/extract-deck.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@tauri-apps/cli": "2.2.0",
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "2.1.9",
+    "eslint": "^9.17.0",
+    "playwright": "^1.49.1",
+    "svgo": "^3.3.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.1",
+    "vitest": "2.1.9"
+  }
+}

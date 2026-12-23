@@ -1,0 +1,10 @@
+{
+  "identifier": "mobile",
+  "description": "Mobile specific capabilities for Android and iOS",
+  "windows": ["main"],
+  "platforms": ["android", "iOS"],
+  "permissions": [
+    "core:default",
+    "core:event:default"
+  ]
+}

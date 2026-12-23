@@ -1,0 +1,112 @@
+import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import { preloadAllCardAssets } from "./presentation/card-asset-preloader.js";
+import { resolveQrWebGuestParams, useSessionStore } from "./store/index.js";
+import { HomeScreen } from "./components/HomeScreen.js";
+import { LobbyScreen } from "./components/LobbyScreen.js";
+import { GameTableScreen } from "./components/GameTableScreen.js";
+import { QrGuestStatusScreen } from "./components/QrGuestStatusScreen.js";
+import { HotspotWaveIcon } from "./components/icons/MusIcons.js";
+import { TactileButton } from "./components/ui/SurfacePrimitives.js";
+
+export function App() {
+  const {
+    role,
+    lobby,
+    playerView,
+    connectionState,
+    errorBanner,
+    clearError,
+    joinRemoteLanRoom,
+  } = useSessionStore();
+
+  const qrGuestParams = resolveQrWebGuestParams();
+  const qrWsUrl = qrGuestParams?.wsUrl ?? null;
+  const qrPin = qrGuestParams?.pin ?? null;
+  const autoJoinedQrKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    void preloadAllCardAssets();
+  }, []);
+
+  useEffect(() => {
+    if (!qrWsUrl || !qrPin) {
+      autoJoinedQrKeyRef.current = null;
+      return;
+    }
+    const joinKey = `${qrWsUrl}|${qrPin}`;
+    if (autoJoinedQrKeyRef.current === joinKey) return;
+    autoJoinedQrKeyRef.current = joinKey;
+    void joinRemoteLanRoom({ wsUrl: qrWsUrl, pin: qrPin });
+  }, [qrWsUrl, qrPin, joinRemoteLanRoom]);
+
+  const isMatchActive =
+    playerView !== null && playerView.phase !== "LOBBY";
+
+  const isWaitingQrEntry =
+    qrGuestParams !== null && (role === "NONE" || !lobby);
+
+  const isQrBootstrapPending =
+    qrGuestParams !== null &&
+    autoJoinedQrKeyRef.current !== `${qrGuestParams.wsUrl}|${qrGuestParams.pin}` &&
+    role === "NONE" &&
+    errorBanner === null;
+
+  return (
+    <div className="min-h-dvh bg-wood-950 text-ivory-100">
+      {!isWaitingQrEntry && connectionState === "RECONNECTING" && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-2 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-[var(--radius-control)] border border-brass-400/60 bg-wood-900/95 px-4 py-2 text-xs font-bold text-brass-300 shadow-[var(--shadow-frame)]"
+        >
+          <HotspotWaveIcon size={16} className="text-brass-400" />
+          <span>Recuperando conexión con la mesa local...</span>
+        </div>
+      )}
+
+      {!isWaitingQrEntry && errorBanner && (
+        <div
+          role="alert"
+          className={`fixed right-3 left-3 z-50 mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-[var(--radius-surface)] border border-terracotta-400/60 bg-wood-900/98 px-4 py-2.5 text-xs font-semibold text-ivory-100 shadow-[var(--shadow-card-lifted)] ${connectionState === "RECONNECTING" ? "top-14" : "top-2"}`}
+        >
+          <span className="leading-snug text-terracotta-400">{errorBanner}</span>
+          <TactileButton
+            variant="ghost"
+            size="icon"
+            onClick={clearError}
+            aria-label="Cerrar alerta"
+            className="shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </TactileButton>
+        </div>
+      )}
+
+      {isWaitingQrEntry ? (
+        <QrGuestStatusScreen
+          pin={qrGuestParams.pin}
+          isConnecting={
+            isQrBootstrapPending ||
+            connectionState === "CONNECTING" ||
+            connectionState === "RECONNECTING"
+          }
+          statusMessage={errorBanner}
+          onRetry={() => {
+            clearError();
+            void joinRemoteLanRoom({
+              wsUrl: qrGuestParams.wsUrl,
+              pin: qrGuestParams.pin,
+            });
+          }}
+        />
+      ) : role === "NONE" || !lobby ? (
+        <HomeScreen />
+      ) : isMatchActive ? (
+        <GameTableScreen />
+      ) : (
+        <LobbyScreen />
+      )}
+    </div>
+  );
+}

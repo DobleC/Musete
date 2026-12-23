@@ -1,0 +1,20 @@
+{
+  "name": "Musete — Mesa Local de Mus",
+  "short_name": "Musete",
+  "description": "Juego de Mus multiplataforma local-first en Wi-Fi / Hotspot sin Internet (8 Reyes, 40 Piedras y Modo Solitario).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#16110E",
+  "theme_color": "#1D3729",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/cards/oros_1.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
