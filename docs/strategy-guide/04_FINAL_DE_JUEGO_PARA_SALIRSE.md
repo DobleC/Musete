@@ -2,7 +2,7 @@
 
 **Navegación de la Colección:** [Índice Maestro](./GUIA_MAESTRA_MUS_OPTIMO.md) · [Tomo I: Corte, Descarte y Mazo](./01_CORTE_DESCARTE_Y_MAZO.md) · [Tomo II: Sinergia de Pareja y Señas](./02_SINERGIA_PAREJA_Y_SENAS.md) · [Tomo III: Ataque, Defensa y Lectura Rival](./03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md) · **Tomo IV: Final de Juego y Para Salirse**  
 **Referencia Técnica del Motor:** [Tratado Empírico de EXTREMA](../domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md)  
-**Base Empírica Verificada:** Programación dinámica exacta $W_{40}(s, o)$ y $W_{30}(s, o)$ · `136 563` órdagos auditados en el *holdout* · `10` problemas tácticos certificados de `block8_paraSalirseTacticalPuzzles`.
+**Base Empírica Verificada:** Programación dinámica exacta $W _ {40}(s, o)$ y $W _ {30}(s, o)$ · `136 563` órdagos auditados en el *holdout* · `10` problemas tácticos certificados de `block8_paraSalirseTacticalPuzzles`.
 
 ---
 
@@ -16,17 +16,19 @@ En el reglamento oficial del Mus, el tanteo posee una **frontera absorbente inst
 2. **Muerte súbita en vivo por Dejada:** Todo `No quiero` se apunta **en el acto**, antes de seguir jugando el resto de la mano. Si el rival está en `39` (o en `38` tras un envite previo de `2`), decir `No quiero` como último defensor equivale al `100 %` de derrota inmediata.
 3. **El Orden Sagrado de Liquidación al Cierre:** Al terminar las apuestas del cuarto lance, las piedras pendientes no se suman de golpe, sino en cascada estricta: **Grande → Chica → Pares → Juego / Punto**. Un *Barco* de cuatro Cerdos en Mano o unos *Duples* sin oposición cobran **antes** de que nadie pueda enseñar su `31` en `JUEGO`.
 
-Este cuarto tomo entrega las tablas completas de probabilidad de victoria $W_{40}$ y $W_{30}$, el valor real en puntos porcentuales de cada piedra de dejada, los umbrales asimétricos de pago y de `Órdago`, y la disección jugada por jugada de los **10 Problemas Tácticos Maestros (`P01..P10`)**.
+Este cuarto tomo entrega las tablas completas de probabilidad de victoria $W _ {40}$ y $W _ {30}$, el valor real en puntos porcentuales de cada piedra de dejada, los umbrales asimétricos de pago y de `Órdago`, y la disección jugada por jugada de los **10 Problemas Tácticos Maestros (`P01..P10`)**.
 
 ---
 
-## 7.1 Mapa de Calor Exacto de Probabilidad de Ganar el Juego ($W_{40}$ y $W_{30}$)
+## 7.1 Mapa de Calor Exacto de Probabilidad de Ganar el Juego ($W _ {40}$ y $W _ {30}$)
 
-En `extreme-game-equity.ts`, `EXTREMA` resuelve mediante programación dinámica retrógrada la probabilidad exacta $W_T(s, o)$ de alcanzar antes $T \in \{40, 30\}$ desde cualquier marcador $(s, o)$ bajo el núcleo empírico simétrico de cobro por evento $\mathcal{K} = \{(1, 0.40), (2, 0.24), (3, 0.15), (4, 0.09), (5, 0.05), (6, 0.03), (8, 0.02), (40, 0.02)\}$:
+En `extreme-game-equity.ts`, `EXTREMA` resuelve mediante programación dinámica retrógrada la probabilidad exacta $W _ T(s, o)$ de alcanzar antes $T \in \lbrace 40, 30 \rbrace$ desde cualquier marcador $(s, o)$ bajo el núcleo empírico simétrico de cobro por evento $\mathcal{K} = \lbrace (1, 0.40), (2, 0.24), (3, 0.15), (4, 0.09), (5, 0.05), (6, 0.03), (8, 0.02), (40, 0.02) \rbrace$:
 
-$$W_T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si } o \ge T \land s < T, \\ 0.50 & \text{si } s = o, \\ \displaystyle\sum_{(d, p) \in \mathcal{K}} \frac{p}{2}\Big[W_T\big(\min(T, s + d), o\big) + W_T\big(s, \min(T, o + d)\big)\Big] & \text{si } s \ne o \text{ y } s, o < T. \end{cases}$$
+$$
+W _ T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si } o \ge T \land s < T, \\ 0.50 & \text{si } s = o, \\ \displaystyle\sum _ {(d, p) \in \mathcal{K}} \frac{p}{2}\Big[W _ T\big(\min(T, s + d), o\big) + W _ T\big(s, \min(T, o + d)\big)\Big] & \text{si } s \ne o \text{ y } s, o < T. \end{cases}
+$$
 
-### Tabla 7.1A — Matriz Exacta $W_{40}(s_{\text{propio}}, s_{\text{rival}})$ en Porcentaje (`40` Piedras / `8` Amarracos, `13 x 13`)
+### Tabla 7.1A — Matriz Exacta $W _ {40}(s _ {\text{propio}}, s _ {\text{rival}})$ en Porcentaje (`40` Piedras / `8` Amarracos, `13 x 13`)
 
 *(Filas = piedras propias $s$; Columnas = piedras rivales $o$. Valores expresados en `%` exacto a dos decimales a partir de `matrix40`)*
 
@@ -48,7 +50,7 @@ $$W_T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si 
 
 ---
 
-### Tabla 7.1B — Matriz Exacta $W_{30}(s_{\text{propio}}, s_{\text{rival}})$ en Porcentaje (`30` Piedras / `6` Amarracos, `12 x 12`)
+### Tabla 7.1B — Matriz Exacta $W _ {30}(s _ {\text{propio}}, s _ {\text{rival}})$ en Porcentaje (`30` Piedras / `6` Amarracos, `12 x 12`)
 
 *(Filas = piedras propias $s$; Columnas = piedras rivales $o$. Valores expresados en `%` exacto a partir de `matrix30`)*
 
@@ -68,7 +70,7 @@ $$W_T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si 
 | **`29`** | `98.01` | `97.94` | `97.68` | `96.70` | `93.10` | `89.47` | `83.96` | `79.82` | `74.55` | `68.00` | `60.00` | `50.00` |
 
 > [!NOTE]
-> **Invariancia por Distancia a Meta ($T - s$):** Observa que toda celda $W_{30}(s, o)$ coincide exactamente con $W_{40}(s + 10, o + 10)$ (`W_{30}(0, 0) = W_{40}(10, 10) = 50.00 %`, `W_{30}(15, 20) = W_{40}(25, 30) = 31.98 %`, `W_{30}(28, 29) = W_{40}(38, 39) = 40.00 %`). Jugar una vaca a `30` piedras equivale matemáticamente a **empezar todos los juegos ya en `10–10` de una partida a `40`**, suprimiendo el tercio inicial de tanteo. Por eso `EXTREMA` evoluciona `score30TempoScale = 1.1398`, acelerando un `+13.98 %` el corte en Mano y la coordinación de cierre desde la primera mano.
+> **Invariancia por Distancia a Meta ($T - s$):** Observa que toda celda $W _ {30}(s, o)$ coincide exactamente con $W _ {40}(s + 10, o + 10)$ (`W_{30}(0, 0) = W_{40}(10, 10) = 50.00 %`, `W_{30}(15, 20) = W_{40}(25, 30) = 31.98 %`, `W_{30}(28, 29) = W_{40}(38, 39) = 40.00 %`). Jugar una vaca a `30` piedras equivale matemáticamente a **empezar todos los juegos ya en `10–10` de una partida a `40`**, suprimiendo el tercio inicial de tanteo. Por eso `EXTREMA` evoluciona `score30TempoScale = 1.1398`, acelerando un `+13.98 %` el corte en Mano y la coordinación de cierre desde la primera mano.
 
 ---
 
@@ -78,7 +80,7 @@ $$W_T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si 
 
 #### Tabla 7.2 — Inflación No Lineal del Valor de `1` Piedra de Dejada (`marginalStoneValue40` y `marginalStoneValue30`)
 
-| Tanteo Meta | Marcador Actual (`s-o`) | $W_T(s, o)$ Base (`%`) | Ganancia de Robar `+1` Dejada (`pp`) | Coste de Ceder `-1` Dejada (`pp`) | **Oscilación Total Robar vs Ceder (`pp`)** | Lectura Táctica de Mesa |
+| Tanteo Meta | Marcador Actual (`s-o`) | $W _ T(s, o)$ Base (`%`) | Ganancia de Robar `+1` Dejada (`pp`) | Coste de Ceder `-1` Dejada (`pp`) | **Oscilación Total Robar vs Ceder (`pp`)** | Lectura Táctica de Mesa |
 | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **`40`** | **`0–0`** | `50.00 %` | `+1.4334 pp` | `-1.4334 pp` | **`2.87 pp`** (`2.8668`) | Fase lineal: jamás pagues dudoso; `-1.43 pp` es calderilla. |
 | **`40`** | **`15–15`** | `50.00 %` | `+2.2667 pp` | `-2.2667 pp` | **`4.53 pp`** (`4.5334`) | Cada dejada ya pesa `+58 %` más que al inicio del juego. |
@@ -109,9 +111,11 @@ xychart-beta
 
 ## 7.3 Fronteras Exactas de Pago y de `Órdago` según el Marcador (`asymmetricCallThresholds`)
 
-Cuando un rival te lanza un envite o un `Órdago`, tu umbral de pago **no depende de cuántas piedras hay en el bote, sino de cuánta probabilidad de ganar el juego $W_T$ arriesgas frente a cuánta compras**:
+Cuando un rival te lanza un envite o un `Órdago`, tu umbral de pago **no depende de cuántas piedras hay en el bote, sino de cuánta probabilidad de ganar el juego $W _ T$ arriesgas frente a cuánta compras**:
 
-$$\tau_{\text{call}}^{\text{Markov}} = \text{clamp}_{[0,1]}\!\left(\frac{W_{\text{fold}} - W_{\text{lose}}}{W_{\text{win}} - W_{\text{lose}}}\right), \qquad \tau_{\text{órdago}}^{\text{Markov}} = W_T\big(s,\ o + \max(0, d_{\text{fold}})\big).$$
+$$
+\tau _ {\text{call}}^{\text{Markov}} = \text{clamp} _ {[0,1]}\!\left(\frac{W _ {\text{fold}} - W _ {\text{lose}}}{W _ {\text{win}} - W _ {\text{lose}}}\right), \qquad \tau _ {\text{órdago}}^{\text{Markov}} = W _ T\big(s,\ o + \max(0, d _ {\text{fold}})\big).
+$$
 
 La tabla siguiente (`asymmetricCallThresholds`) recoge los **15 marcadores canónicos** a `40` y `30` piedras, comparando el punto de equilibrio Markoviano puro con los umbrales efectivos exactos de `EXTREMA`:
 

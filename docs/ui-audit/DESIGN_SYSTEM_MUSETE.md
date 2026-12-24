@@ -28,10 +28,10 @@ Abandonamos por completo los colores genéricos de IA (`emerald-950` `#022c22`, 
 | `--color-brass-300` | `#ECC478` | Hilo de oro viejo | Destacados tipográficos sobre el paño verde (`felt-700`/`felt-800`) |
 | `--color-terracotta-600` | `#B83A28` | Laca / Ladrillo cocido | Botón de máxima tensión (**Órdago**, **Cazar seña**) |
 | `--color-terracotta-400` | `#EE7A68` | Almagre vivo | Texto de alerta, desconexión o aviso de Órdago sobre fondo oscuro |
-| `--color-silver-300` | `#DCE1E5` | Plata vieja iluminada | Bisel y aro grabado de monedillas físicas de 5 tantos (sillas 1 y 2) |
+| `--color-silver-300` | `#DCE1E5` | Plata vieja iluminada | Identificador cromático de *Pareja B* y bisel/aro grabado de monedillas de 5 tantos (sillas 1 y 2) |
 | `--color-silver-400` | `#BFC6CC` | Plata envejecida mate | Cuerpo principal de monedillas físicas de 5 tantos (amarracos) |
 | `--color-silver-600` | `#6E767E` | Plata pavonada oscura | Canto y relieve interior de monedillas de plata de 5 tantos |
-| `--color-copper-300` | `#E4A988` | Cobre cálido / Barro claro | Identificador cromático de *Ellos / Pareja B* y bisel de monedilla de 1 |
+| `--color-copper-300` | `#E4A988` | Cobre cálido / Barro claro | Bisel iluminado de monedilla física de 1 tanto |
 | `--color-copper-400` | `#C97D55` | Cobre bruñido mate | Cuerpo principal de monedillas físicas de 1 tanto (sillas 3 y 4) |
 | `--color-copper-600` | `#7D4427` | Cobre viejo tostado | Canto y grabado interior de monedillas de cobre de 1 tanto |
 | `--color-sage-300` | `#A9CBB7` | Salvia seca | Indicador discreto de conexión activa y confirmación |
@@ -255,6 +255,6 @@ El hook `useResponsiveTable()` escucha `window.resize` y `window.visualViewport`
 1. **`"portrait-mobile"`** (`width < 768 && height >= width`):
    - Renderiza `PortraitTableLayout.tsx` con las 4 zonas verticales descritas arriba.
 2. **`"landscape-compact"`** (`height <= 540 && width > height`, ej. móvil girado `844×390`):
-   - Renderiza `DesktopTableLayout.tsx` con prop `compactLandscape={true}` bloqueado a `100dvh`: cabecera ultrafina de `36px`, rivales a los lados (`110px`), compañero arriba en pastilla horizontal (`44px`), y fila inferior dividida en **Mano propia a la izquierda (`60%`) + `ActionBar` acoplada a la derecha (`40%`)** para no superar nunca los `390px` de altura.
+   - Renderiza `LandscapeTableLayout.tsx` bloqueado a `100dvh` sin cabecera superior (usando `FloatingTableMenu` y `FloatingSignalsTrigger`), rivales a los lados, compañero arriba con `TableCoinCluster` sobre el paño, y zona inferior con la Mano propia, `LanceProgressStrip` + `HandTurnCounterBadge` (`Mano / Juego / Vaca`) y `BettingActionBar` para no superar nunca los `390px` de altura.
 3. **`"desktop-table"`** (`width >= 768 && height > 540`, ej. `1024×768`, `1280×800`):
-   - Renderiza `DesktopTableLayout.tsx` en cruz amplia enmarcada en nogal (`max-w-6xl`), platos completos de `StoneCounter` (amarracos de 5 piedras + piedras sueltas), naipes `108×166px` y atajos de teclado opcionales con `:focus-visible` nítido en latón (`2px solid var(--color-brass-400)`).
+   - Renderiza `DesktopTableLayout.tsx` en cruz amplia enmarcada en nogal (`max-w-6xl`), formaciones físicas de monedillas sobre el paño (`TableCoinCluster`), naipes `108×166px` y atajos de teclado opcionales con `:focus-visible` nítido en latón (`2px solid var(--color-brass-400)`).

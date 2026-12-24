@@ -286,9 +286,11 @@ En `JUEGO` todos los participantes han cantado públicamente *«Juego: Sí»* ($
 
 ¿Por qué el jugador aficionado pierde temporada tras temporada contra los veteranos de club aunque ligue las mismas cartas? Porque evalúa su mano **en el vacío** (*«tengo dos Cerdos, gana el `74 %` de las veces, ¿cómo no voy a querer dos piedras?»*).
 
-Ese razonamiento viola el **Teorema de Bayes**. Tu rival no envida con una mano elegida al azar entre las `91 390` del mazo: envida con el subconjunto polarizado de manos que superan su propio umbral de ataque. En `extreme-equity-eval.ts`, cada mano rival $h$ con fuerza normalizada $\text{str}(h) \in [0, 1]$ recibe ante una apuesta de intensidad $S_{\text{silla}}$ el peso posterior:
+Ese razonamiento viola el **Teorema de Bayes**. Tu rival no envida con una mano elegida al azar entre las `91 390` del mazo: envida con el subconjunto polarizado de manos que superan su propio umbral de ataque. En `extreme-equity-eval.ts`, cada mano rival $h$ con fuerza normalizada $\text{str}(h) \in [0, 1]$ recibe ante una apuesta de intensidad $S _ {\text{silla}}$ el peso posterior:
 
-$$w_{\text{ataque}}(h) = w_{\text{previa}}(h)\cdot\left(f_{\text{bluff}} + e^{S_{\text{silla}}\cdot\,\text{str}(h)}\right)$$
+$$
+w _ {\text{ataque}}(h) = w _ {\text{previa}}(h)\cdot\left(f _ {\text{bluff}} + e^{S _ {\text{silla}}\cdot\,\text{str}(h)}\right)
+$$
 
 Con `baseRivalBetSkew = 4.1713` y suelo de farol `bluffFloor = 0.08`, una mano rival máxima ($\text{str} = 0.95$) multiplica su verosimilitud por $0.08 + e^{4.1713 \times 0.95} \approx \mathbf{52.68}$ frente a una mano débil ($\text{str} = 0$, peso $1.08$). Ante un `Envido 5` (`skew = 6.0484`), el factor de concentración salta a **$313\times$**, y ante un `Órdago` (`skew = 8.9683`) supera **$5\,000\times$**. Al mismo tiempo, para decir `Quiero` en `10–10` sobre `40` piedras, `EXTREMA` exige superar no solo el punto de equilibrio Markoviano (`25.34 %`), sino un margen evolutivo adicional `callMarginBase = +13.74 %` (**`minCall = 39.08 %`** en `GRANDE`/`CHICA`).
 
@@ -311,7 +313,7 @@ Las dos tablas siguientes (`reglaDelMenosUnoTrapHands` más síntesis transversa
 | **`4_REYES`** | `PARES` | **Par de Caballos** (`11-11-7-4`) | **`64.93 %`** | `44.74 %` | `QUIERO` | **`38.93 %`** | **`NO_QUIERO`** | Paga `Envido 2` en `4R`, pero abandona disciplinadamente ante un `Envido 5` fuerte. |
 
 > [!CAUTION]
-> **Por Qué la Regla del `-1` Gana el `~80 %` de las Vacas (`79.62 %` Certificado):** En el *holdout* global, `EXTREMA` dice `No quiero` el **`86.24 %`** de las veces que afronta una apuesta (`10.47 %` `Quiero`, `3.29 %` `Reenvido`/`Órdago`), mientras que `OPTIMA` paga más del doble (`22.69 %` `Quiero`) y `FAROLERO` casi el cuádruple (`37.91 %` `Quiero`). Cuando dices `No quiero` con `Par de Cerdos` en Postre (`8R`) o con `27 de Punto` en Postre (`4R`), tu orgullo pierde `-1` piedra, pero tu probabilidad de ganar el juego $W_{40}$ apenas cede `1.43`–`3.38` puntos porcentuales en lugar de desplomarse `-8` a `-18` puntos pagando un bote dominado.
+> **Por Qué la Regla del `-1` Gana el `~80 %` de las Vacas (`79.62 %` Certificado):** En el *holdout* global, `EXTREMA` dice `No quiero` el **`86.24 %`** de las veces que afronta una apuesta (`10.47 %` `Quiero`, `3.29 %` `Reenvido`/`Órdago`), mientras que `OPTIMA` paga más del doble (`22.69 %` `Quiero`) y `FAROLERO` casi el cuádruple (`37.91 %` `Quiero`). Cuando dices `No quiero` con `Par de Cerdos` en Postre (`8R`) o con `27 de Punto` en Postre (`4R`), tu orgullo pierde `-1` piedra, pero tu probabilidad de ganar el juego $W _ {40}$ apenas cede `1.43`–`3.38` puntos porcentuales en lugar de desplomarse `-8` a `-18` puntos pagando un bote dominado.
 
 ---
 
@@ -409,7 +411,7 @@ En **`8 Reyes`**, todo Tres es un Cerdo (`12`) y todo Dos es un Pito (`1`). En c
 
 **Aplicación inmediata en mesa del Teorema de `"Pares: No"`:**
 - Si en `GRANDE` un rival te envida fuerte y dos calles después canta **«Pares: No»**, ya sabes con certeza del **`100 %`** que su envite en `GRANDE` **era un farol o como máximo un solo Cerdo (`Cerdo-Caballo-Sota-*`)**: anótalo mentalmente en el acto como agresor capaz de envidar sin dobles Cerdos!
-- Cuando un rival canta **«Pares: No»** y acto seguido **«Juego: Sí»** en `8 Reyes`, su probabilidad condicional de llevar **`31`** es $\frac{9.0323}{20.6452} = \mathbf{43.75\,\%}$, tiene **`0.00 %` de llevar `40`**, y todo `31` que porte procede obligatoriamente de estructuras limpias sin pareja como ***La Ley del Mus* (`Cerdo-Caballo-Sota-Pito`)** o `Figura-Figura-7-4` (jamás de *Solomillo* `12-12-12-1`, ni de `12-12-10-1`, ni de `11-11-12-1`).
+- Cuando un rival canta **«Pares: No»** y acto seguido **«Juego: Sí»** en `8 Reyes`, su probabilidad condicional de llevar **`31`** es $\frac{9.0323}{20.6452} = \mathbf{0.4375}$ (`43.75 %`), tiene **`0.00 %` de llevar `40`**, y todo `31` que porte procede obligatoriamente de estructuras limpias sin pareja como ***La Ley del Mus* (`Cerdo-Caballo-Sota-Pito`)** o `Figura-Figura-7-4` (jamás de *Solomillo* `12-12-12-1`, ni de `12-12-10-1`, ni de `11-11-12-1`).
 
 ---
 
@@ -459,7 +461,9 @@ Aunque el desplazamiento es sutil, cierra el círculo de información entre los 
 
 ¿Cuántas manos necesita `EXTREMA` para radiografiar psicológicamente a un desconocido sin hacer trampas? **Menos de cinco manos.** En `public-table-memory.ts`, cada decisión pública (cortar o dar Mus, abrir en `NO_BET`, abandonar ante envite y mostrar cartas ligeras `< 0.33` tras apostar en un recuento legal) actualiza cuatro estimadores Beta-Binomiales en línea:
 
-$$\hat{\theta}_{\text{cut}} = \frac{c + 1.50}{n_{\text{mus}} + 5}, \quad \hat{\theta}_{\text{aggr}} = \frac{a + 1.92}{n_{\text{nobet}} + 6}, \quad \hat{\theta}_{\text{fold}} = \frac{f + 4.44}{n_{\text{def}} + 6}, \quad \hat{\theta}_{\text{bluff}} = \frac{b_{\text{lig}} + 0.48}{n_{\text{sd}} + 4}, \quad w = \frac{N_{\text{obs}}}{N_{\text{obs}} + 14}$$
+$$
+\hat{\theta} _ {\text{cut}} = \frac{c + 1.50}{n _ {\text{mus}} + 5}, \quad \hat{\theta} _ {\text{aggr}} = \frac{a + 1.92}{n _ {\text{nobet}} + 6}, \quad \hat{\theta} _ {\text{fold}} = \frac{f + 4.44}{n _ {\text{def}} + 6}, \quad \hat{\theta} _ {\text{bluff}} = \frac{b _ {\text{lig}} + 0.48}{n _ {\text{sd}} + 4}, \quad w = \frac{N _ {\text{obs}}}{N _ {\text{obs}} + 14}
+$$
 
 Al cabo de apenas **5 manos** (`~25` a `30` micro-observaciones públicas entre Mus, lances y dos o tres recuentos), el peso muestral alcanza **`w = 0.6500` a `0.6818`** (dos tercios de la confianza asintótica total!). La tabla siguiente (`block5_cardRemovalAndAdaptation.adaptationMatrix`) certifica cómo recalibra el motor sus gatillos exactos frente a los cuatro arquetipos rivales y los dos extremos de compañero:
 
@@ -500,12 +504,12 @@ Al cabo de apenas **5 manos** (`~25` a `30` micro-observaciones públicas entre 
 #### 4. Supervivencia al Propio Compañero (`COMPA_GATILLO_FACIL` vs `COMPA_PIEDRERO`)
 En partida real de peña o sala abierta, la mitad de las veces tu mayor enemigo está sentado **frente a ti**. `EXTREMA` demostró en `6 144` vacas mixtas (`55.31 %` de victoria sustituyendo una sola silla frente a `OPTIMA`, $p = 7.06 \times 10^{-24}$) cómo sobrevivir a ambos extremos:
 
-- **Con un compañero gatillo-fácil y mentiroso (`COMPA_GATILLO_FACIL`, `cutRate = 65.38 %`, `bluffRate = 49.78 %`):**
+- **Con un compañero gatillo-fácil y farolero (`COMPA_GATILLO_FACIL`, `cutRate = 65.38 %`, `bluffRate = 49.78 %`):**
   1. **Endurece tu propio corte en Mano (`1.8794 -> 1.9200`):** Como él ya corta con cualquier pretexto, cuando por milagro te llega el Mus debes exigir manos más selectas (`partnerCompensationGain = 0.1544`).
-  2. **Revoca el corte automático por seña ajena (`trustsPartner31AutoCut = false`) y atenúa su peso en defensa:** En cuanto el socio acumula muestra (`w > 0.35`) falseando señas o enseñando faroles (`bluffRate > 0.36`), `EXTREMA` **desactiva los cortes ciegos** aunque el compañero guiñe el ojo marcando `31`, y rebaja la confianza en su apoyo defensivo hasta un suelo de seguridad del `55 %`. Así evitas inmolarte pagando órdagos ajenos respaldados en humo.
+  2. **Revoca el corte automático por seña ajena (`untrustedPartner`) y atenúa su peso en defensa:** En cuanto el socio acumula muestra (`w > 0.35`) enseñando faroles constantes en el recuento (`bluffRate > 0.36`), `EXTREMA` **desactiva los cortes ciegos** (`extreme-mus-discard.ts:183`) y rebaja la confianza en su apoyo defensivo hasta un suelo de seguridad del `55 %` (`extreme-equity-eval.ts:152`). Así evitas inmolarte pagando botes desmesurados u órdagos cuando tu pareja juega de forma temeraria.
 - **Con un compañero apocado (`COMPA_PIEDRERO`, `cutRate = 11.54 %`):**
   - **Toma el timón de la pareja (`1.8794 -> 1.8714` y bajando con `w`):** Si tu socio solo corta cuando liga *Barco*, asume tú la iniciativa cortando más ágil en Mano, emitiendo señas de guía desde Intermedio/Postre y lanzando **envites-cebo (`28.08 %`)** para obligarle a rentabilizar los cañones que él solito pasaría por timidez.
 
 ---
 
-**Siguiente lectura obligatoria:** Cuando cualquiera de los dos marcadores cruza la barrera de las `30`–`35` piedras, las *pot-odds* lineales de este tomo ceden el mando a la frontera absorbente del *«¡Fuera!»*. Pasa ahora al **[Tomo IV: Final de Juego y Para Salirse](./04_FINAL_DE_JUEGO_PARA_SALIRSE.md)** para dominar los mapas exactos $W_{40}/W_{30}$ y los `10` problemas quirúrgicos de cierre.
+**Siguiente lectura obligatoria:** Cuando cualquiera de los dos marcadores cruza la barrera de las `30`–`35` piedras, las *pot-odds* lineales de este tomo ceden el mando a la frontera absorbente del *«¡Fuera!»*. Pasa ahora al **[Tomo IV: Final de Juego y Para Salirse](./04_FINAL_DE_JUEGO_PARA_SALIRSE.md)** para dominar los mapas exactos $W _ {40}/W _ {30}$ y los `10` problemas quirúrgicos de cierre.

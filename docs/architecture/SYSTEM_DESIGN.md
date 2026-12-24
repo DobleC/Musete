@@ -9,7 +9,7 @@ Este documento describe la arquitectura de módulos, el patrón `PlatformAdapter
 ```mermaid
 flowchart TD
     subgraph Workspaces["Monorepo pnpm (Musete)"]
-        Engine["@musete/mus-engine<br/>(Reglas puras TS, FSM, Evaluadores, Bots)<br/>0 dependencias externas"]
+        Engine["@musete/mus-engine<br/>(Reglas puras TS, FSM, Evaluadores, 5 CPUs)<br/>0 dependencias externas"]
         Protocol["@musete/shared-protocol<br/>(Esquemas Zod, NetworkTransport, projectPlayerView)"]
         ClientUI["@musete/client-ui<br/>(React 19, Zustand, motion, TailwindCSS v4)"]
         TauriRust["src-tauri (Rust)<br/>(Axum HTTP+WS, mdns-sd, Interfaces LAN)"]

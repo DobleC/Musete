@@ -35,9 +35,11 @@ Este documento define las reglas inquebrantables de ingeniería para cualquier a
 ## 2. Reglas de Dominio por Defecto (Musete)
 
 - **Configuración predeterminada de sala (`DEFAULT_ROOM_RULES`):**
-  - Modalidad: **8 Reyes** (`12` y `3` equivalen a Rey, valor 10 en Juego; `1` y `2` equivalen a **Pito**, valor 1 en Juego). Configurable en sala a **4 Reyes**.
-  - Tanteo: **40 tantos / amarracos** por juego (8 amarracos de 5 piedras c/u), vaca al mejor de 3 juegos. Configurable a 30 tantos.
-  - Señas: Modo **`PRESENCIAL_FISICO`** por defecto (los 4 jugadores están juntos físicamente), con interruptor opcional en sala para activar **`DIGITAL_TACTIL`** en pantalla (y activo para CPUs).
+  - Modalidad: **8 Reyes** (`12` y `3` equivalen a Rey/Cerdo, valor 10 en Juego; `1` y `2` equivalen a **Pito**, valor 1 en Juego). Configurable en sala a **4 Reyes**.
+  - Tanteo: **40 tantos / piedras** por juego (8 amarracos de 5 piedras c/u), vaca al mejor de 3 juegos (a 2 juegos ganados). Configurable a 30 tantos y al mejor de 5 juegos (a 3 juegos ganados).
+  - Variantes tradicionales activas por defecto (`true`): *Mus corrido y sin señas* en la primera mano de cada vaca (`enableMusCorridoFirstHand`), *La Rebonita / Real verdadera* (`enableLaReal`) y *El Perete* (`enablePerete`).
+  - Señas: Modo **`PRESENCIAL_FISICO`** por defecto (los 4 jugadores están juntos físicamente), con interruptor opcional en sala para activar **`DIGITAL_TACTIL`** en pantalla (forzado automáticamente cuando juega 1 humano con 3 CPUs, con prohibición estricta de mentir en las señas).
+  - Perfiles de CPU: 5 niveles en `@musete/mus-engine` (`EXTREMA` / *Profesional*, `OPTIMA` / *Avanzada*, `ESTANDAR` / *Formal*, `PRUDENTE` / *Piedrera* y `FAROLERO` / *Bravucona*). Al autorrellenar sillas vacías, el compañero de un humano es por defecto `EXTREMA` (*Profesional*) y las parejas formadas por CPUs son `OPTIMA` (*Avanzada*).
 - **Baraja en `apps/client-ui/public/cards/`:**
   - Contiene los **49 archivos SVG** optimizados (`{oros,copas,espadas,bastos}_{1..12}.svg` incluyendo 8s y 9s + `reverso.svg`).
   - El motor `@musete/mus-engine` filtra y utiliza exclusivamente los **40 naipes reglamentarios** del Mus (excluyendo 8 y 9).

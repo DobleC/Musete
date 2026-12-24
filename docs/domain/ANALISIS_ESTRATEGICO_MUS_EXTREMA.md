@@ -35,7 +35,9 @@ Para resolver este problema sin recurrir jamás a información oculta (respetand
 
 El espacio de configuración de sala `RoomRulesConfig` posee exactamente $2^7 = 128$ regímenes reglamentarios distintos generados por el producto cartesiano de sus siete dimensiones binarias ([domain-randomizer.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/domain-randomizer.mjs)):
 
-$$\mathcal{R} = \{\text{8 Reyes}, \text{4 Reyes}\} \times \{40, 30\} \times \{3, 5\} \times \{\text{Táctil}, \text{Físico}\} \times \{\text{Corrido}_{1/0}\} \times \{\text{Rebonita}_{1/0}\} \times \{\text{Perete}_{1/0}\}$$
+$$
+\mathcal{R} = \lbrace \text{8 Reyes}, \text{4 Reyes} \rbrace \times \lbrace 40, 30 \rbrace \times \lbrace 3, 5 \rbrace \times \lbrace \text{Táctil}, \text{Físico} \rbrace \times \lbrace \text{Corrido} _ {1/0} \rbrace \times \lbrace \text{Rebonita} _ {1/0} \rbrace \times \lbrace \text{Perete} _ {1/0} \rbrace
+$$
 
 El protocolo completo de experimentación se ejecutó sobre `20` hilos paralelos (`node:worker_threads`) a un caudal sostenido de **`155` vacas/s** (`6 530` manos/s en la sonda de calentamiento), totalizando **`234 208` vacas** entre el ciclo maestro de calibración evolutiva (`--mode=all`, `193 504` vacas) y la pasada íntegra de certificación post-congelación (`--mode=evaluate`, `40 704` vacas / `1 732 476` manos en `97.93 s`) tras fijar `CALIBRATED_EXTREME_PARAMS` en el código fuente:
 
@@ -54,20 +56,26 @@ Dentro de las `140 800` vacas de `SEP_CEM_EVOLUTION` (`321.81 s`), `136 192` vac
 
 En un juego donde una racha de `31` o `Duples` puede decantar un juego aislado, evaluar candidatos con semillas independientes infla artificialmente el error estándar. El Coliseo implementa **Vacas Espejo Pareadas** ([match-driver.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/match-driver.mjs)): para cada escenario $i$ definido por `(matchSeed, signalSeed, initialManoSeat, config, interceptProb)`, se disputan dos vacas completas con **idéntica secuencia pseudoaleatoria** (`SplitMix32` sin sesgo de módulo):
 
-- **Vaca Directa ($A$):** La pareja bajo estudio $T_1 = [p_{A0}, p_{A1}]$ ocupa las sillas `[0, 2]` y la pareja rival $T_2 = [p_{B0}, p_{B1}]$ ocupa las sillas `[1, 3]`.
-- **Vaca Espejo ($B$):** Se permutan exactamente los asientos de modo que $T_2$ recibe las cartas y el orden de turno de `[0, 2]` y $T_1$ recibe las de `[1, 3]`.
+- **Vaca Directa ($A$):** La pareja bajo estudio $T _ 1 = [p _ {A0}, p _ {A1}]$ ocupa las sillas `[0, 2]` y la pareja rival $T _ 2 = [p _ {B0}, p _ {B1}]$ ocupa las sillas `[1, 3]`.
+- **Vaca Espejo ($B$):** Se permutan exactamente los asientos de modo que $T _ 2$ recibe las cartas y el orden de turno de `[0, 2]` y $T _ 1$ recibe las de `[1, 3]`.
 
-Sean $Y_i^{(A)}, Y_i^{(B)} \in \{0, 1\}$ los indicadores de victoria de $T_1$ en la ida y en la vuelta del par espejo $i$. La media del par $\bar{Y}_i = \frac{1}{2}(Y_i^{(A)} + Y_i^{(B)}) \in \{0, \frac{1}{2}, 1\}$ es insesgada respecto a la asimetría inicial de asientos y verifica:
+Sean $Y _ i^{(A)}, Y _ i^{(B)} \in \lbrace 0, 1 \rbrace$ los indicadores de victoria de $T _ 1$ en la ida y en la vuelta del par espejo $i$. La media del par $\bar{Y} _ i = \frac{1}{2}(Y _ i^{(A)} + Y _ i^{(B)}) \in \lbrace 0, \frac{1}{2}, 1 \rbrace$ es insesgada respecto a la asimetría inicial de asientos y verifica:
 
-$$\text{Var}\!\left(Y_i^{(A)} - Y_i^{\text{rival},(A)}\right)_{\text{espejo}} = \text{Var}(Y_i^{(A)}) + \text{Var}(Y_i^{(B)}) - 2\,\text{Cov}_{\text{CRN}}\!\left(\text{Cartas}_{[0,2]}, \text{Cartas}_{[0,2]}\right)$$
+$$
+\text{Var}\!\left(Y _ i^{(A)} - Y _ i^{\text{rival},(A)}\right) _ {\text{espejo}} = \text{Var}(Y _ i^{(A)}) + \text{Var}(Y _ i^{(B)}) - 2\,\text{Cov} _ {\text{CRN}}\!\left(\text{Cartas} _ {[0,2]}, \text{Cartas} _ {[0,2]}\right)
+$$
 
-Cuando un reparto favorece abrumadoramente a las sillas `[0, 2]` con independencia de quién las ocupe, el par espejo termina en empate concordante (`=Split`: $Y_i^{(A)} + Y_i^{(B)} = 1$), cancelando exactamente el ruido de las cartas. Toda la señal diferencial de habilidad se concentra en los **pares discordantes**: aquellos donde $T_1$ gana **ambas** vacas con las cartas propias y con las cartas rivales (`+W`: $n_{11}$, `bothWon`) frente a aquellos donde pierde ambas (`-L`: $n_{00}$, `bothLost`). Sobre ellos se aplica el **test exacto pareado de McNemar** con corrección de continuidad ([stats-and-elo.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/stats-and-elo.mjs)):
+Cuando un reparto favorece abrumadoramente a las sillas `[0, 2]` con independencia de quién las ocupe, el par espejo termina en empate concordante (`=Split`: $Y _ i^{(A)} + Y _ i^{(B)} = 1$), cancelando exactamente el ruido de las cartas. Toda la señal diferencial de habilidad se concentra en los **pares discordantes**: aquellos donde $T _ 1$ gana **ambas** vacas con las cartas propias y con las cartas rivales (`+W`: $n _ {11}$, `bothWon`) frente a aquellos donde pierde ambas (`-L`: $n _ {00}$, `bothLost`). Sobre ellos se aplica el **test exacto pareado de McNemar** con corrección de continuidad ([stats-and-elo.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/stats-and-elo.mjs)):
 
-$$z_{\text{McNemar}} = \text{sign}(n_{11} - n_{00})\,\frac{\max(0,\ |n_{11} - n_{00}| - 1)}{\sqrt{n_{11} + n_{00}}}, \qquad \widehat{W} = \frac{2n_{11} + n_{\text{split}}}{2(n_{11} + n_{\text{split}} + n_{00})}$$
+$$
+z _ {\text{McNemar}} = \text{sign}(n _ {11} - n _ {00})\,\frac{\max(0,\ |n _ {11} - n _ {00}| - 1)}{\sqrt{n _ {11} + n _ {00}}}, \qquad \widehat{W} = \frac{2n _ {11} + n _ {\text{split}}}{2(n _ {11} + n _ {\text{split}} + n _ {00})}
+$$
 
-acompañado en cada serie del **intervalo de confianza exacto de Wilson al 95 %** ($z_{0.975} = 1.959964$):
+acompañado en cada serie del **intervalo de confianza exacto de Wilson al 95 %** ($z _ {0.975} = 1.959964$):
 
-$$\text{IC}_{95\%}(\widehat{W}) = \frac{\widehat{W} + \frac{z^2}{2N} \pm z\sqrt{\frac{\widehat{W}(1 - \widehat{W})}{N} + \frac{z^2}{4N^2}}}{1 + \frac{z^2}{N}}$$
+$$
+\text{IC} _ {0.95}(\widehat{W}) = \frac{\widehat{W} + \frac{z^2}{2N} \pm z\sqrt{\frac{\widehat{W}(1 - \widehat{W})}{N} + \frac{z^2}{4N^2}}}{1 + \frac{z^2}{N}}
+$$
 
 Para garantizar **cero fuga de información (*zero train/test leakage*)** entre fases, la función `drawPartitionedMatchSeed` enmascara la carga aleatoria a 30 bits (`payload = rng.nextUint32() & 0x3fffffff`, forzando `1` si es `0`) e inyecta en los 2 bits más significativos (`0xc0000000`) el identificador inmutable de etapa:
 
@@ -98,18 +106,20 @@ flowchart TD
 
 Optimizar 32 parámetros continuos acoplados bajo ruido estocástico requiere evitar dos patologías clásicas: el sobreajuste a rivales débiles (inflar la media masacrando a `PRUDENTE` mientras se cede terreno ante `OPTIMA` o en parejas mixtas) y el colapso prematuro por ruido Monte-Carlo. El optimizador ([cem-optimizer.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/cem-optimizer.mjs)) combina cuatro mecanismos:
 
-1. **Muestreo Antitético Simétrico ($\boldsymbol{\mu}_g \pm \boldsymbol{\sigma}_g \odot \boldsymbol{\epsilon}_k$):** En cada generación $g \in \{1..14\}$ compiten `21` candidatos: el campeón vigente $\boldsymbol{\theta}_{\text{champ}}$ más $K = 10$ pares antitéticos $\boldsymbol{\theta}_{g,k}^{+} = \Pi_{[\mathbf{a},\mathbf{b}]}(\boldsymbol{\mu}_g + \boldsymbol{\sigma}_g \odot \boldsymbol{\epsilon}_k)$ y $\boldsymbol{\theta}_{g,k}^{-} = \Pi_{[\mathbf{a},\mathbf{b}]}(\boldsymbol{\mu}_g - \boldsymbol{\sigma}_g \odot \boldsymbol{\epsilon}_k)$ con $\boldsymbol{\epsilon}_k \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_{32})$, cancelando momentos impares del gradiente estocástico sobre las mismas semillas CRN de generación.
+1. **Muestreo Antitético Simétrico ($\boldsymbol{\mu} _ g \pm \boldsymbol{\sigma} _ g \odot \boldsymbol{\epsilon} _ k$):** En cada generación $g \in \lbrace 1..14 \rbrace$ compiten `21` candidatos: el campeón vigente $\boldsymbol{\theta} _ {\text{champ}}$ más $K = 10$ pares antitéticos $\boldsymbol{\theta} _ {g,k}^{+} = \Pi _ {[\mathbf{a},\mathbf{b}]}(\boldsymbol{\mu} _ g + \boldsymbol{\sigma} _ g \odot \boldsymbol{\epsilon} _ k)$ y $\boldsymbol{\theta} _ {g,k}^{-} = \Pi _ {[\mathbf{a},\mathbf{b}]}(\boldsymbol{\mu} _ g - \boldsymbol{\sigma} _ g \odot \boldsymbol{\epsilon} _ k)$ con $\boldsymbol{\epsilon} _ k \sim \mathcal{N}(\mathbf{0}, \mathbf{I} _ {32})$, cancelando momentos impares del gradiente estocástico sobre las mismas semillas CRN de generación.
 2. ***Two-Stage Successive Halving (Racing)* sobre `16` Estratos Ortogonales:** Los `16` estratos de entrenamiento cruzan `{8_REYES, 4_REYES}` con `4` duelos puros (`PURE_OPTIMA`, `PURE_ESTANDAR`, `PURE_PRUDENTE`, `PURE_FAROLERO`) y `4` mesas mixtas (`MIX_FAROLERO`, `MIX_PRUDENTE`, `MIX_ESTANDAR`, `MIX_OPTIMA`), rotando uniformemente tanteo, duración, modo de señas y reglas castizas. En la **Etapa 1** se criban los `21` vectores con `8` pares espejo por estrato (`256` vacas/candidato); solo los mejores `8` (más el campeón vigente si quedó fuera, `8`–`9` candidatos) pasan a la **Etapa 2**, donde disputan `16` pares espejo adicionales por estrato para acumular `24` pares espejo (`48` vacas por estrato, `768` vacas por finalista).
-3. **Función Objetivo Compuesta Minimax-CVaR:** Sea $W_s(\boldsymbol{\theta})$ la tasa de victoria en el estrato $s \in \{1..16\}$ y sean $W_{(1)} \le W_{(2)} \le \dots \le W_{(16)}$ los estratos ordenados de peor a mejor rendimiento (`CVaR` al $25\%$ = media de los `4` peores estratos):
+3. **Función Objetivo Compuesta Minimax-CVaR:** Sea $W _ s(\boldsymbol{\theta})$ la tasa de victoria en el estrato $s \in \lbrace 1..16 \rbrace$ y sean $W _ {(1)} \le W _ {(2)} \le \dots \le W _ {(16)}$ los estratos ordenados de peor a mejor rendimiento (`CVaR` al `25 %` = media de los `4` peores estratos):
 
-$$J(\boldsymbol{\theta}) = 0.60\,\overline{W}(\boldsymbol{\theta}) + 0.25\,\underbrace{\left(\frac{1}{4}\sum_{j=1}^{4} W_{(j)}(\boldsymbol{\theta})\right)}_{\text{CVaR}_{0.25}(W)} + 0.15\,\min_{1 \le s \le 16} W_s(\boldsymbol{\theta}) + 0.02\,\overline{\Delta\text{Juegos}}(\boldsymbol{\theta})$$
+$$
+J(\boldsymbol{\theta}) = 0.60\,\overline{W}(\boldsymbol{\theta}) + 0.25\,\underbrace{\left(\frac{1}{4}\sum _ {j=1}^{4} W _ {(j)}(\boldsymbol{\theta})\right)} _ {\text{CVaR} _ {0.25}(W)} + 0.15\,\min _ {1 \le s \le 16} W _ s(\boldsymbol{\theta}) + 0.02\,\overline{\Delta\text{Juegos}}(\boldsymbol{\theta})
+$$
 
-   Esta función penaliza severamente cualquier vulnerabilidad localizada ($40\%$ del peso total recae sobre la cola inferior $\text{CVaR}_{0.25}$ y el peor estrato $\min_s W_s$).
-4. **Actualización Log-Rango Amortiguada y *Runoff* de Polyak:** Las $m = 6$ élites de cada generación actualizan $(\boldsymbol{\mu}_g, \boldsymbol{\sigma}_g)$ con pesos logarítmicos de estilo CMA-ES $w_j \propto \ln(m + 0.5) - \ln(j)$ y amortiguación de Polyak ($\alpha_{\mu} = 0.68$, $\alpha_{\sigma} = 0.48$). Al concluir la generación 14, la media suavizada `POLYAK_FINAL_MEAN`, el campeón puntual `LAST_GEN_CHAMPION` y el vector inicial `PRIOR_INIT_VECTOR` se enfrentan en un *runoff* independiente de `1 536` vacas CRN por candidato (`subSeed = deriveSubSeed(TRAINING_MASTER_SEED, 77777)`).
+   Esta función penaliza severamente cualquier vulnerabilidad localizada (`40 %` del peso total recae sobre la cola inferior $\text{CVaR} _ {0.25}$ y el peor estrato $\min _ s W _ s$).
+4. **Actualización Log-Rango Amortiguada y *Runoff* de Polyak:** Las $m = 6$ élites de cada generación actualizan $(\boldsymbol{\mu} _ g, \boldsymbol{\sigma} _ g)$ con pesos logarítmicos de estilo CMA-ES $w _ j \propto \ln(m + 0.5) - \ln(j)$ y amortiguación de Polyak ($\alpha _ {\mu} = 0.68$, $\alpha _ {\sigma} = 0.48$). Al concluir la generación 14, la media suavizada `POLYAK_FINAL_MEAN`, el campeón puntual `LAST_GEN_CHAMPION` y el vector inicial `PRIOR_INIT_VECTOR` se enfrentan en un *runoff* independiente de `1 536` vacas CRN por candidato (`subSeed = deriveSubSeed(TRAINING_MASTER_SEED, 77777)`).
 
 #### Tabla 1.1 — Trayectoria Evolutiva Completa (`Gen 1` a `Gen 14`) y Desempate Final de Validación (`evolution-history.json`)
 
-| Etapa / Generación | Cand. `S1 -> S2` | Objetivo $J(\boldsymbol{\theta})$ | $\overline{W}$ Media (`16` est.) | $\text{CVaR}_{0.25}(W)$ (`4` peores) | $\min_s W_s$ (Peor Estrato) | Estrato Crítico ($\arg\min_s W_s$) | $\overline{\Delta\text{Juegos}}$ Norm. | Dispersión Media $\overline{\sigma/\Delta}$ |
+| Etapa / Generación | Cand. `S1 -> S2` | Objetivo $J(\boldsymbol{\theta})$ | $\overline{W}$ Media (`16` est.) | $\text{CVaR} _ {0.25}(W)$ (`4` peores) | $\min _ s W _ s$ (Peor Estrato) | Estrato Crítico ($\arg\min _ s W _ s$) | $\overline{\Delta\text{Juegos}}$ Norm. | Dispersión Media $\overline{\sigma/\Delta}$ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :---: | :---: |
 | **Gen 01** | `21 -> 8` | `0.6068` | `68.10 %` | `48.96 %` | `47.92 %` | `S05_8R_MIX_FAROLERO` | `+0.1958` | `0.2153` |
 | **Gen 02** | `21 -> 9` | `0.6138` | `68.88 %` | `51.04 %` | `45.83 %` | `S13_4R_MIX_FAROLERO` | `+0.2062` | `0.1957` |
@@ -138,11 +148,11 @@ $$J(\boldsymbol{\theta}) = 0.60\,\overline{W}(\boldsymbol{\theta}) + 0.25\,\unde
 
 ### 2.1 El Genoma Calibrado de 32 Parámetros (`CALIBRATED_EXTREME_PARAMS`)
 
-La tabla siguiente recoge de forma exacta los **32 genes continuos** de `EXTREMA` ([best-extreme-params.json](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-params.ts)), agrupados en sus cuatro bloques cognitivos ortogonales, comparando el prior de diseño humano (`init`) frente al vector evolucionado campeón (`POLYAK_FINAL_MEAN`), su desplazamiento neto $\Delta$ y su desviación típica posterior $\sigma_{\text{final}}$:
+La tabla siguiente recoge de forma exacta los **32 genes continuos** de `EXTREMA` ([best-extreme-params.json](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-params.ts)), agrupados en sus cuatro bloques cognitivos ortogonales, comparando el prior de diseño humano (`init`) frente al vector evolucionado campeón (`POLYAK_FINAL_MEAN`), su desplazamiento neto $\Delta$ y su desviación típica posterior $\sigma _ {\text{final}}$:
 
 #### Tabla 2.1 — Genoma Completo Evolucionado de `EXTREMA` (Bloques A, B, C y D)
 
-| # | Bloque | Parámetro (`ExtremeCpuParams`) | Rango `[min, max]` | `init` | `evolved` | $\Delta$ (`evol - init`) | $\sigma_{\text{final}}$ | Interpretación Estratégica del Desplazamiento Evolutivo |
+| # | Bloque | Parámetro (`ExtremeCpuParams`) | Rango `[min, max]` | `init` | `evolved` | $\Delta$ (`evol - init`) | $\sigma _ {\text{final}}$ | Interpretación Estratégica del Desplazamiento Evolutivo |
 | :-: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | `0` | **A** | `cutMano8R` | `[1.40, 3.50]` | `2.3200` | **`1.8794`** | `-0.4406` | `0.2330` | Corta mucho más ágil en Mano (`8R`) para retener el desempate universal $\text{Orden}(M)$. |
 | `1` | **A** | `cutPostre8R` | `[1.80, 4.10]` | `2.8400` | **`2.4867`** | `-0.3533` | `0.1590` | Exige `+0.607` puntos más de EV en Postre que en Mano (`8R`), pero evita regalar Mus infinito. |
@@ -158,7 +168,7 @@ La tabla siguiente recoge de forma exacta los **32 genes continuos** de `EXTREMA
 | `11` | **B** | `openValueEdge4R` | `[0.46, 0.78]` | `0.5900` | **`0.4799`** | `-0.1101` | `0.0455` | Hallazgo clave en `4R`: abre por presión/valor desde `48.0 %` de equidad, cosechando dejadas masivas. |
 | `12` | **B** | `postCheckStealEdge` | `[0.34, 0.68]` | `0.4700` | **`0.4436`** | `-0.0264` | `0.0099` | Convergencia milimétrica ($\sigma = 0.0099$): tras `Paso` de los rivales, ataca sistemáticamente desde `44.4 %`. |
 | `13` | **B** | `bluffRateBase` | `[0.00, 0.35]` | `0.1100` | **`0.1087`** | `-0.0013` | `0.0162` | Frecuencia base de farol puro en Postre (`10.87 %`), modulada dinámicamente según `foldRate` rival. |
-| `14` | **B** | `callMarginBase` | `[-0.06, 0.18]` | `0.0400` | **`0.1374`** | `+0.0974` | `0.0155` | Gran corrección frente a `OPTIMA`: exige `+13.74 %` sobre *pot-odds* de $W_T$ para pagar apuestas rivales. |
+| `14` | **B** | `callMarginBase` | `[-0.06, 0.18]` | `0.0400` | **`0.1374`** | `+0.0974` | `0.0155` | Gran corrección frente a `OPTIMA`: exige `+13.74 %` sobre *pot-odds* de $W _ T$ para pagar apuestas rivales. |
 | `15` | **B** | `firstDefenderDeferMargin` | `[0.00, 0.28]` | `0.1300` | **`0.1132`** | `-0.0168` | `0.0717` | Si el compañero aún habla detrás en defensa, exige `+11.32 %` extra antes de precipitar el `Quiero`. |
 | `16` | **B** | `reenvidoEdge` | `[0.68, 0.96]` | `0.8200` | **`0.8164`** | `-0.0036` | `0.0128` | Umbral muy estable (`81.64 %` de equidad condicionada) para escalar el bote con `Reenvido`. |
 | `17` | **B** | `ordagoAttackWinProb` | `[0.74, 0.99]` | `0.8900` | **`0.9072`** | `+0.0172` | `0.0168` | Reserva el `Órdago` ofensivo por valor puro a manos cuasi-invulnerables (`>= 90.72 %`). |
@@ -172,8 +182,8 @@ La tabla siguiente recoge de forma exacta los **32 genes continuos** de `EXTREMA
 | `25` | **C** | `partnerCompensationGain` | `[0.00, 0.60]` | `0.2400` | **`0.1544`** | `-0.0856` | `0.0748` | Modula suavemente el umbral propio de corte para compensar el sesgo observado del compañero sin sobre-corregir. |
 | `26` | **D** | `signalEmitMinUtility` | `[0.05, 0.85]` | `0.3200` | **`0.3063`** | `-0.0137` | `0.0490` | Cota mínima de utilidad neta informacional para emitir seña táctil. |
 | `27` | **D** | `manoSilencePenalty` | `[0.00, 0.95]` | `0.4500` | **`0.7371`** | `+0.2871` | `0.0961` | **Silencio de Mano:** si la Mano ya puede cortar por sí sola fuera del cierre, calla (`-0.7371`) para no regalar caza. |
-| `28` | **D** | `deceptiveSignalFreq` | `[0.00, 0.25]` | `0.0400` | **`0.0824`** | `+0.0424` | `0.0109` | En marcadores adversos ($\Delta \ge 12$) y mesas cazadoras, inyecta un `8.24 %` de señas falsas de desinformación. |
-| `29` | **D** | `cazaExploitConfidence` | `[0.30, 1.00]` | `0.8600` | **`0.9360`** | `+0.0760` | `0.0325` | Confianza del `93.60 %` al colapsar el universo combinatorio del rival cazado ($\varepsilon_{\text{falsa}} \approx 0.064$). |
+| `28` | **D** | `deceptiveSignalFreq` | `[0.00, 0.25]` | `0.0400` | **`0.0824`** | `+0.0424` | `0.0109` | Gen histórico de desinformación en remontadas ($\Delta \ge 12$), neutralizado en producción (`0 %`) al prohibirse reglamentariamente mentir en las señas (`UNTRUTHFUL_SIGNAL`). |
+| `29` | **D** | `cazaExploitConfidence` | `[0.30, 1.00]` | `0.8600` | **`0.9360`** | `+0.0760` | `0.0325` | Confianza del `93.60 %` al colapsar el universo combinatorio del rival cazado ($\varepsilon _ {\text{residual}} \approx 0.064$). |
 | `30` | **D** | `partnerBaitBetFreq` | `[0.00, 0.75]` | `0.3800` | **`0.5616`** | `+0.1816` | `0.0329` | Sube al `56.16 %` (`28.08 %` efectivo) el envite-cebo de `2` piedras con mano floja cuando el compañero detrás señó cañón. |
 | `31` | **D** | `score30TempoScale` | `[0.80, 1.35]` | `1.0600` | **`1.1398`** | `+0.0798` | `0.0434` | Acelera un `+13.98 %` el corte y la coordinación de cierre en partidas rápidas a `30` piedras. |
 
@@ -183,7 +193,7 @@ La tabla siguiente recoge de forma exacta los **32 genes continuos** de `EXTREMA
 
 ### 2.2 Clasificación Elo Bradley-Terry Multi-Modal (`ESTANDAR = 1500.0`)
 
-Mediante el solucionador regularizado de Newton-Raphson `fitTeamBradleyTerryElo` ([stats-and-elo.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/stats-and-elo.mjs)), donde la fuerza latente de una pareja $(i, j)$ frente a $(k, l)$ sigue el modelo logístico aditivo $P(T_A \succ T_B) = \sigma\!\left(\frac{\theta_i + \theta_j}{2} - \frac{\theta_k + \theta_l}{2}\right)$ escalado a unidades Elo ($\frac{400}{\ln 10}\theta$, anclado en `ESTANDAR = 1500.0`), obtenemos la jerarquía completa sobre las **`29 184` vacas fuera de muestra** (`holdout-evaluation.json`, contrastada con el Coliseo Base de `12 000` vacas):
+Mediante el solucionador regularizado de Newton-Raphson `fitTeamBradleyTerryElo` ([stats-and-elo.mjs](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/scripts/cpu-arena/stats-and-elo.mjs)), donde la fuerza latente de una pareja $(i, j)$ frente a $(k, l)$ sigue el modelo logístico aditivo $P(T _ A \succ T _ B) = \sigma\!\left(\frac{\theta _ i + \theta _ j}{2} - \frac{\theta _ k + \theta _ l}{2}\right)$ escalado a unidades Elo ($\frac{400}{\ln 10}\theta$, anclado en `ESTANDAR = 1500.0`), obtenemos la jerarquía completa sobre las **`29 184` vacas fuera de muestra** (`holdout-evaluation.json`, contrastada con el Coliseo Base de `12 000` vacas):
 
 #### Tabla 2.2 — Clasificación Elo Bradley-Terry en el *Holdout* Fuera de Muestra (`29 184` Vacas) y Coliseo Base (`12 000` Vacas)
 
@@ -266,14 +276,10 @@ En partidas reales con humanos en sala LAN/QR, una CPU suele sentarse frente a u
 | **Agregado Reemplazo 1 Silla (`4` series previas)** | `3 398 / 6 144` | **`55.31 %`** | `[54.06 %, 56.55 %]` | `54.56 %` | `56.05 %` | `+683 / =2032 / -357` | `+10.08` | $7.06 \times 10^{-24}$ |
 | **`EXTREMA + OPTIMA` vs `ESTANDAR + FAROLERO`** | `1 270 / 1 536` | **`82.68 %`** | `[80.71 %, 84.49 %]` | `84.11 %` | `81.25 %` | `+512 / =246 / -10` | `+21.93` | $1.53 \times 10^{-106}$ |
 
-**Mecanismo matemático de adaptación al compañero:** `EXTREMA` modela bayesianamente a su propio compañero ($s_{\text{socio}}$) mediante `getPosteriorSeatProfile(tableMemory, partnerSeat)` sin consultar jamás su identificador de perfil interno:
+**Mecanismo matemático de adaptación al compañero:** `EXTREMA` modela bayesianamente a su propio compañero ($s _ {\text{socio}}$) mediante `getPosteriorSeatProfile(tableMemory, partnerSeat)` sin consultar jamás su identificador de perfil interno:
 
-1. **Filtro de fiabilidad sobre señas falsas (`extreme-equity-eval.ts:150` y `extreme-mus-discard.ts:192`):** Cuando juega junto a `FAROLERO` (que falsea el `~24 %` de sus señas emitidas y farolea en apuestas), el estimador posterior de farol $\hat{\theta}_{\text{bluff}}(s_{\text{socio}})$ supera `0.18`. Automáticamente, `EXTREMA` atenúa la confianza en las señas del socio mediante el factor:
-
-$$\tau_{\text{confianza}} = \max\!\left(0.55,\ 1 - 1.45\,w_{\text{muestra}}\,\max(0,\ \hat{\theta}_{\text{bluff}} - 0.18)\right)$$
-
-   y bloquea los cortes automáticos por seña ajena cuando $w_{\text{muestra}} > 0.35 \land \hat{\theta}_{\text{bluff}} > 0.36$, evitando aceptar órdagos suicidas apoyados en señas falsas de `TREINTA_Y_UNA` o `DUPLES`.
-2. **Compensación homeostática del umbral de corte (`extreme-mus-discard.ts:238-240`):** Si el socio corta en exceso ($\hat{\theta}_{\text{cut}} > 0.42$, típico de `FAROLERO`/`ESTANDAR` en `8 Reyes`), `EXTREMA` eleva su propio umbral en $+2.0\,\gamma_{\text{comp}} w_{\text{muestra}}(\hat{\theta}_{\text{cut}} - 0.42)$ para buscar manos premium cuando el socio sí da Mus; inversamente, si el socio es demasiado pasivo al cortar ($\hat{\theta}_{\text{cut}} < 0.18$), `EXTREMA` rebaja su umbral en $-2.2\,\gamma_{\text{comp}} w_{\text{muestra}}(0.18 - \hat{\theta}_{\text{cut}})$ asumiendo el mando táctico de la pareja.
+1. **Filtro de fiabilidad ante socio farolero en apuestas ([extreme-equity-eval.ts:151-154](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-equity-eval.ts#L151-L154) y [extreme-mus-discard.ts:181-185](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-mus-discard.ts#L181-L185)):** Aunque el motor prohíbe mentir en las señas (`isSignalValidForHand`), cuando `EXTREMA` juega junto a un perfil impulsivo como `FAROLERO` (que farolea masivamente en las rondas de envite y corta con manos débiles), el estimador posterior de farol en el recuento $\hat{\theta} _ {\text{bluff}}(s _ {\text{socio}})$ ([public-table-memory.ts:115](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/public-table-memory.ts#L115)) supera `0.18`. Automáticamente, `EXTREMA` atenúa el crédito defensivo otorgado al socio mediante el factor $\tau _ {\text{confianza}} = \max(0.55,\ 1 - 1.45\,w _ {\text{muestra}}\,\max(0,\ \hat{\theta} _ {\text{bluff}} - 0.18))$ y desactiva los cortes automáticos por seña ajena (`untrustedPartner`) cuando $w _ {\text{muestra}} > 0.35 \land \hat{\theta} _ {\text{bluff}} > 0.36$, evitando comprometer la mano o aceptar órdagos temerarios junto a un compañero volátil.
+2. **Compensación homeostática del umbral de corte ([extreme-mus-discard.ts:228-231](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-mus-discard.ts#L228-L231)):** Si el socio corta en exceso ($\hat{\theta} _ {\text{cut}} > 0.42$, típico de `FAROLERO`/`ESTANDAR` en `8 Reyes`), `EXTREMA` eleva su propio umbral en $+2.0\,\gamma _ {\text{comp}} w _ {\text{muestra}}(\hat{\theta} _ {\text{cut}} - 0.42)$ para buscar manos premium cuando el socio sí da Mus; inversamente, si el socio es demasiado pasivo al cortar ($\hat{\theta} _ {\text{cut}} < 0.18$), `EXTREMA` rebaja su umbral en $-2.2\,\gamma _ {\text{comp}} w _ {\text{muestra}}(0.18 - \hat{\theta} _ {\text{cut}})$ asumiendo el mando táctico de la pareja.
 
 ---
 
@@ -281,7 +287,7 @@ $$\tau_{\text{confianza}} = \max\!\left(0.55,\ 1 - 1.45\,w_{\text{muestra}}\,\ma
 
 ### 3.1 Combinatoria Exacta del Universo de Manos: `8 Reyes` (`Cerdos`) frente a `4 Reyes`
 
-En el mazo español de 40 cartas ($\binom{40}{4} = 91\,390$ combinaciones equiprobables de 4 naipes), la función de normalización `getEffectiveRank` colapsa en **`8 Reyes`** los Treses en Reyes (`3 -> 12`) y los Doses en **Pitos** (`2 -> 1`), dejando `8` rangos efectivos $\{12, 11, 10, 7, 6, 5, 4, 1\}$, frente a los `10` rangos naturales $\{12, 11, 10, 7, 6, 5, 4, 3, 2, 1\}$ de **`4 Reyes`**. Evaluando exhaustivamente `getHandUniverse` ([optimal-hand-model.ts](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/optimal-hand-model.ts)) sobre las `91 390` manos iniciales se obtiene el contraste exacto entre ambos mundos:
+En el mazo español de 40 cartas ($\binom{40}{4} = 91\,390$ combinaciones equiprobables de 4 naipes), la función de normalización `getEffectiveRank` colapsa en **`8 Reyes`** los Treses en Reyes (`3 -> 12`) y los Doses en **Pitos** (`2 -> 1`), dejando `8` rangos efectivos $\lbrace 12, 11, 10, 7, 6, 5, 4, 1 \rbrace$, frente a los `10` rangos naturales $\lbrace 12, 11, 10, 7, 6, 5, 4, 3, 2, 1 \rbrace$ de **`4 Reyes`**. Evaluando exhaustivamente `getHandUniverse` ([optimal-hand-model.ts](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/optimal-hand-model.ts)) sobre las `91 390` manos iniciales se obtiene el contraste exacto entre ambos mundos:
 
 #### Tabla 3.1 — Anatomía Combinatoria Exacta de las `91 390` Manos Iniciales (`8 Reyes` vs `4 Reyes`)
 
@@ -402,7 +408,7 @@ El dato es demoledor: **casi el `30 %` de todas las piedras de una partida de Mu
 
 ### 4.3 Anatomía del Farol (`strength < 0.42`), el `Órdago` y la Defensa por Zona de Marcador
 
-En el *holdout* se lanzaron **`136 563` órdagos**, de los cuales fueron aceptados **`26 350` (`19.30 %`)**. Desagregando la telemetría de apuestas (`bettingByProfile` y `bettingByProfileLance`) a través de las cuatro zonas del tanteo —`OPENING` ($\max(s_A, s_B) < 15$), `MIDGAME` ($15 \le \max < T - 8$), `ENDGAME` ($T - 8 \le \max < T - 5$) y **`PARA_SALIRSE`** ($\min(T - s_A, T - s_B) \le 5$)—, se revela con nitidez quirúrgica dónde gana `EXTREMA` a `OPTIMA` y a `FAROLERO`:
+En el *holdout* se lanzaron **`136 563` órdagos**, de los cuales fueron aceptados **`26 350` (`19.30 %`)**. Desagregando la telemetría de apuestas (`bettingByProfile` y `bettingByProfileLance`) a través de las cuatro zonas del tanteo —`OPENING` ($\max(s _ A, s _ B) < 15$), `MIDGAME` ($15 \le \max < T - 8$), `ENDGAME` ($T - 8 \le \max < T - 5$) y **`PARA_SALIRSE`** ($\min(T - s _ A, T - s _ B) \le 5$)—, se revela con nitidez quirúrgica dónde gana `EXTREMA` a `OPTIMA` y a `FAROLERO`:
 
 #### Tabla 4.3 — Perfil Comparado de Agresión, Rentabilidad del Farol y Disciplina Defensiva (`holdout-evaluation.json`)
 
@@ -426,25 +432,31 @@ Observemos con lupa por qué los envites con mano individual ligera (`strength <
 
 ---
 
-### 4.4 Valoración Markoviana Exacta $W_T(s_A, s_B)$ y Horizonte Secuencial de Liquidación
+### 4.4 Valoración Markoviana Exacta $W _ T(s _ A, s _ B)$ y Horizonte Secuencial de Liquidación
 
 El error conceptual más costoso de las CPUs heurísticas —e incluso parcialmente de `OPTIMA`— consiste en evaluar apuestas con *pot-odds* lineales en piedras ($\frac{\text{coste}}{\text{bote}}$). Cuando el marcador está `38–38` a `40` piedras, ganar `+2` piedras vale el **`100 %` del juego**, ganar `+10` piedras vale exactamente **lo mismo (`100 %`, cero utilidad marginal por encima de `40`)**, mientras que ceder `-1` piedra de dejada (`38 -> 39`) deja al rival a una sola piedra en `GRANDE` de la siguiente mano, pero ceder `-2` piedras (`38 -> 40`) pierde el juego en el acto (*«¡Fuera!»*).
 
-En [extreme-game-equity.ts](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-game-equity.ts), `EXTREMA` precomputa mediante programación dinámica retrógrada dos matrices exactas $W_{40}(s, o)$ y $W_{30}(s, o)$ sobre $(s, o) \in \{0..T\}^2$ usando el núcleo empírico simétrico de cobro $\mathcal{K} = \{(1, 0.40), (2, 0.24), (3, 0.15), (4, 0.09), (5, 0.05), (6, 0.03), (8, 0.02), (40, 0.02)\}$:
+En [extreme-game-equity.ts](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-game-equity.ts), `EXTREMA` precomputa mediante programación dinámica retrógrada dos matrices exactas $W _ {40}(s, o)$ y $W _ {30}(s, o)$ sobre $(s, o) \in \lbrace 0..T \rbrace^2$ usando el núcleo empírico simétrico de cobro $\mathcal{K} = \lbrace (1, 0.40), (2, 0.24), (3, 0.15), (4, 0.09), (5, 0.05), (6, 0.03), (8, 0.02), (40, 0.02) \rbrace$:
 
-$$W_T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si } o \ge T \land s < T, \\ \frac{1}{2} & \text{si } s = o, \\ \displaystyle\sum_{(d, p) \in \mathcal{K}} \frac{p}{2}\Big[W_T\big(\min(T, s + d), o\big) + W_T\big(s, \min(T, o + d)\big)\Big] & \text{si } s \ne o \text{ y } s, o < T. \end{cases}$$
+$$
+W _ T(s, o) = \begin{cases} 1 & \text{si } s \ge T \land o < T, \\ 0 & \text{si } o \ge T \land s < T, \\ \frac{1}{2} & \text{si } s = o, \\ \displaystyle\sum _ {(d, p) \in \mathcal{K}} \frac{p}{2}\Big[W _ T\big(\min(T, s + d), o\big) + W _ T\big(s, \min(T, o + d)\big)\Big] & \text{si } s \ne o \text{ y } s, o < T. \end{cases}
+$$
 
-Ante cualquier envite rival con pérdida de dejada $d_{\text{fold}}$, apuesta comprometida total $B$ y bonificaciones intrínsecas esperadas $(b_{\text{propio}}, b_{\text{rival}})$, `computeGameEquityCallThreshold` traduce toda decisión al espacio exacto de probabilidad de ganar el juego:
+Ante cualquier envite rival con pérdida de dejada $d _ {\text{fold}}$, apuesta comprometida total $B$ y bonificaciones intrínsecas esperadas $(b _ {\text{propio}}, b _ {\text{rival}})$, `computeGameEquityCallThreshold` traduce toda decisión al espacio exacto de probabilidad de ganar el juego:
 
-$$W_{\text{win}} = W_T(s + B + b_{\text{propio}},\ o), \quad W_{\text{lose}} = W_T(s,\ o + B + b_{\text{rival}}), \quad W_{\text{fold}} = \begin{cases} 0 & \text{si } o + d_{\text{fold}} \ge T\ \text{(¡Fuera! en vivo)}, \\ W_T(s,\ o + d_{\text{fold}} + b_{\text{rival}}) & \text{en otro caso}, \end{cases}$$
+$$
+W _ {\text{win}} = W _ T(s + B + b _ {\text{propio}},\ o), \quad W _ {\text{lose}} = W _ T(s,\ o + B + b _ {\text{rival}}), \quad W _ {\text{fold}} = \begin{cases} 0 & \text{si } o + d _ {\text{fold}} \ge T\ \text{(¡Fuera! en vivo)}, \\ W _ T(s,\ o + d _ {\text{fold}} + b _ {\text{rival}}) & \text{en otro caso}, \end{cases}
+$$
 
-$$\tau_{\text{call}}^{\text{Markov}} = \text{clamp}_{[0,1]}\!\left(\frac{W_{\text{fold}} - W_{\text{lose}}}{W_{\text{win}} - W_{\text{lose}}}\right), \qquad \tau_{\text{órdago}}^{\text{Markov}} = W_T\big(s,\ o + \max(0, d_{\text{fold}})\big).$$
+$$
+\tau _ {\text{call}}^{\text{Markov}} = \text{clamp} _ {[0,1]}\!\left(\frac{W _ {\text{fold}} - W _ {\text{lose}}}{W _ {\text{win}} - W _ {\text{lose}}}\right), \qquad \tau _ {\text{órdago}}^{\text{Markov}} = W _ T\big(s,\ o + \max(0, d _ {\text{fold}})\big).
+$$
 
 A esto se suma `computeEndgameHorizon(view, lance)`, que propaga mediante convolución discreta (`foldRivalStoneEvent`) la masa de probabilidad de que el rival alcance $T$ en los lances **anteriores** ya cerrados de la misma mano (`GRANDE -> CHICA -> PARES -> JUEGO/PUNTO`), activando tres interruptores tácticos letales en `PARA_SALIRSE` (donde los órdagos de `EXTREMA` suben del `2.82 %` al **`11.23 %`**):
 
 1. **Cláusula de Salida Garantizada Previa (`myGuaranteedPriorExit`):** Si `EXTREMA` ya tiene garantizadas matemáticamente las piedras para salirse en un lance anterior (por ejemplo, `GRANDE` ganada con `4` Reyes o `PARES` sin rival), **jamás regala acción en lances posteriores** (`PASO` en ataque y `NO_QUIERO` en defensa siempre que la dejada no saque al rival en vivo).
-2. **`Órdago` Tapón de Supervivencia (`oppThreatensEarlyExit >= 0.84`):** Si al rival le faltan $\le 3$ piedras y un lance anterior cerrado en `Paso` o `Quiero` le otorga $\ge 84 \%$ de probabilidad de cantar *«¡Fuera!»* antes de llegar al final del recuento, `EXTREMA` lanza **`LANCE_ORDAGO`** preventivo en el lance actual con equidad moderada ($\ge 0.58 - \text{endgameDesperationBoost} = 0.3318$), porque esperar al recuento equivale a perder con probabilidad $\ge 84 \%$.
-3. **Defensa obligatoria contra salida por dejada (`dejadaLosesGameToRival`):** Si decir `NO_QUIERO` entrega al rival la piedra inmediata que cierra el juego ($o + d_{\text{fold}} \ge T$), $W_{\text{fold}} = 0$ fuerza la defensa activa siempre que exista equidad positiva (o delega en el compañero si este aún habla detrás con mejor mano).
+2. **`Órdago` Tapón de Supervivencia (`oppThreatensEarlyExit >= 0.84`):** Si al rival le faltan $\le 3$ piedras y un lance anterior cerrado en `Paso` o `Quiero` le otorga $\ge 0.84$ (`84 %`) de probabilidad de cantar *«¡Fuera!»* antes de llegar al final del recuento, `EXTREMA` lanza **`LANCE_ORDAGO`** preventivo en el lance actual con equidad moderada ($\ge 0.58 - \text{endgameDesperationBoost} = 0.3318$), porque esperar al recuento equivale a perder con probabilidad $\ge 0.84$ (`84 %`).
+3. **Defensa obligatoria contra salida por dejada (`dejadaLosesGameToRival`):** Si decir `NO_QUIERO` entrega al rival la piedra inmediata que cierra el juego ($o + d _ {\text{fold}} \ge T$), $W _ {\text{fold}} = 0$ fuerza la defensa activa siempre que exista equidad positiva (o delega en el compañero si este aún habla detrás con mejor mano).
 
 ---
 
@@ -452,31 +464,37 @@ A esto se suma `computeEndgameHorizon(view, lance)`, que propaga mediante convol
 
 ### 5.1 Intercepción Dual de Pareja y Utilidad Bayesiana de Emisión
 
-En el motor reglamentario de Musete (`signalsMode === "DIGITAL_TACTIL"`, fuera de *Mus corrido y sin señas*), cuando un jugador emite una seña hacia su compañero durante `SPEAK_MUS`, cada uno de los **dos rivales** dispone de una oportunidad independiente de interceptarla (*cazarla*) con probabilidad nominal por asiento $p_{\text{caza}} \in [0, 1]$ operando exclusivamente sobre la bandera pública `canIntercept` (sin filtrar jamás el código de la seña antes de lograr la caza). Por independencia de los dos oponentes, la **probabilidad teórica de intercepción por el equipo rival** es cóncava y crece casi el doble de rápido cerca del origen:
+En el motor reglamentario de Musete (`signalsMode === "DIGITAL_TACTIL"`, fuera de *Mus corrido y sin señas*), cuando un jugador emite una seña hacia su compañero durante `SPEAK_MUS`, cada uno de los **dos rivales** dispone de una oportunidad independiente de interceptarla (*cazarla*) con probabilidad nominal por asiento $p _ {\text{caza}} \in [0, 1]$ operando exclusivamente sobre la bandera pública `canIntercept` (sin filtrar jamás el código de la seña antes de lograr la caza). Por independencia de los dos oponentes, la **probabilidad teórica de intercepción por el equipo rival** es cóncava y crece casi el doble de rápido cerca del origen:
 
-$$P_{\text{equipo}}(p_{\text{caza}}) = 1 - (1 - p_{\text{caza}})^2 = 2p_{\text{caza}} - p_{\text{caza}}^2.$$
+$$
+P _ {\text{equipo}}(p _ {\text{caza}}) = 1 - (1 - p _ {\text{caza}})^2 = 2p _ {\text{caza}} - p _ {\text{caza}}^2.
+$$
 
-Así, una probabilidad individual aparentemente modesta de $p_{\text{caza}} = 0.25$ por silla se traduce en un **`43.75 %` de probabilidad de que la pareja rival cace la seña**, y $p_{\text{caza}} = 0.50$ eleva la caza de equipo al **`75.00 %`**.
+Así, una probabilidad individual aparentemente modesta de $p _ {\text{caza}} = 0.25$ por silla se traduce en un **`43.75 %` de probabilidad de que la pareja rival cace la seña**, y $p _ {\text{caza}} = 0.50$ eleva la caza de equipo al **`75.00 %`**.
 
 Mientras `OPTIMA`, `ESTANDAR`, `PRUDENTE` y `FAROLERO` emiten señas con probabilidades fijas independientes del nivel de caza observado en la mesa, `EXTREMA` ([bot-signals.ts](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/bot-signals.ts)) mantiene en `PublicTableMemory` un estimador Beta-Binomial en línea del riesgo efectivo de intercepción sufrido por su pareja ($\text{Prior Beta}(1.08, 1.92)$ centrado en $0.36$):
 
-$$\hat{r}_{\text{caza}} = \frac{I_{\text{equipo}} + 3 \cdot 0.36}{E_{\text{equipo}} + 3}, \qquad r_{\text{efectivo}} = \begin{cases} \max(0.58,\ \hat{r}_{\text{caza}}) & \text{si ya nos cazaron en la ronda actual}, \\ \hat{r}_{\text{caza}} & \text{en otro caso}, \end{cases}$$
+$$
+\hat{r} _ {\text{caza}} = \frac{I _ {\text{equipo}} + 3 \cdot 0.36}{E _ {\text{equipo}} + 3}, \qquad r _ {\text{efectivo}} = \begin{cases} \max(0.58,\ \hat{r} _ {\text{caza}}) & \text{si ya nos cazaron en la ronda actual}, \\ \hat{r} _ {\text{caza}} & \text{en otro caso}, \end{cases}
+$$
 
-y solo emite una seña veraz con utilidad intrínseca $u_{\text{base}} \in [0.44, 0.78]$ cuando su utilidad informacional neta supera `signalEmitMinUtility = 0.3063`:
+y solo emite una seña veraz con utilidad intrínseca $u _ {\text{base}} \in [0.44, 0.78]$ cuando su utilidad informacional neta supera `signalEmitMinUtility = 0.3063`:
 
-$$U_{\text{neta}} = u_{\text{base}} + b_{\text{coord}} - \mathbb{I}_{\text{ManoAutónoma}}\,\underbrace{\lambda_{\text{silencio}}}_{0.7371} - r_{\text{efectivo}}\,c_{\text{fuga}} \ge 0.3063.$$
+$$
+U _ {\text{neta}} = u _ {\text{base}} + b _ {\text{coord}} - \mathbb{I} _ {\text{ManoAutónoma}}\,\underbrace{\lambda _ {\text{silencio}}} _ {0.7371} - r _ {\text{efectivo}}\,c _ {\text{fuga}} \ge 0.3063.
+$$
 
-Aquí el término **Silencio de Mano ($\lambda_{\text{silencio}} = 0.7371$)** captura una verdad profunda del Mus presencial de campeonato: si eres **Mano** fuera del final apretado (`myRem > 6 && oppRem > 6`) y ya llevas `31`, `Duples` o fuerza compuesta suficiente para decir `CORTAR_MUS` tú mismo en este turno, *hacer la seña antes de cortar tiene valor de coordinación casi nulo en el Mus pero regala gratis tu radiografía exacta a los dos rivales si te cazan*. Simétricamente, cuando `EXTREMA` caza una seña rival $S$, su evaluador `computeExtremeLanceEquity` colapsa el peso combinatorio de toda mano rival incompatible con $S$ a $\varepsilon_{\text{falsa}} = \max(0.02,\ 1 - 0.9360 + 0.35\max(0, \hat{\theta}_{\text{bluff}} - 0.16)) \approx 0.064$ y descuenta del mazo residual del otro rival los Reyes o Pitos bloqueados (`buildSpilloverDeck`).
+Aquí el término **Silencio de Mano ($\lambda _ {\text{silencio}} = 0.7371$)** captura una verdad profunda del Mus presencial de campeonato: si eres **Mano** fuera del final apretado (`myRem > 6 && oppRem > 6`) y ya llevas `31`, `Duples` o fuerza compuesta suficiente para decir `CORTAR_MUS` tú mismo en este turno, *hacer la seña antes de cortar tiene valor de coordinación casi nulo en el Mus pero regala gratis tu radiografía exacta a los dos rivales si te cazan*. Simétricamente, cuando `EXTREMA` caza una seña rival $S$, su evaluador `computeExtremeLanceEquity` ([extreme-equity-eval.ts:212](file:///c:/Users/CarlosCasadoPalomo/Documents/Musete/packages/mus-engine/src/bots/extreme-equity-eval.ts#L212)) colapsa el peso combinatorio de toda mano rival incompatible con $S$ a $\varepsilon _ {\text{residual}} = \max(0.02,\ 1 - 0.9360 + 0.35\max(0, \hat{\theta} _ {\text{bluff}} - 0.16)) \approx 0.064$ y descuenta del mazo residual del otro rival los Reyes o Pitos bloqueados (`buildSpilloverDeck`).
 
 ---
 
 ### 5.2 El Barrido Paramétrico de 8 Puntos (`signal-caza-sweep.json`, `11 264` Vacas CRN)
 
-Para cuantificar sin ruido de barajeo el impacto exacto de las señas y de su intercepción, se disputaron **`1 408` vacas por punto** (`11 264` vacas y `475 133` manos en total) reutilizando exactamente los mismos repartos base CRN a lo largo de `8` regímenes: `PRESENCIAL_FISICO` (cero señas digitales) y `DIGITAL_TACTIL` con $p_{\text{caza}} \in \{0\%, 10\%, 20\%, 25\%, 35\%, 50\%, 75\%\}$:
+Para cuantificar sin ruido de barajeo el impacto exacto de las señas y de su intercepción, se disputaron **`1 408` vacas por punto** (`11 264` vacas y `475 133` manos en total) reutilizando exactamente los mismos repartos base CRN a lo largo de `8` regímenes: `PRESENCIAL_FISICO` (cero señas digitales) y `DIGITAL_TACTIL` con $p _ {\text{caza}} \in \lbrace 0, 0.10, 0.20, 0.25, 0.35, 0.50, 0.75 \rbrace$ (`0 %` a `75 %`):
 
 #### Tabla 5.1 — Barrido Completo de 8 Puntos de Señas e Intercepción (`signal-caza-sweep.json`)
 
-| Punto del Barrido (`pointKey`) | $p_{\text{caza}}$ Silla | $P_{\text{equipo}}$ Teórica | $P_{\text{equipo}}$ Empírica | `% EXTREMA` Global (`1 024` vacas) | **`% EXTREMA vs OPTIMA`** (`256` vacas, IC 95 %) | Espejo vs `OPTIMA` (`+W/=S/-L`) | Elo `EXTREMA` / `OPTIMA` ($\Delta$ Elo) | `% Emisión MANO` (`EXT` vs `OPT`) | `% Emisión INTERM.` (`EXT` vs `OPT`) |
+| Punto del Barrido (`pointKey`) | $p _ {\text{caza}}$ Silla | $P _ {\text{equipo}}$ Teórica | $P _ {\text{equipo}}$ Empírica | `% EXTREMA` Global (`1 024` vacas) | **`% EXTREMA vs OPTIMA`** (`256` vacas, IC 95 %) | Espejo vs `OPTIMA` (`+W/=S/-L`) | Elo `EXTREMA` / `OPTIMA` ($\Delta$ Elo) | `% Emisión MANO` (`EXT` vs `OPT`) | `% Emisión INTERM.` (`EXT` vs `OPT`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`PRESENCIAL_FISICO`** | `0 %` | `0.00 %` | `0.00 %` | `67.68 %` | **`64.06 %`** `[58.02 %, 69.69 %]` | `+42 / =80 / -6` | `1797.2 / 1708.5` (`+88.7`) | `0.00 % / 0.00 %` | `0.00 % / 0.00 %` |
 | **`TACTIL_P00`** | `0 %` | `0.00 %` | `0.00 %` | `66.70 %` | **`62.89 %`** `[56.82 %, 68.58 %]` | `+40 / =81 / -7` | `1769.9 / 1690.5` (`+79.4`) | `24.80 % / 23.30 %` | `40.98 % / 28.55 %` |
@@ -498,14 +516,14 @@ xychart-beta
     line "Emision Estatica OPTIMA en Mano (%)" [0.00, 23.30, 23.42, 23.78, 23.64, 24.12, 23.99, 23.88]
 ```
 
-### 5.3 Interpretación Teórico-Informacional: El Umbral Crítico $p_{\text{caza}}^{*} \approx 20\,\%$ y la Divergencia Adaptativa
+### 5.3 Interpretación Teórico-Informacional: El Umbral Crítico $p _ {\text{caza}}^{*} \approx 0.20$ (`20 %`) y la Divergencia Adaptativa
 
 La Tabla 5.1 y la gráfica superior constituyen una demostración experimental de libro de texto sobre **control dual de información en juegos de equipo**:
 
 1. **Concordancia exacta del canal estocástico:** La tasa empírica de intercepción de equipo reproduce hasta la décima de punto la ley teórica $1 - (1 - p)^2$ en los siete puntos táctiles (`18.94 %` vs `19.00 %`, `35.73 %` vs `36.00 %`, `43.85 %` vs `43.75 %`, `58.00 %` vs `57.75 %`, `75.51 %` vs `75.00 %`, `93.88 %` vs `93.75 %`).
-2. **En canal inmune ($p_{\text{caza}} = 0\,\%$), `EXTREMA` maximiza el ancho de banda:** Cuando nadie puede cazar señas (`TACTIL_P00`), `EXTREMA` se comunica intensamente desde las sillas intermedias y de Postre (`40.98 %` y `40.70 %` de emisión frente al `28.55 %` y `25.94 %` de `OPTIMA`), reservando ya en Mano su disciplina de silencio (`24.80 %`).
-3. **El umbral crítico $p_{\text{caza}}^{*} \approx 20\,\%$ ($P_{\text{equipo}} \approx 36\,\%$):** A partir de $p_{\text{caza}} = 20\,\%$, los emisores estáticos sufren una degradación severa de EV por fuga informacional: en `TACTIL_P20`, las manos cazadas de `OPTIMA` caen de `+1.368` a `+1.286` piedras/mano y las de `FAROLERO` se hunden de `+1.096` a `+0.900` piedras/mano (`cazaStoneSwing = +0.196` en $p=20\%$, `+0.264` en $p=25\%$ y **`+0.377` piedras/mano perdidas por caza en $p=50\%$**), porque siguen emitiendo ciegamente al mismo ritmo (`OPTIMA` en Mano: `23.30 % -> 23.99 % -> 23.88 %`; `FAROLERO` en Mano: `36.87 % -> 36.70 % -> 36.32 %`).
-4. **Inmunidad adaptativa y contra-explotación de `EXTREMA`:** A medida que $p_{\text{caza}}$ sube de `0 %` a `75 %`, el rastreador bayesiano $\hat{r}_{\text{caza}}$ de `EXTREMA` estrangula progresivamente las señas prescindibles: **reduce su emisión en Mano un `-59.1 %` relativo (`24.80 % -> 13.12 % -> 10.14 %`)** y a la mitad en Intermedio (`40.98 % -> 20.29 %`). Como solo emite en alta caza cuando coordina cierres críticos o cañones extremos (`avgCleanNetStones` sube de `+1.361` en $p=0\%$ a **`+2.400` piedras/mano** en $p=50\%$), y simultáneamente explota con confianza `0.9360` el diluvio de señas cazadas a `OPTIMA`, **la ventaja directa de `EXTREMA` sobre `OPTIMA` crece de `62.89 %` ($p=0\%$) a `66.41 %` ($p=20\%$), `67.19 %` ($p=35\%$) y alcanza un pico devastador del `69.92 %` en $p=50\%$** (`+56` barridos espejo contra `-5`, brecha de **`+110.6` puntos Elo**, $p = 1.54 \times 10^{-10}$). Asimismo, en las manos elegibles donde `EXTREMA` elige guardar silencio táctico en el *holdout* (`296 538` manos silenciosas), mantiene un saldo **positivo de `+0.141` piedras/mano** (`+41 677` piedras), mientras que en las manos silenciosas de `OPTIMA` (`-0.407`), `ESTANDAR` (`-0.503`) y `FAROLERO` (`-0.517`) su propio silencio **delata debilidad**, pues como siempre señan cuando llevan jugada, callar les deja con un rango capado fácilmente explotable.
+2. **En canal inmune ($p _ {\text{caza}} = 0$ (`0 %`)), `EXTREMA` maximiza el ancho de banda:** Cuando nadie puede cazar señas (`TACTIL_P00`), `EXTREMA` se comunica intensamente desde las sillas intermedias y de Postre (`40.98 %` y `40.70 %` de emisión frente al `28.55 %` y `25.94 %` de `OPTIMA`), reservando ya en Mano su disciplina de silencio (`24.80 %`).
+3. **El umbral crítico $p _ {\text{caza}}^{*} \approx 0.20$ (`20 %`) ($P _ {\text{equipo}} \approx 0.36$ (`36 %`)):** A partir de $p _ {\text{caza}} = 0.20$ (`20 %`), los emisores estáticos sufren una degradación severa de EV por fuga informacional: en `TACTIL_P20`, las manos cazadas de `OPTIMA` caen de `+1.368` a `+1.286` piedras/mano y las de `FAROLERO` se hunden de `+1.096` a `+0.900` piedras/mano (`cazaStoneSwing = +0.196` en $p = 0.20$ (`20 %`), `+0.264` en $p = 0.25$ (`25 %`) y **`+0.377` piedras/mano perdidas por caza en $p = 0.50$ (`50 %`)**), porque siguen emitiendo ciegamente al mismo ritmo (`OPTIMA` en Mano: `23.30 % -> 23.99 % -> 23.88 %`; `FAROLERO` en Mano: `36.87 % -> 36.70 % -> 36.32 %`).
+4. **Inmunidad adaptativa y contra-explotación de `EXTREMA`:** A medida que $p _ {\text{caza}}$ sube de `0 %` a `75 %`, el rastreador bayesiano $\hat{r} _ {\text{caza}}$ de `EXTREMA` estrangula progresivamente las señas prescindibles: **reduce su emisión en Mano un `-59.1 %` relativo (`24.80 % -> 13.12 % -> 10.14 %`)** y a la mitad en Intermedio (`40.98 % -> 20.29 %`). Como solo emite en alta caza cuando coordina cierres críticos o cañones extremos (`avgCleanNetStones` sube de `+1.361` en $p = 0$ (`0 %`) a **`+2.400` piedras/mano** en $p = 0.50$ (`50 %`)), y simultáneamente explota con confianza `0.9360` el diluvio de señas cazadas a `OPTIMA`, **la ventaja directa de `EXTREMA` sobre `OPTIMA` crece de `62.89 %` ($p = 0$ (`0 %`)) a `66.41 %` ($p = 0.20$ (`20 %`)), `67.19 %` ($p = 0.35$ (`35 %`)) y alcanza un pico devastador del `69.92 %` en $p = 0.50$ (`50 %`)** (`+56` barridos espejo contra `-5`, brecha de **`+110.6` puntos Elo**, $p = 1.54 \times 10^{-10}$). Asimismo, en las manos elegibles donde `EXTREMA` elige guardar silencio táctico en el *holdout* (`296 538` manos silenciosas), mantiene un saldo **positivo de `+0.141` piedras/mano** (`+41 677` piedras), mientras que en las manos silenciosas de `OPTIMA` (`-0.407`), `ESTANDAR` (`-0.503`) y `FAROLERO` (`-0.517`) su propio silencio **delata debilidad**, pues como siempre señan cuando llevan jugada, callar les deja con un rango capado fácilmente explotable.
 
 ---
 
@@ -513,7 +531,7 @@ La Tabla 5.1 y la gráfica superior constituyen una demostración experimental d
 
 ### 6.1 Convergencia Empírica por Horizonte (`1 Mano` $\to$ `100 Vacas`) y la Paradoja de `FAROLERO`
 
-Una objeción habitual del aficionado sostiene que *"en el Mus mandan las cartas: contra cuatro Reyes no hay ciencia que valga"*. Esa intuición confunde la varianza de **una sola mano** con la distribución asintótica de una serie de juegos y vacas. Evaluando empíricamente `computeHorizonConvergenceCurve` (`4 000` remuestreos bootstrap exactos para $N \in \{5, 15, 50, 100\}$ vacas sobre los resultados fuera de muestra de `holdout-evaluation.json`), medimos con qué probabilidad `EXTREMA` termina por delante en función del horizonte temporal:
+Una objeción habitual del aficionado sostiene que *"en el Mus mandan las cartas: contra cuatro Reyes no hay ciencia que valga"*. Esa intuición confunde la varianza de **una sola mano** con la distribución asintótica de una serie de juegos y vacas. Evaluando empíricamente `computeHorizonConvergenceCurve` (`4 000` remuestreos bootstrap exactos para $N \in \lbrace 5, 15, 50, 100 \rbrace$ vacas sobre los resultados fuera de muestra de `holdout-evaluation.json`), medimos con qué probabilidad `EXTREMA` termina por delante en función del horizonte temporal:
 
 #### Tabla 6.1 — Convergencia de la Ventaja Estratégica de `EXTREMA` desde `1 Mano` hasta `100 Vacas` (`holdout-evaluation.json`)
 
@@ -541,7 +559,7 @@ xychart-beta
 
 **Dos demostraciones matemáticas extraordinarias en la Tabla 6.1:**
 
-1. **Amplificación exponencial del diferencial microscópico (`+1.93 % -> 99.88 %`):** En una mano suelta frente a `OPTIMA`, el azar del reparto domina casi por completo: `EXTREMA` gana el `49.05 %` de las manos, empata en piedras el `5.75 %` y pierde el `45.20 %` (`probAhead = 51.93 %`, apenas `+1.93 %` sobre una moneda al aire). Sin embargo, un juego a `40` piedras agrega ~`7`–`10` manos secuenciales ($51.93 \% \to 57.07 \%$), una vaca filtra el mejor de varios juegos ($57.07 \% \to 64.84 \%$), y la suma de $N$ vacas independientes concentra la probabilidad de victoria según la cola gaussiana $\Phi\!\left(\sqrt{N}\,\frac{p_V - 0.5}{\sqrt{p_V(1 - p_V)}}\right)$: con $p_V = 0.6484$, a las `15` vacas la suerte residual cae al `11.40 %`, a las `50` vacas al `1.04 %`, y en **`100` vacas `EXTREMA` se impone el `99.88 %` de las veces** (`3 995` victorias estrictas de `4 000` series).
+1. **Amplificación exponencial del diferencial microscópico (`+1.93 % -> 99.88 %`):** En una mano suelta frente a `OPTIMA`, el azar del reparto domina casi por completo: `EXTREMA` gana el `49.05 %` de las manos, empata en piedras el `5.75 %` y pierde el `45.20 %` (`probAhead = 51.93 %`, apenas `+1.93 %` sobre una moneda al aire). Sin embargo, un juego a `40` piedras agrega ~`7`–`10` manos secuenciales (`51.93 % -> 57.07 %`), una vaca filtra el mejor de varios juegos (`57.07 % -> 64.84 %`), y la suma de $N$ vacas independientes concentra la probabilidad de victoria según la cola gaussiana $\Phi\!\left(\sqrt{N}\,\frac{p _ V - 0.5}{\sqrt{p _ V(1 - p _ V)}}\right)$: con $p _ V = 0.6484$, a las `15` vacas la suerte residual cae al `11.40 %`, a las `50` vacas al `1.04 %`, y en **`100` vacas `EXTREMA` se impone el `99.88 %` de las veces** (`3 995` victorias estrictas de `4 000` series).
 2. **La Paradoja de `FAROLERO` (`49.27 %` en `1 Mano` pero `81.48 %` en `1 Vaca`):** ¡Observe la columna de `EXTREMA vs FAROLERO`! En el recuento binario de manos ganadas (`1 mano`), **`EXTREMA` gana menos manos que `FAROLERO` (`46.12 %` frente a `47.57 %`, `probAhead = 49.27 % < 50 %`)**, y pese a ello **`EXTREMA` gana el `66.09 %` de los juegos, el `81.48 %` de las vacas y el `100.00 %` a partir de `50` vacas**! La explicación matemática es la distribución fuertemente asimétrica del tamaño de los botes ($\mathbb{E}[\Delta S] > 0$ con $P(\Delta S > 0) < 0.5$): `FAROLERO` gana muchas manos pequeñas de `+1` o `+2` piedras lanzando faroles constantes donde `EXTREMA` entrega disciplinadamente `-1` piedra con `NO_QUIERO`; pero cuando `EXTREMA` liga jugada fuerte o tiende un contra-envite, `FAROLERO` paga o lanza un `Órdago` temerario entregando **`+8`, `+15` o `+40` piedras de un solo golpe**. En el Mus no gana quien se apunta más manos, sino quien **minimiza el coste de las manos malas (`-1`) y maximiza la convexidad de las manos buenas**.
 
 ---
@@ -570,7 +588,7 @@ Para cerrar toda duda empírica, inspeccionamos tres ejemplares reales registrad
 ---
 
 #### Caso Forense II — Emboscada de `Órdago` (`+40`) en la Ida y Descarte Sinérgico + Silencio de Mano en la Vuelta
-- **Escenario:** `holdout-PURE_EXTREMA_VS_OPTIMA-00518` · Reglamento `8R_40_3G_TAC_MC0_LR1_PE0` (`8 Reyes`, `40` piedras, `DIGITAL_TACTIL`, Mano fija en Silla `1`, $p_{\text{caza}} = 0.2719$) · `matchSeed = -1257085989` · `signalSeed = -815095707`.
+- **Escenario:** `holdout-PURE_EXTREMA_VS_OPTIMA-00518` · Reglamento `8R_40_3G_TAC_MC0_LR1_PE0` (`8 Reyes`, `40` piedras, `DIGITAL_TACTIL`, Mano fija en Silla `1`, $p _ {\text{caza}} = 0.2719$) · `matchSeed = -1257085989` · `signalSeed = -815095707`.
 - **Reparto Inicial Idéntico (`manoSeat = 1`):**
   - **Silla 0:** `copas_2, copas_6, bastos_3, espadas_12` (`2` Reyes, `1` Pito, `6`).
   - **Silla 1 (Mano):** `copas_3, oros_6, espadas_2, espadas_3` (`2` Reyes, `1` Pito, `6`).
@@ -586,7 +604,7 @@ Para cerrar toda duda empírica, inspeccionamos tres ejemplares reales registrad
 ---
 
 #### Caso Forense III — Dominio en `4 Reyes` y Cirugía de Cierre *"Para Salirse"* (`26–27 -> 30–28 ¡Fuera!`)
-- **Escenario:** `holdout-PURE_EXTREMA_VS_OPTIMA-00246` · Reglamento `4R_30_5G_TAC_MC0_LR1_PE0` (`4 Reyes`, `30` piedras, vaca a `5` juegos, `DIGITAL_TACTIL`, $p_{\text{caza}} = 0.2774$) · `matchSeed = -1280679625` · `initialManoSeat = 1`.
+- **Escenario:** `holdout-PURE_EXTREMA_VS_OPTIMA-00246` · Reglamento `4R_30_5G_TAC_MC0_LR1_PE0` (`4 Reyes`, `30` piedras, vaca a `5` juegos, `DIGITAL_TACTIL`, $p _ {\text{caza}} = 0.2774$) · `matchSeed = -1280679625` · `initialManoSeat = 1`.
 - **Doble victoria en la Mano 1 (`4 Reyes`):** Con el reparto inicial `S0=[oros_4, espadas_12, bastos_3, oros_10]`, `S1=[oros_7, espadas_3, copas_1, oros_12]`, `S2=[bastos_1, bastos_2, espadas_2, copas_6]`, `S3=[bastos_11, espadas_7, espadas_10, copas_10]`:
   - En la **Ida** (`EXTREMA` en `[0, 2]`), tras dos descartes `EXTREMA` consolida dos Reyes verdaderos + Juego de `32` en Silla `0` (`[12, 12, 10, 2]`) y dos Pitos puros (`1` y `1`) en Silla `2` (`[6, 4, 1, 1]`), cobrando los cuatro lances (`+4` Grande, `+1` dejada de Órdago en Chica, `+4` Pares y `+4` Juego = **`13–0`**) para llevarse la vaca **`5–2`**.
   - En la **Vuelta Espejo** (`EXTREMA` en `[1, 3]`), `EXTREMA` corta de Mano tras un solo descarte, cobra `+2` en Grande (`[12, 11, 7, 1]`), **abandona disciplinadamente con `NO_QUIERO`** cuando `OPTIMA` (con dos Pitos puros `[6, 5, 1, 1]`) le reenvida `+4` en Chica (limitando el daño a `-2` en vez de `-6`), roba `+2` en Pares (`ENVIDO 2 -> NO_QUIERO` + Par de Sotas) y suma `+2` de Juego sin rival (`33` en Silla `3`) para firmar **`2–6` (`+4` piedras netas)** y ganar también la vaca espejo **`3–5`**.
@@ -606,7 +624,7 @@ Para cerrar toda duda empírica, inspeccionamos tres ejemplares reales registrad
 4. **Ceder `-1` piedra a tiempo salva el juego:** Frente a envites de jugadores sólidos, la distribución rival está fuertemente polarizada (`skew = 4.17`). No pagues botes de `2`–`6` piedras con jugadas dominadas de segunda fila; ganar menos manos que un farolero es compatible con ganarle el `81.5 %` de las vacas.
 5. **Deferencia del primer defensor:** Si tu compañero también es elegible en el lance y habla después de ti sin haber señado debilidad, exige al menos `+11 %` extra de equidad antes de precipitarte a decir `QUIERO` (y mínimo `56 %` en `PUNTO`).
 6. **Descarta para los 4 lances de la pareja, no para tu ego:** Si tu compañero señó Reyes (`PARTNER_GRANDE`), no guardes un Rey suelto estéril; retén Pitos para blindar la Chica o busca `31`. Nunca abuses de tirar las 4 cartas en `4 Reyes`.
-7. **Silencio de Mano:** Si eres Mano con marcador holgado y ya llevas `31`, `Duples` o fuerza para cortar tú solo, **corta en silencio sin hacer la seña**; cuando $p_{\text{caza}} \ge 20\,\%$ ($P_{\text{equipo}} \ge 36\,\%$), señar lo innecesario financia la victoria del rival.
+7. **Silencio de Mano:** Si eres Mano con marcador holgado y ya llevas `31`, `Duples` o fuerza para cortar tú solo, **corta en silencio sin hacer la seña**; cuando $p _ {\text{caza}} \ge 0.20$ (`20 %`) ($P _ {\text{equipo}} \ge 0.36$ (`36 %`)), señar lo innecesario financia la victoria del rival.
 8. **Envite-cebo con socio cargado:** Si tu compañero detrás señó jugada máxima sin ser cazado y tú llevas basura en ese lance, abrir `Envido 2` cerca de una de cada tres veces (`28 %`) induce reenvites y pagos rivales que tu compañero rentabilizará.
-9. **En *"Para salirse"*, piensa en orden de liquidación (`Grande -> Chica -> Pares -> Juego/Punto`) y en $W_T(s_A, s_B)$:** Nunca pagues en `GRANDE` o `CHICA` una apuesta que dé el *«¡Fuera!»* al rival cuando una dejada de `-1` piedra te mantiene vivo para cobrar tus `PARES` o `JUEGO` ganadores; y si eres tú quien va a morir en el recuento previo, lanza `Órdago` tapón antes de llegar al acta.
+9. **En *"Para salirse"*, piensa en orden de liquidación (`Grande -> Chica -> Pares -> Juego/Punto`) y en $W _ T(s _ A, s _ B)$:** Nunca pagues en `GRANDE` o `CHICA` una apuesta que dé el *«¡Fuera!»* al rival cuando una dejada de `-1` piedra te mantiene vivo para cobrar tus `PARES` o `JUEGO` ganadores; y si eres tú quien va a morir en el recuento previo, lanza `Órdago` tapón antes de llegar al acta.
 10. **Adapta el timón a tu compañero:** Reduce la credibilidad de las señas de un socio proclive al farol y equilibra con tu propio corte el exceso de prisa o de pasividad de quien se sienta frente a ti.

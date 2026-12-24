@@ -57,26 +57,28 @@ El repositorio aplica barreras mecánicas automatizadas: ningún archivo de cód
 ## 2. Características del Juego y Ritual de Mesa
 
 - **Modalidades y Tanteo Configurables:**
-  - **8 Reyes** por defecto (`12` y `3` valen como Rey; `1` y `2` valen como **Pito**) o **4 Reyes** clásicos.
-  - Partidas a **40 tantos** (8 amarracos de 5 piedras) o **30 tantos**, disputando la **vaca** al mejor de 3 juegos.
-  - Variantes opcionales de sala: **Mus corrido y sin señas** en la primera mano de cada vaca (activo por defecto, sin adjudicar corona de Mano hasta el primer corte), **La Rebonita / Real Verdadera** (`7` de Bastos, `7` de Espadas, `7` de Copas y Sota de Oros batiendo a cualquier otra 31) y **El Perete** (`4-5-6-7` forzando Mus).
+  - **8 Reyes** por defecto (`12` y `3` valen como Rey/Cerdo; `1` y `2` valen como **Pito**) o **4 Reyes** clásicos.
+  - Partidas a **40 piedras** (8 amarracos de 5 piedras) o **30 piedras**, disputando la **vaca** al mejor de 3 juegos (a 2 juegos ganados) o al mejor de 5 juegos (a 3 juegos ganados).
+  - Variantes tradicionales de sala (activas por defecto): **Mus corrido y sin señas** en la primera mano de cada vaca (sin adjudicar corona de Mano hasta el primer corte), **La Rebonita / Real Verdadera** (`7` de Bastos, `7` de Espadas, `7` de Copas y Sota de Oros batiendo a cualquier otra 31 incluso de Postre) y **El Perete** (`4-5-6-7`: quien la recibe canta *«¡Perete!»*, habla antes que nadie y, si se da Mus, el Mus es obligatorio permitiendo al resto descartar `0..4` cartas).
 - **Mecánica Fiel de Turnos, Descartes y Lances:**
   - Consulta de **Mus por parejas** (`Pareja de la Mano -> Pareja del Postre`) en manos con Mano fijada, y rueda individual durante el *Mus corrido y sin señas*.
-  - **Descarte simultáneo** sin esperas artificiales de turno, con vuelo inmediato de naipes al centro y reposición de Mano a Postre (reciclando descartes si se agota el mazo).
-  - Disputa completa de **La Grande**, **La Chica**, **Los Pares** y **El Juego** (o **Al Punto** cuando nadie alcanza 31, con soporte íntegro de Paso, Envido, Reenvido, Dejadas y Órdago), además de anuncios ceremoniales en el centro del paño y corte inmediato de juego al cantar **«¡Fuera!»**.
+  - **Descarte simultáneo** sin esperas artificiales de turno, con vuelo inmediato de naipes al centro y reposición de Mano a Postre (reciclando descartes si se agota el mazo), además de reparto 1 a 1 boca abajo con volteo sincronizado al completarse las 4 manos.
+  - Quien corta el Mus abre la palabra en **La Grande** siguiendo el orden natural desde su asiento, mientras que **La Chica** retoma el orden desde la Mano (`manoSeat`). Ante cualquier envite, reenvite u órdago responde siempre primero el rival elegible situado físicamente a la derecha de quien ha apostado.
+  - Disputa completa de **La Grande**, **La Chica**, **Los Pares** y **El Juego** (o **Al Punto** cuando nadie alcanza 31, con soporte íntegro de Paso, Envido, Reenvido, Dejadas y Órdago), declaración automática paso a paso 1 a 1 de Pares y Juego, anuncios ceremoniales en el centro del paño y corte inmediato de juego al cantar **«¡Fuera!»**.
 - **Custodia Física de Monedillas y Coreografía del Mazo:**
-  - Las monedillas reposan físicamente sobre el paño fuera de las cajas de jugador en formaciones geométricas naturales: monedas de **Plata** (`5` tantos) en las sillas 1-2 y de **Cobre** (`1` tanto) en las sillas 3-4, retirando las de 5 al entrar en **«Para salirse»** (cuando restan 5 o menos tantos).
+  - Las monedillas reposan físicamente sobre el paño fuera de las cajas de jugador en formaciones geométricas naturales: monedas de **Plata** (`5` tantos) en las sillas 1-2 y de **Cobre** (`1` tanto) en las sillas 3-4, pasando las de 5 a verse semitransparentes con borde discontinuo (retiradas) al entrar en **«Para salirse»** (cuando restan 5 o menos tantos). Las piedras de dejada se cobran en vivo sobre el tapete y las del recuento de lances se suman visualmente al pasar a la siguiente mano.
   - Animación del mazo físico en el Postre (barajado, corte en dos mitades por el jugador a su izquierda, reparto carta a carta en sentido antihorario y reposo a la izquierda de la Mano), con selector de velocidad en vivo (`Normal x1`, `Rápida x2`, `Apagadas`) y respeto automático a `prefers-reduced-motion`.
-- **Señas y Perfiles de CPUs:**
-  - Modo **`PRESENCIAL_FISICO`** (para jugar mirándose en la misma mesa real) e interruptor **`DIGITAL_TACTIL`** con panel deslizable de las 9 señas tradicionales y botón de **Cazar seña** para los rivales.
-  - Autorrelleno de asientos libres y modo Solitario con 4 perfiles de **CPU** (`Formal`, `Piedrera`, `Bravucona` y **`Maestra`**, esta última calibrada por simulación Monte-Carlo alcanzando un **76.1 % de victorias** en vacas espejo).
+- **Señas Veraces y 5 Perfiles de CPUs (incl. `Profesional` y `Avanzada`):**
+  - Modo **`PRESENCIAL_FISICO`** (para jugar mirándose en la misma mesa real) e interruptor **`DIGITAL_TACTIL`** (activado automáticamente al jugar 1 humano con 3 CPUs) con panel deslizable de las 9 señas tradicionales, prohibición reglamentaria de mentir en las señas (validación estricta contra las cartas de la mano) y botón de **Cazar seña** para los rivales.
+  - Autorrelleno inteligente de asientos libres y modo Solitario con **5 perfiles de CPU**: **`Profesional`** (`EXTREMA`, asignada por defecto cuando es pareja de un jugador humano; entrenada evolutivamente en el Gran Coliseo Estocástico sobre `234 208` vacas con **1833.1 Elo** y un **79.62 % de victorias** medias), **`Avanzada`** (`OPTIMA`, asignada por defecto en parejas formadas por CPUs; **1744.6 Elo**), **`Formal`** (`ESTANDAR`), **`Piedrera`** (`PRUDENTE`) y **`Bravucona`** (`FAROLERO`).
   - **Reglamento interactivo integrado** accesible desde inicio, sala y mesa activa.
 
 ### Perfiles de CPU Disponibles
 
 | Nombre en Mesa | Clave de Motor | Comportamiento y Personalidad |
 | :--- | :--- | :--- |
-| **CPU · Maestra** *(por defecto)* | `OPTIMA` | Motor combinatorio y probabilístico completo: evalúa las 15 combinaciones posibles de descarte maximizando el valor esperado (*EV*) tras el robo, filtra las manos rivales según declaraciones y descartes, lee las señas de su pareja, gestiona el tanteo global (*«Para salirse»*) y delega la defensa en su compañero cuando lleva jugada débil. |
+| **CPU · Profesional** *(por defecto como pareja de humano)* | `EXTREMA` | **5.ª CPU de élite (`1833.1` Elo):** entrenada mediante optimización evolutiva `Sep-CEM` Minimax-CVaR en el Gran Coliseo Estocástico (`234 208` vacas sobre las $2^7 = 128$ variantes de reglamento, batiendo en el **64.84 %** de las vacas a `OPTIMA` y en el **79.62 %** al conjunto rival). Combina programación dinámica exacta del tanteo $W_{40}/W_{30}$, supervivencia secuencial en el orden de cobro (`Grande -> Chica -> Pares -> Juego/Punto`), equidad combinatoria condicionada a señas cazadas $\mathcal{H}(S)$, perfilado bayesiano en vivo de rivales y compañero (`PublicTableMemory`), *Mus Negro*, silencio estratégico de Mano y emisión/caza veraz de señas. |
+| **CPU · Avanzada** *(por defecto en parejas CPU)* | `OPTIMA` | **Motor combinatorio y probabilístico (`1744.6` Elo):** evalúa las 15 combinaciones posibles de descarte maximizando el valor esperado (*EV*) tras el robo, filtra las manos rivales según declaraciones y descartes, lee las señas de su pareja, gestiona el tanteo global (*«Para salirse»*) y delega la defensa en su compañero cuando lleva jugada débil. |
 | **CPU · Formal** | `ESTANDAR` | Jugador clásico y equilibrado de bar sin sesgos artificiales: corta el Mus con manos ligadas (`31`, `32`, `Duples`, `Medias`), conserva Reyes y parejas al descartar y envida de forma proporcional a la fuerza real de sus cartas. |
 | **CPU · Piedrera** | `PRUDENTE` | Jugador conservador que va *piedra a piedra*: penaliza el riesgo al evaluar su mano, no tira faroles, rehúye los reenvidos dudosos y prefiere amarrar tantos seguros antes que comprometer el juego. |
 | **CPU · Bravucona** | `FAROLERO` | Jugador agresivo y echado para adelante: corta el Mus a la mínima oportunidad para intimidar, infla la valoración de su mano, mete envites de farol sin llevar jugada y busca el *Órdago* con frecuencia. |
@@ -123,15 +125,15 @@ Musete/
 │       ├── public/            # 49 SVGs de baraja española (/cards), fuentes .woff2 (/fonts) y sw.js
 │       └── src/               # Componentes artesanales, layouts 100dvh, coreografía, audio y stores
 ├── packages/
-│   ├── mus-engine/            # Motor puro y determinista del Mus + CPUs (incl. perfil Maestra)
+│   ├── mus-engine/            # Motor puro y determinista del Mus + 5 CPUs (incl. Profesional/EXTREMA y Avanzada/OPTIMA)
 │   └── shared-protocol/       # Esquemas Zod, contratos WebSocket/IPC y barrera projectPlayerView
 ├── src-tauri/                 # Backend nativo Rust (Tauri v2, servidor LAN Axum, mDNS, Android/iOS)
 │   ├── capabilities/          # Permisos Tauri v2 para escritorio (default.json) y móvil (mobile.json)
 │   ├── gen/android/           # Proyecto Gradle Android completo (LAN cleartext, Multicast, WakeLock y BuildTask)
 │   ├── Info.ios.plist         # Permisos de Red Local y Bonjour (_musete._tcp) para iOS 14+
 │   └── src/                   # Comandos IPC, hub WebSocket unicast, mDNS e inspección de interfaces IP
-├── scripts/                   # Scripts de gobernanza (límite 280 líneas, Anti-IA, packaging, build:android)
-└── docs/                      # Especificación formal del Mus, ADRs (001-005), diseño de sistema y guías
+├── scripts/                   # Gobernanza (<= 280 líneas, Anti-IA, packaging, build:android) y Gran Coliseo (cpu-arena/)
+└── docs/                      # Especificación del Mus, tratado EXTREMA, guía estratégica en 5 volúmenes, ADRs y diseño
 ```
 
 ---
@@ -355,10 +357,12 @@ pnpm run test:visual
 
 ## 9. Documentación Técnica del Repositorio
 
-Para profundizar en las decisiones de ingeniería, el reglamento formalizado o el sistema de diseño, consulta la documentación interna en [`docs/`](./docs):
+Para profundizar en las decisiones de ingeniería, el reglamento formalizado, la estrategia cuantitativa o el sistema de diseño, consulta la documentación interna en [`docs/`](./docs):
 
 - [`AGENTS.md`](./AGENTS.md) — Constitución de arquitectura, modularidad y estándares del repositorio.
 - [`docs/domain/REGLAS_MUS_ESPECIFICACION.md`](./docs/domain/REGLAS_MUS_ESPECIFICACION.md) — Especificación formal y matemática del reglamento del Mus implementado.
+- [`docs/strategy-guide/GUIA_MAESTRA_MUS_OPTIMO.md`](./docs/strategy-guide/GUIA_MAESTRA_MUS_OPTIMO.md) — Guía maestra aplicada y atlas táctico cuantitativo del Mus óptimo en 5 volúmenes ([`01_CORTE_DESCARTE_Y_MAZO.md`](./docs/strategy-guide/01_CORTE_DESCARTE_Y_MAZO.md), [`02_SINERGIA_PAREJA_Y_SENAS.md`](./docs/strategy-guide/02_SINERGIA_PAREJA_Y_SENAS.md), [`03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md`](./docs/strategy-guide/03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md) y [`04_FINAL_DE_JUEGO_PARA_SALIRSE.md`](./docs/strategy-guide/04_FINAL_DE_JUEGO_PARA_SALIRSE.md)).
+- [`docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md`](./docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md) — Tratado empírico y teoría de juegos de información imperfecta: anatomía evolutiva de `EXTREMA` (`CPU · Profesional`) y el Gran Coliseo Estocástico (`234 208` vacas sobre `128` reglamentos).
 - [`docs/architecture/SYSTEM_DESIGN.md`](./docs/architecture/SYSTEM_DESIGN.md) — Diseño del sistema, patrón `PlatformAdapter` y proyector anti-trampas `projectPlayerView`.
 - [`docs/architecture/STATE_MACHINE_MUS.md`](./docs/architecture/STATE_MACHINE_MUS.md) — Máquina de estados finitos de manos, envites, órdagos y liquidación.
 - [`docs/architecture/LAN_HOTSPOT_PLAYBOOK.md`](./docs/architecture/LAN_HOTSPOT_PLAYBOOK.md) — Guía operativa y técnica de subredes en modo Hotspot sin Internet.

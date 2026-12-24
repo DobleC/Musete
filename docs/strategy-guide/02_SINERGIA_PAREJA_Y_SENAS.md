@@ -62,7 +62,7 @@ Comprueba cómo se invierte de cuajo la matriz en el Postre cuando el rival tien
 | **`2 Pitos secos`** (`7-5-1-1`, blinda `Chica`) | **Sí (`2` Pitos)** | **CORTA (Tapón en Chica)** | **CORTA** | **CORTA** | **CORTA** | **CORTA** |
 | **`2 Cerdos`** (`12-12-7-4`) o ***Besugo*** (`12-1-1-1`) | **Sí (Tapón firme)** | **CORTA** | **CORTA** | **CORTA** | **CORTA** | **CORTA** |
 
-- **Segunda salvaguarda automática (El Socio Farolero):** Además de la cláusula *"Para salirse"*, si en la memoria pública de la partida tu propio compañero ya acumula peso muestral (`sampleWeight > 0.35`) con una tasa demostrada de faroles y señas falsas superior al **`36 %`** (`bluffRate > 0.36`, arquetipo `COMPA_GATILLO_FACIL`), `EXTREMA` **desactiva por completo el corte automático por seña del socio** (`trustsPartner31AutoCut = false`) y atenúa su crédito de equidad para no inmolarse en órdagos fantasma.
+- **Segunda salvaguarda automática (El Socio Farolero):** Además de la cláusula *"Para salirse"*, si en la memoria pública de la partida tu propio compañero ya acumula peso muestral (`sampleWeight > 0.35`) con una tasa demostrada de faroles en las rondas de envite superior al **`36 %`** (`bluffRate > 0.36`, arquetipo `COMPA_GATILLO_FACIL`), `EXTREMA` **desactiva por completo el corte automático por seña del socio** (`untrustedPartner` en `extreme-mus-discard.ts:183`) y atenúa su crédito defensivo (`extreme-equity-eval.ts:152`) para no inmolarse en botes ni órdagos descontrolados.
 
 ---
 
@@ -111,7 +111,7 @@ El vicio más caro en defensa consiste en precipitarte a decir **`Quiero`** sien
 
 1. **En envites normales (`AWAITING_DEFENSE`):** Suma **`firstDefenderDeferMargin = +11.32 %`** (`0.1132`) a la equidad mínima necesaria para decir `Quiero`.
 2. **En el lance de `Punto` (`puntoFloor = 56.00 %`):** Impone un **suelo infranqueable del `56.00 %` de equidad condicionada** al primer defensor (incluso bajo presión de cierre salvo último recurso): con `27` o `28` al Punto nunca atascas el bote delante de tu compañero; dices **`No quiero`** y le cedes el testigo por si él esconde `29` o `30`.
-3. **Ante un `Órdago` rival (`AWAITING_ORDAGO_DEFENSE`):** Exige un margen adicional de $0.45 \times 11.32\,\% = \mathbf{+5.09\,\%}$ antes de jugarse el juego entero sin consultar al socio. (Y cuando tú eres el **segundo defensor** después de que tu socio haya dicho `No quiero`, `EXTREMA` aplica la actualización bayesiana `1 - (1 - equity) * 0.95` descontando ligeramente los bloqueos perdidos antes de decidir la última trinchera).
+3. **Ante un `Órdago` rival (`AWAITING_ORDAGO_DEFENSE`):** Exige un margen adicional de $0.45 \times 11.32 = \mathbf{+5.09}$ pp antes de jugarse el juego entero sin consultar al socio. (Y cuando tú eres el **segundo defensor** después de que tu socio haya dicho `No quiero`, `EXTREMA` aplica la actualización bayesiana `1 - (1 - equity) * 0.95` descontando ligeramente los bloqueos perdidos antes de decidir la última trinchera).
 
 | Modalidad y Lance | Mano Propia ante `Envido 2` Rival | Equidad Condicionada (`Mano`) | **1.er Defensor** *(Socio habla detrás)* | **Último Defensor** *(Socio ya dijo No quiero)* | Por Qué Funciona la Delegación |
 | :--- | :--- | :---: | :---: | :---: | :--- |
@@ -150,21 +150,25 @@ flowchart TD
 
 Cada vez que lanzas una seña, **dos rivales independientes** intentan cazarla con probabilidad individual $p$ por silla. La probabilidad de que el **equipo enemigo** intercepte tu telegrama sigue la curva cóncava:
 
-$$P_{\text{equipo}}(p) = 1 - (1 - p)^2 = 2p - p^2$$
+$$
+P _ {\text{equipo}}(p) = 1 - (1 - p)^2 = 2p - p^2
+$$
 
-Esto significa que el peligro real en mesa es casi el doble de lo que aparenta cada rival por separado: con apenas un **$20\,\%$ de atención por silla**, los rivales te cazan más de **una de cada tres señas ($36.00\,\%$)**; con un $35\,\%$ individual, te cazan el **$57.75\,\%$**; y con un $50\,\%$ frente a cazadores expertos, te leen las cartas el **$75.00\,\%$** de las veces.
+Esto significa que el peligro real en mesa es casi el doble de lo que aparenta cada rival por separado: con apenas un **`20 %` de atención por silla**, los rivales te cazan más de **una de cada tres señas (`36.00 %`)**; con un `35 %` individual, te cazan el **`57.75 %`**; y con un `50 %` frente a cazadores expertos, te leen las cartas el **`75.00 %`** de las veces.
 
-Por eso `EXTREMA` jamás seña por rutina: actualiza en vivo el riesgo posterior de caza de la mesa $\hat{r}_{\text{caza}} = \frac{I_{\text{equipo}} + 1.08}{E_{\text{equipo}} + 3}$ (elevándolo a $\ge 0.58$ si ya te cazaron en la ronda actual) y solo emite una seña veraz de utilidad base $u_{\text{base}}$ cuando supera la cota evolucionada **`signalEmitMinUtility = 0.3063`**:
+Por eso `EXTREMA` jamás seña por rutina: actualiza en vivo el riesgo posterior de caza de la mesa $\hat{r} _ {\text{caza}} = \frac{I _ {\text{equipo}} + 1.08}{E _ {\text{equipo}} + 3}$ (elevándolo a $\ge 0.58$ si ya te cazaron en la ronda actual) y solo emite una seña veraz de utilidad base $u _ {\text{base}}$ cuando supera la cota evolucionada **`signalEmitMinUtility = 0.3063`**:
 
-$$U_{\text{neta}} = u_{\text{base}} + b_{\text{coord}} - \mathbb{I}_{\text{ManoAutónoma}} \cdot \mathbf{0.7371} - r_{\text{efectivo}} \cdot c_{\text{fuga}} \ge \mathbf{0.3063}$$
+$$
+U _ {\text{neta}} = u _ {\text{base}} + b _ {\text{coord}} - \mathbb{I} _ {\text{ManoAutónoma}} \cdot \mathbf{0.7371} - r _ {\text{efectivo}} \cdot c _ {\text{fuga}} \ge \mathbf{0.3063}
+$$
 
-con $c_{\text{fuga}} = 0.36$ en las cinco señas mayores y $c_{\text{fuga}} = 0.42$ en las cuatro señas menores/ciegas.
+con $c _ {\text{fuga}} = 0.36$ en las cinco señas mayores y $c _ {\text{fuga}} = 0.42$ en las cuatro señas menores/ciegas.
 
 #### Tabla 6.1A — Matriz Exacta de Emisión Óptima según Silla, Marcador y Riesgo de Caza (`emissionMatrix`)
 
 Riesgos posteriores de equipo evaluados en `playbook-stats.json`: `2.7 %` (mesa distraída), `15.2 %`, `25.2 %`, `35.2 %` (punto de inflexión `p ≈ 20 %`) y `50.2 %` (mesa de halcones).
 
-| Seña Oficial | Mano Prototipo | $u_{\text{base}}$ | **Mano (`0–0`)** *(Riesgo `2.7 % .. 50.2 %`)* | **Compañero (`0–0`)** *(`2.7 % .. 35.2 %` / `50.2 %`)* | **Postre (`0–0`)** *(`2.7 % .. 35.2 %` / `50.2 %`)* | **Mano *«Para salirse»* (`36–35`)** *(`2.7 % .. 50.2 %`)* |
+| Seña Oficial | Mano Prototipo | $u _ {\text{base}}$ | **Mano (`0–0`)** *(Riesgo `2.7 % .. 50.2 %`)* | **Compañero (`0–0`)** *(`2.7 % .. 35.2 %` / `50.2 %`)* | **Postre (`0–0`)** *(`2.7 % .. 35.2 %` / `50.2 %`)* | **Mano *«Para salirse»* (`36–35`)** *(`2.7 % .. 50.2 %`)* |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **`Treinta y una` (`31`)** | `12-11-10-1` | `0.78` | **SILENCIO TOTAL (`0 %`)** | **EMITE** / **EMITE** | **EMITE** / **EMITE** | **EMITE SIEMPRE** |
 | **`Duples`** | `12-12-1-1` | `0.75` | **SILENCIO TOTAL (`0 %`)** | **EMITE** / **EMITE** | **EMITE** / **EMITE** | **EMITE SIEMPRE** |
@@ -180,7 +184,7 @@ Riesgos posteriores de equipo evaluados en `playbook-stats.json`: `2.7 %` (mesa 
 
 #### Tabla 6.1B — El Punto de Inflexión Empírico `20 %` Individual / `36 %` de Pareja (`signal-caza-sweep.json`, `11 264` Vacas)
 
-| Régimen del Canal | $p_{\text{caza}}$ Silla | **`P_equipo` Teórica / Empírica** | `% Emisión Mano` (`EXTREMA` vs `OPTIMA`) | `% Emisión Interm.` (`EXTREMA` vs `OPTIMA`) | **`% Victoria EXTREMA vs OPTIMA`** | Brecha Elo (`EXT - OPT`) | Daño por Caza en `FAROLERO` (`Piedras/Mano`) |
+| Régimen del Canal | $p _ {\text{caza}}$ Silla | **`P_equipo` Teórica / Empírica** | `% Emisión Mano` (`EXTREMA` vs `OPTIMA`) | `% Emisión Interm.` (`EXTREMA` vs `OPTIMA`) | **`% Victoria EXTREMA vs OPTIMA`** | Brecha Elo (`EXT - OPT`) | Daño por Caza en `FAROLERO` (`Piedras/Mano`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`PRESENCIAL_FISICO`** | `0 %` | `0.00 %` / `0.00 %` | `0.00 %` / `0.00 %` | `0.00 %` / `0.00 %` | **`64.06 %`** | `+88.7` | — |
 | **`TACTIL_P00`** *(Inmune)* | `0 %` | `0.00 %` / `0.00 %` | `24.80 %` / `23.30 %` | **`40.98 %`** / `28.55 %` | **`62.89 %`** | `+79.4` | `0.000` |
@@ -192,11 +196,11 @@ Riesgos posteriores de equipo evaluados en `playbook-stats.json`: `2.7 %` (mesa 
 | **`TACTIL_P75`** *(Extrema)* | `75 %` | `93.75 %` / `93.88 %` | **`10.14 %`** / `23.88 %` | `20.29 %` / `28.69 %` | **`67.19 %`** | `+100.0` | `+0.217` perdidas |
 
 > [!IMPORTANT]
-> **La Frontera Crítica del `20 %` (`36 %` de Pareja):** En cuanto cada rival presta al menos un **`20 %` de atención visual** ($P_{\text{equipo}} = 36\,\%$), seguir tirando señas rutinarias como hacen los jugadores de club (`OPTIMA` clavada en `~23.9 %` y `FAROLERO` en `~36.5 %`) se vuelve deficitario. A partir de ese punto exacto, cerrar el grifo en Mano (`24.80 % -> 10.14 %`, un **`-59.1 %` de reducción**) dispara la ventaja de `EXTREMA` sobre `OPTIMA` desde el `62.89 %` hasta rozar el **`70 %` (`69.92 %`, `+110.6` Elo)**.
+> **La Frontera Crítica del `20 %` (`36 %` de Pareja):** En cuanto cada rival presta al menos un **`20 %` de atención visual** ($P _ {\text{equipo}} = 0.36$ (`36 %`)), seguir tirando señas rutinarias como hacen los jugadores de club (`OPTIMA` clavada en `~23.9 %` y `FAROLERO` en `~36.5 %`) se vuelve deficitario. A partir de ese punto exacto, cerrar el grifo en Mano (`24.80 % -> 10.14 %`, un **`-59.1 %` de reducción**) dispara la ventaja de `EXTREMA` sobre `OPTIMA` desde el `62.89 %` hasta rozar el **`70 %` (`69.92 %`, `+110.6` Elo)**.
 
 ---
 
-### 6.2 La Doctrina del Silencio de Mano (`manoSilencePenalty = 0.7371`) y la Seña Falsa de Remontada
+### 6.2 La Doctrina del Silencio de Mano (`manoSilencePenalty = 0.7371`) y la Regla de Veracidad Estricta
 
 #### Por Qué la Mano con Cañón Corta con Rostro de Piedra en `0–0` (`+0.141` vs `-0.407` Piedras/Mano)
 
@@ -212,14 +216,9 @@ El premio estadístico de esta asimetría en las `1 246 538` manos del *holdout*
 
 Cuando a cualquiera de las dos parejas le faltan **`6` piedras o menos para cerrar el juego** (`closeEndgame`, p. ej. **`36–35`** a `40` piedras), la ecuación da un vuelco de `180°`: `manoSelfCutPenalty` se anula a **`0`** y entra el bono de emergencia `endgameCoordinationBonus = +0.26` (`+0.2963` a `30` piedras). Con `36–35`, **DEBES romper el Silencio de Mano y señar tu `31`, tus `Duples` o tus `3 Cerdos` incluso siendo Mano**, porque un error de coordinación con tu compañero en Grande o Chica (aceptar o rechazar mal una Dejada o un Órdago tapón) cuesta el juego entero en el acto.
 
-#### Protocolo Quirúrgico de la Seña Falsa de Remontada (`8.24 %` Paramétrico · `9.80 %` Empírico en `14–32`)
+#### Prohibición Reglamentaria de Mentir en las Señas (`isSignalValidForHand` / `UNTRUTHFUL_SIGNAL`)
 
-Tirar señas falsas por deporte como `FAROLERO` (`~24.1 %` de sus señas emitidas son mentira) destroza la confianza de tu propio compañero y hunde tu Elo. `EXTREMA` mantiene un **`99.31 %` de veracidad global** en partida, pero guarda bajo la manga una única arma nuclear de desinformación (`bot-signals.ts:135-141`) que tú solo debes activar si se cumplen **4 condiciones estrictas**:
-
-1. **Tu mano real no tiene ninguna seña legítima** (`!truthful`, p. ej. `12-7-6-4`).
-2. **Marcador desesperado de remontada:** Vas perdiendo por **`12` o más piedras de desventaja** (`oppScore - myScore >= 12`), o bien al rival le faltan $\le 8$ tantos mientras a ti te faltan $\ge 18$ (ej. **`14–32`**).
-3. **Mesa cazadora alerta:** Los rivales ya os han cazado una seña en esta ronda o están muy pendientes de vuestros gestos (`highCazaContext`).
-4. **Dosis homeopática (`deceptiveSignalFreq = 8.24 %`):** Incluso en ese escenario límite (`14–32` tras caza previa, donde la tasa efectiva medida en `500` semillas es del **`9.80 %`**), solo mientes **menos de una de cada diez veces**, eligiendo exclusivamente entre las cuatro señas intimidatorias (**`Treinta y una`**, **`Duples`**, **`Tres Cerdos`** o **`Medias`**) con el objetivo deliberado de **dejarte cazar** por el rival para que se asuste, regale un Mus que no debía dar o foldee un lance crítico.
+En **Musete**, tanto el reglamento oficial como el motor determinista (`evaluators/signals.ts` y `bot-signals.ts:44-61`) **prohíben estrictamente emitir señas falsas**: toda seña debe corresponder exactamente a los 4 naipes en mano (por ejemplo, `DOS_REYES` exige exactamente `2` Cerdos, `TRES_REYES` admite `3` o `4` Cerdos, `MEDIAS` exige trío y `CIEGO` exige carecer tanto de Pares como de Juego). Por tanto, el engaño táctico en el canal de señas no se ejecuta mintiendo, sino administrando estratégicamente **cuándo emitir tu seña veraz y cuándo guardar silencio absoluto** (`chooseBotSignalForView` en `bot-signals.ts:63-138`).
 
 ---
 

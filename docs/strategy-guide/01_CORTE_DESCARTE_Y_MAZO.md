@@ -33,15 +33,17 @@ Antes de decidir si dices *«No hay Mus»* o *«Mus»*, necesitas grabar a fuego
 
 El optimizador evolutivo de `EXTREMA` cuantificó con precisión quirúrgica esta brecha posicional en su ecuación maestra de corte (marcador abierto, sin señas cazadas):
 
-$$\text{EV}_{\text{actual}}(\text{silla}) - \gamma_{\text{robo}} \cdot \max\!\big(0,\ \text{EV}_{\text{tras robo}} - \text{EV}_{\text{actual}}\big) \ge \Theta(\text{silla},\ \text{tanteo},\ \text{contexto})$$
+$$
+\text{EV} _ {\text{actual}}(\text{silla}) - \gamma _ {\text{robo}} \cdot \max\!\big(0,\ \text{EV} _ {\text{tras robo}} - \text{EV} _ {\text{actual}}\big) \ge \Theta(\text{silla},\ \text{tanteo},\ \text{contexto})
+$$
 
 donde los parámetros campeones revelan la distancia abismal entre abrir la mano y cerrarla:
 
-- **En `8 Reyes`:** $\Theta_{\text{Mano}} = \mathbf{1.8794}$ frente a $\Theta_{\text{Postre}} = \mathbf{2.4867}$ (brecha de **`+0.6073` piedras de EV**, con descuento de mejora $\gamma_{\text{robo, 8R}} = \mathbf{0.3026}$).
-- **En `4 Reyes`:** $\Theta_{\text{Mano}} = \mathbf{1.9521}$ frente a $\Theta_{\text{Postre}} = \mathbf{2.9045}$ (brecha récord de **`+0.9524` piedras de EV**, casi una piedra entera de exigencia extra en el Postre, con $\gamma_{\text{robo, 4R}} = \mathbf{0.1117}$).
+- **En `8 Reyes`:** $\Theta _ {\text{Mano}} = \mathbf{1.8794}$ frente a $\Theta _ {\text{Postre}} = \mathbf{2.4867}$ (brecha de **`+0.6073` piedras de EV**, con descuento de mejora $\gamma _ {\text{robo, 8R}} = \mathbf{0.3026}$).
+- **En `4 Reyes`:** $\Theta _ {\text{Mano}} = \mathbf{1.9521}$ frente a $\Theta _ {\text{Postre}} = \mathbf{2.9045}$ (brecha récord de **`+0.9524` piedras de EV**, casi una piedra entera de exigencia extra en el Postre, con $\gamma _ {\text{robo, 4R}} = \mathbf{0.1117}$).
 - **Acelerador de partidas a `30` piedras (`score30TempoScale = 1.1398`):** Cuando la sala se configura a `30` tantos (seis amarracos de cinco piedras) en lugar de `40`, cada piedra vale un `+13.98 %` más de partido y el umbral $\Theta$ se divide por **`1.1398`**, adelantando los cortes tácticos para no morir esperando una mano perfecta que llega tarde.
-- **Sillas intermedias y respeto al socio:** El asiento `2` respecto a la Mano pondera $0.48\,(\Theta_{\text{Mano}} + \Theta_{\text{Postre}})$ (`2.0957` en `8R`, `2.3312` en `4R`); si su compañero Mano ya pidió `"MUS"`, suma la penalización de respeto **`partnerMusRespect = +0.2270`**. El rival derecho de la Mano (`precIndex = 1`) arranca en $0.54\,(\Theta_{\text{Mano}} + \Theta_{\text{Postre}})$ (`2.3577` en `8R`, `2.6226` en `4R`), pero cuando **ambos rivales de la pareja Mano han cantado `"MUS"`**, descuenta **`-0.14`** porque la pareja delantera acaba de confesar debilidad colectiva.
-- **Dinámica en *Mus corrido y sin señas*:** En la vuelta `0` y `1` exige $\Theta_{\text{Mano}} + \text{cutCorridoOffset}$ (`+0.2092`, esto es, **`2.0886` en `8R`** y **`2.1613` en `4R`**) para no proclamarse Mano a ciegas con jugadas tibias; pero desde la vuelta `2` en adelante rebaja **`corridoRoundDecay = -0.2022`** por cada ronda adicional porque el mazo restante ya viene cargado de figuras.
+- **Sillas intermedias y respeto al socio:** El asiento `2` respecto a la Mano pondera $0.48\,(\Theta _ {\text{Mano}} + \Theta _ {\text{Postre}})$ (`2.0957` en `8R`, `2.3312` en `4R`); si su compañero Mano ya pidió `"MUS"`, suma la penalización de respeto **`partnerMusRespect = +0.2270`**. El rival derecho de la Mano (`precIndex = 1`) arranca en $0.54\,(\Theta _ {\text{Mano}} + \Theta _ {\text{Postre}})$ (`2.3577` en `8R`, `2.6226` en `4R`), pero cuando **ambos rivales de la pareja Mano han cantado `"MUS"`**, descuenta **`-0.14`** porque la pareja delantera acaba de confesar debilidad colectiva.
+- **Dinámica en *Mus corrido y sin señas*:** En la vuelta `0` y `1` exige $\Theta _ {\text{Mano}} + \text{cutCorridoOffset}$ (`+0.2092`, esto es, **`2.0886` en `8R`** y **`2.1613` en `4R`**) para no proclamarse Mano a ciegas con jugadas tibias; pero desde la vuelta `2` en adelante rebaja **`corridoRoundDecay = -0.2022`** por cada ronda adicional porque el mazo restante ya viene cargado de figuras.
 
 ---
 

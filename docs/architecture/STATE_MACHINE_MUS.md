@@ -17,7 +17,7 @@ stateDiagram-v2
         SPEAK_MUS --> DISCARD: Los 4 asientos dicen MUS
         SPEAK_MUS --> LANCE_GRANDE: Cualquier asiento dice CORTAR_MUS
 
-        DISCARD --> SPEAK_MUS: Descarta 1..4 cartas y repone del mazo
+        DISCARD --> SPEAK_MUS: Descarta 1..4 cartas (o 0..4 con Perete) simultáneamente y repone del mazo
 
         LANCE_GRANDE --> LANCE_CHICA: Paso de los 4 / Quiero / Dejada
         LANCE_CHICA --> DECLARE_PARES: Paso de los 4 / Quiero / Dejada
@@ -47,7 +47,7 @@ stateDiagram-v2
     ORDAGO_SHOWDOWN --> GAME_FINISHED: Adjudica el Juego completo al ganador del Órdago
 
     GAME_FINISHED --> DEAL: Siguiente Juego de la Vaca (marcador a 0)
-    GAME_FINISHED --> MATCH_FINISHED: Pareja alcanza gamesPerVaca (ej. 3 juegos)
+    GAME_FINISHED --> MATCH_FINISHED: Pareja alcanza ceil(gamesPerVaca / 2) juegos (2 en mejor de 3, 3 en mejor de 5)
     MATCH_FINISHED --> [*]
 ```
 

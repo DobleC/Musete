@@ -12,6 +12,7 @@ Definir el parámetro `signalsMode: 'PRESENCIAL_FISICO' | 'DIGITAL_TACTIL'` dent
    - Las señas se hacen en la vida real mirándose a la cara.
    - No se muestran botones de emisión de señas digitales durante la mano para mantener el tapete limpio.
    - Se incluye un botón discreto de consulta ("Chuleta de Señas Oficiales") con las señas reglamentarias (2 Reyes, 3 Reyes, 2 Ases, 3 Ases, Duples, Medias, 31, 30 al Punto, Ciego) para ayudar a jugadores novatos.
-2. **Opcional en Sala o con Bots (`DIGITAL_TACTIL`):**
-   - El creador de la sala puede activar un interruptor ("Permitir señas en la app") o se habilita para comunicarse con compañeros Bot.
-   - Cuando un jugador emite una seña digital a su compañero, se muestra una animación sutil con ventana de intercepción: si un oponente pulsa "¡Seña cazada!" durante la ventana de exposición (`1.5s`), la seña queda descubierta públicamente.
+2. **Opcional en Sala o con CPUs (`DIGITAL_TACTIL`):**
+   - El creador de la sala puede activar un interruptor ("Señas entre compañeros: Táctiles") y se activa automáticamente cuando juega 1 humano acompañado de 3 CPUs.
+   - Está prohibido mentir en las señas: el motor (`isSignalValidForHand`) y la interfaz validan que solo puedan emitirse señas veraces acordes a los 4 naipes de la mano.
+   - Cuando un jugador o CPU emite una seña digital a su compañero, se abre una ventana de exposición: si un oponente pulsa "Cazar seña" (o una CPU rival la intercepta estocásticamente) antes de que se cierre o se renueven las cartas en el descarte, la seña queda descubierta públicamente.
