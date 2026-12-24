@@ -4,7 +4,7 @@ import {
 } from "./rules-castizo-glossary.js";
 import { STRATEGY_GUIDE_CHAPTER } from "./rules-strategy-guide.js";
 
-export type { RulesCastizoGlossaryEntry };
+export { STRATEGY_GUIDE_CHAPTER, type RulesCastizoGlossaryEntry };
 
 export interface RulesManualCardExample {
   readonly cardId: string;
@@ -199,5 +199,4 @@ export const RULES_CHAPTERS: readonly [
     ],
   },
   CASTIZO_GLOSSARY_CHAPTER,
-  STRATEGY_GUIDE_CHAPTER,
 ];

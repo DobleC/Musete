@@ -7,6 +7,7 @@ import type {
 import type { MatchState, SeatIndex } from "../types/state.types.js";
 import { getTeamOfSeat, nextSeat } from "../core/turn-order.js";
 import { generateCryptoSeed } from "../core/deck.js";
+import { isSignalValidForHand } from "../evaluators/signals.js";
 import { dealNewHand, handleSpeakMus } from "../phases/mus-phase.js";
 import { handleSubmitDiscard } from "../phases/discard-phase.js";
 import {
@@ -155,6 +156,13 @@ function handleEmitSignal(
       ok: false,
       errorCode: "SIGNALS_PROHIBITED_MUS_CORRIDO",
       message: "Sin señas en mano de mus corrido",
+    };
+  }
+  if (!isSignalValidForHand(state.hand.hands[seat], state.config, signal)) {
+    return {
+      ok: false,
+      errorCode: "UNTRUTHFUL_SIGNAL",
+      message: "No se puede mentir en las señas: la seña no corresponde a tus cartas",
     };
   }
 

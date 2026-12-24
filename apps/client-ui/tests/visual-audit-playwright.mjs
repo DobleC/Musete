@@ -220,15 +220,33 @@ try {
   console.log("9/12 Auditando SignalsBottomSheet + caducidad de active-signal-banner (Juego 2) en 5 viewports...");
   await hostPage.getByRole("button", { name: /Pasar seña al compañero/i }).click();
   await hostPage.getByTestId("emit-signal-DOS_REYES").waitFor({ state: "visible" });
+  const disabledSignalCount = await hostPage.locator('[data-testid^="emit-signal-"][disabled]').count();
+  if (disabledSignalCount === 0) {
+    throw new Error("TactileSignalsDrawer debe bloquear las señas que no correspondan a la mano actual");
+  }
   await auditAcrossAllViewports(hostPage, "SignalsBottomSheet", {
     requireNoVerticalScroll: true,
     screenshotPrefix: "signals-sheet",
   });
-  await hostPage.getByTestId("emit-signal-DOS_REYES").click();
+  const hostEnabledSignal = hostPage.locator('[data-testid^="emit-signal-"]:not([disabled])').first();
+  if ((await hostEnabledSignal.count()) > 0) {
+    await hostEnabledSignal.click();
+  } else {
+    await hostPage.getByRole("button", { name: /Cerrar panel de señas/i }).click();
+    for (const p of allPages.slice(1)) {
+      await p.getByRole("button", { name: /Pasar seña al compañero/i }).click();
+      const enabledBtn = p.locator('[data-testid^="emit-signal-"]:not([disabled])').first();
+      if ((await enabledBtn.count()) > 0) {
+        await enabledBtn.click();
+        break;
+      }
+      await p.getByRole("button", { name: /Cerrar panel de señas/i }).click();
+    }
+  }
   const signalBanner = hostPage.getByTestId("active-signal-banner");
   await signalBanner.waitFor({ state: "visible" });
   await signalBanner.waitFor({ state: "hidden", timeout: 6000 });
-  console.log("  OK [BUG-022] active-signal-banner desaparece automáticamente tras enviar seña");
+  console.log("  OK [BUG-022] active-signal-banner desaparece automáticamente tras enviar seña verdadera");
 
   console.log("10/12 Verificando BUG-012 (Mus por parejas), Postre Silla 1 y BUG-011 (Al Punto)...");
   await runMusPairsAndPuntoScenario({

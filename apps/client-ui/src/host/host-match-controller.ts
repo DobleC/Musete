@@ -6,7 +6,7 @@ import { useUiPreferencesStore, type AnimationSpeed } from "../store/use-ui-pref
 import { CpuTurnScheduler } from "./cpu-turn-scheduler.js";
 import { scheduleHostBotTurns } from "./host-bot-coordinator.js";
 import { executeHostLobbyCommand } from "./host-lobby-commands.js";
-import { autoFillEmptySeatsWithCpus, bindActionToCallerSeat, canHostStartMatch, createInitialLobbyState, hasAnyConnectedHuman } from "./host-lobby-manager.js";
+import { autoFillEmptySeatsWithCpus, bindActionToCallerSeat, canHostStartMatch, createInitialLobbyState, hasAnyConnectedHuman, isSingleHumanWithThreeCpus } from "./host-lobby-manager.js";
 import { HostOutboundMessenger } from "./host-outbound-messenger.js";
 import { HostPeerRegistry, LOCAL_HOST_PEER_ID, normalizeRestoredLobbyConnections, type PeerTransitionResult } from "./host-peer-registry.js";
 import { clearHostMatchSnapshot, saveHostMatchSnapshot, type HostMatchSnapshot, type SnapshotStorageBackend } from "./match-snapshot-storage.js";
@@ -226,14 +226,20 @@ export class HostMatchController {
           this.messenger.rejectPeer(peerId, "GUEST_DISCONNECTED", "Hay un jugador desconectado en la mesa. Espera su reconexión para repartir.");
           return;
         }
-        const { lobby: nextLobby, filledSeats } = autoFillEmptySeatsWithCpus(this.lobby, "OPTIMA");
-        if (filledSeats.length > 0) {
-          this.lobby = nextLobby;
+        const { lobby: filledLobby, filledSeats } = autoFillEmptySeatsWithCpus(this.lobby, "OPTIMA");
+        const enforceTactile = isSingleHumanWithThreeCpus(filledLobby) && filledLobby.rules.signalsMode !== "DIGITAL_TACTIL";
+        const effectiveLobby = enforceTactile
+          ? { ...filledLobby, rules: { ...filledLobby.rules, signalsMode: "DIGITAL_TACTIL" as const } }
+          : filledLobby;
+        if (filledSeats.length > 0 || enforceTactile) {
+          this.lobby = effectiveLobby;
           this.messenger.broadcastLobbyUpdate(this.lobby);
         }
-        if (this.options.rngSeed === undefined) {
-          this.matchState = { ...this.matchState, rngSeed: generateCryptoSeed() };
-        }
+        this.matchState = {
+          ...this.matchState,
+          config: this.lobby.rules,
+          ...(this.options.rngSeed === undefined ? { rngSeed: generateCryptoSeed() } : {}),
+        };
       }
     }
 

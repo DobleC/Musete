@@ -32,6 +32,15 @@ export interface SpeechLookupOptions {
   readonly epoch?: number | undefined;
 }
 
+export function resolveVacaNumber(playerView: PublicPlayerView): number {
+  const vacasA = playerView.vacasWon?.TEAM_A ?? 0;
+  const vacasB = playerView.vacasWon?.TEAM_B ?? 0;
+  const completedVacas = vacasA + vacasB;
+  return playerView.matchWinnerTeam !== null
+    ? Math.max(1, completedVacas)
+    : completedVacas + 1;
+}
+
 export function resolveViewAmarracos(playerView: PublicPlayerView): PhysicalAmarracosState {
   const visibleTableScores = playerView.hand?.showdown?.preShowdownScores ?? playerView.scores;
   const pa = playerView.physicalAmarracos;

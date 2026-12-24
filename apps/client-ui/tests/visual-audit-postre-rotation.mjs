@@ -115,8 +115,10 @@ export async function runMusPairsAndPuntoScenario({
     `  OK [BUG-012] Hablar Mus por parejas verificado (${manoSeat} -> ${(manoSeat + 2) % 4} -> ${(manoSeat + 1) % 4} -> ${postreSeat})`
   );
 
+  let grandeStarter = manoSeat;
   let handsInfo = await Promise.all(allPages.map((p) => readSeatHand(p)));
   if (!handsInfo.some((h) => h.hasJuego)) {
+    grandeStarter = postreSeat;
     await allPages[postreSeat].getByRole("button", { name: /^Corto$/i }).click();
   } else {
     await setAnimationSpeedOnAllPages(allPages, "Apagadas");
@@ -135,6 +137,7 @@ export async function runMusPairsAndPuntoScenario({
 
       if (!handsInfo.some((h) => h.hasJuego)) {
         await setAnimationSpeedOnAllPages(allPages, "Normal (x1)");
+        grandeStarter = manoSeat;
         await allPages[manoSeat].getByRole("button", { name: /^Corto$/i }).click();
         break;
       }
@@ -154,7 +157,7 @@ export async function runMusPairsAndPuntoScenario({
     screenshotPrefix: `postre-seat-${postreSeat}`,
   });
 
-  await passCurrentLanceFourSeats(allPages, manoSeat);
+  await passCurrentLanceFourSeats(allPages, grandeStarter);
   await verifyLanceTransitionPlaque(hostPage, "CHICA", "La Chica");
   await passCurrentLanceFourSeats(allPages, manoSeat);
 

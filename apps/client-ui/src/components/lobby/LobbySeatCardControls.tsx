@@ -98,8 +98,8 @@ export function LobbySeatFooterControls({
             className="min-h-[44px] w-full rounded-[var(--radius-control)] border border-wood-700 bg-wood-900 px-3 py-2 text-base font-medium text-ivory-100"
           >
             <option value="NONE">Silla abierta (Persona)</option>
-            <option value="EXTREMA">CPU · Extrema</option>
-            <option value="OPTIMA">CPU · Maestra</option>
+            <option value="EXTREMA">CPU · Profesional</option>
+            <option value="OPTIMA">CPU · Avanzada</option>
             <option value="ESTANDAR">CPU · Formal</option>
             <option value="PRUDENTE">CPU · Piedrera</option>
             <option value="FAROLERO">CPU · Bravucona</option>

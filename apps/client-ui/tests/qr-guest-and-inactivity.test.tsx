@@ -166,7 +166,7 @@ describe("Direct QR Web Guest Entry, Token Hygiene & 10-Min Room Inactivity", ()
         ...started.state.hand!,
         showdown: {
           kind: "ORDAGO_RESOLVED" as const,
-          steps: [{ lance: "GRANDE" as const, winningTeam: "TEAM_A" as const, winningSeat: 0 as const, pointsAwarded: 40, reason: "Órdago aceptado en GRANDE", gameClosedHere: true }],
+          steps: [{ lance: "GRANDE" as const, winningTeam: "TEAM_A" as const, winningSeat: 0 as const, pointsAwarded: 40, reason: "Órdago aceptado a GRANDE", gameClosedHere: true }],
           revealedHands: started.state.hand!.hands,
           ordagoLance: "GRANDE" as const,
           gameWinnerTeam: "TEAM_A" as const,

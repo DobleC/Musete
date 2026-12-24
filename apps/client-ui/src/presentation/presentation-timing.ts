@@ -23,6 +23,7 @@ export const LANCE_OMITTED_PAUSE_MS = 3450;
 export const LANCE_TRANSITION_PAUSE_MS = 3350;
 export const QUIERO_ACCEPTED_HOLD_MS = 5000;
 export const NO_QUIERO_HOLD_MS = 5000;
+export const PASO_CLOSED_HOLD_MS = 3450;
 export const FIRST_NO_QUIERO_BEAT_MS = 450;
 export const CHICA_VOICE_SETTLE_MS = 320;
 export const PRE_SHOWDOWN_BEAT_MS = 2680;
@@ -230,7 +231,7 @@ export function computeCpuChoreographyHoldMs(
   } else if (hasDejadaAwardedEvent(events)) {
     totalHoldMs += scaleCenterNoticeDurationMs(NO_QUIERO_HOLD_MS, speed);
   } else if (hasLanceClosedInPassEvent(events)) {
-    totalHoldMs += scaleDurationMs(CHICA_VOICE_SETTLE_MS, speed);
+    totalHoldMs += scaleCenterNoticeDurationMs(PASO_CLOSED_HOLD_MS, speed);
   } else if (hasFirstDefenderNoQuieroOnly(events)) {
     totalHoldMs += scaleDurationMs(FIRST_NO_QUIERO_BEAT_MS, speed);
   } else if (hasClosingVoiceBeforeDeclarations(events)) {

@@ -40,7 +40,7 @@ export function matchesCanonicalSignal(h: CanonicalHand, sig: SignalCode): boole
     case "DOS_REYES": return h.kings === 2;
     case "TRES_ASES": return h.pitos >= 3;
     case "DOS_ASES": return h.pitos === 2;
-    case "CIEGO": return h.kings === 0 && h.pitos === 0 && !h.hasPares && !h.hasJuego;
+    case "CIEGO": return !h.hasPares && !h.hasJuego;
   }
 }
 

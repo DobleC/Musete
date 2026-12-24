@@ -3,6 +3,7 @@ import {
   SEATS,
   chooseBotActionForSeat,
   getEligibleMusSpeakers,
+  getPartnerSeat,
   type BotProfile,
   type GameAction,
   type MatchState,
@@ -54,11 +55,13 @@ export function createInitialLobbyState(options: {
       };
     }
     if (fillBots) {
+      const seatProfile: BotProfile =
+        options.defaultBotProfile ?? (seat === getPartnerSeat(0) ? "EXTREMA" : profile);
       return {
         kind: "BOT",
         seat,
         displayName: getDefaultCpuSeatName(seat),
-        botProfile: profile,
+        botProfile: seatProfile,
       };
     }
     return { kind: "EMPTY", seat };
@@ -117,16 +120,31 @@ export function hasAnyConnectedHuman(lobby: LobbyState): boolean {
   });
 }
 
+export function isSingleHumanWithThreeCpus(lobby: LobbyState): boolean {
+  let humans = 0;
+  let bots = 0;
+  for (const s of SEATS) {
+    const occ = lobby.seats[s];
+    if (occ.kind === "HUMAN") humans += 1;
+    else if (occ.kind === "BOT") bots += 1;
+  }
+  return humans === 1 && bots === 3;
+}
+
 export function autoFillEmptySeatsWithCpus(
   lobby: LobbyState,
-  defaultProfile: BotProfile = "OPTIMA"
+  defaultRivalProfile: BotProfile = "OPTIMA",
+  defaultPartnerProfile: BotProfile = "EXTREMA"
 ): { readonly lobby: LobbyState; readonly filledSeats: readonly SeatIndex[] } {
   const filledSeats: SeatIndex[] = [];
   const nextSeats: Record<SeatIndex, SeatOccupant> = { ...lobby.seats };
 
   for (const s of SEATS) {
     if (lobby.seats[s].kind === "EMPTY") {
-      nextSeats[s] = createBotSeatOccupant(s, defaultProfile);
+      const partnerOcc = lobby.seats[getPartnerSeat(s)];
+      const profile =
+        partnerOcc.kind === "HUMAN" ? defaultPartnerProfile : defaultRivalProfile;
+      nextSeats[s] = createBotSeatOccupant(s, profile);
       filledSeats.push(s);
     }
   }

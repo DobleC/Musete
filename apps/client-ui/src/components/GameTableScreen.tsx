@@ -117,6 +117,12 @@ export function GameTableScreen() {
         isOpen={signalsSheetOpen}
         onClose={() => setSignalsSheetOpen(false)}
         viewerSeat={viewerSeat}
+        myHand={hand.myHand}
+        config={playerView.config}
+        cardsRevealed={
+          !presentation.viewerConcealedSlots.some(Boolean) &&
+          !presentation.viewerFaceDownSlots.some(Boolean)
+        }
         visibleSignal={playerView.visibleSignal}
         recentEvents={recentEvents}
         lobby={lobby}

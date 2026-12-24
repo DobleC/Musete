@@ -111,6 +111,21 @@ describe("Anti-Cheat State Projection (projectPlayerView)", () => {
       { type: "START_MATCH" }
     );
 
+    s = {
+      ...s,
+      hand: {
+        ...s.hand!,
+        hands: {
+          ...s.hand!.hands,
+          0: [
+            { id: "oros_12", suit: "oros", faceValue: 12 },
+            { id: "copas_12", suit: "copas", faceValue: 12 },
+            { id: "espadas_3", suit: "espadas", faceValue: 3 },
+            { id: "bastos_1", suit: "bastos", faceValue: 1 },
+          ],
+        },
+      },
+    };
     const emitRes = applyGameAction(s, {
       type: "EMIT_SIGNAL",
       seat: 0,

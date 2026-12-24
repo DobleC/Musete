@@ -7,9 +7,9 @@ import {
   lancesToHideDuringQuieroHold,
 } from "./lance-herald-descriptors.js";
 import {
-  CHICA_VOICE_SETTLE_MS,
   FIRST_NO_QUIERO_BEAT_MS,
   NO_QUIERO_HOLD_MS,
+  PASO_CLOSED_HOLD_MS,
   QUIERO_ACCEPTED_HOLD_MS,
   hasFirstDefenderNoQuieroOnly,
   scaleCenterNoticeDurationMs,
@@ -74,16 +74,18 @@ export function appendBetResolutionBeats(
             ? {
                 key: `quiero-ordago-${epoch}-${quieroEv.lance}`,
                 title: "¡Órdago aceptado!",
-                subtitle: `En ${lanceLabel}, se descubren las cartas`,
+                subtitle: `A ${lanceLabel}, se descubren las cartas`,
                 tone: "terracotta",
               }
             : {
                 key: `quiero-${epoch}-${quieroEv.lance}`,
-                title:
-                  committed > 0
-                    ? `Envite querido (${committed} piedras)`
-                    : "Envite querido",
-                subtitle: `En ${lanceLabel}, queda en pie para el recuento`,
+                title: "Envite visto",
+                subtitle:
+                  committed === 1
+                    ? `A ${lanceLabel}, queda pendiente una piedra al recuento`
+                    : committed >= 2
+                      ? `A ${lanceLabel}, quedan pendientes ${committed} piedras al recuento`
+                      : `A ${lanceLabel}, queda pendiente al recuento`,
                 tone: "brass",
               },
           speechOverrides: {
@@ -186,7 +188,7 @@ export function appendBetResolutionBeats(
     );
 
   if (closedLanceInPass && lastPasoEv) {
-    const pasoHoldMs = scaleDurationMs(CHICA_VOICE_SETTLE_MS, speed);
+    const pasoHoldMs = scaleCenterNoticeDurationMs(PASO_CLOSED_HOLD_MS, speed);
     if (pasoHoldMs > 0) {
       const lanceLabel = formatLanceName(lastPasoEv.lance);
       steps.push(

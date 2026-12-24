@@ -102,7 +102,7 @@ describe("Human x1/x2 Cadence, Preloader, Acoustics & CPU Sync (T-GP-8.1 & T-GP-
   });
 
   it("calibrates realistic human x1 deal (~4.14s cards + ~1.94s shuffle/cut) and syncs lance holds without double-pausing Punto", () => {
-    expect([SHUFFLE_MS, CUT_MS, DEAL_CARD_STAGGER_MS, DEAL_CARD_FLIGHT_MS, LANCE_TRANSITION_PAUSE_MS]).toEqual([1000, 940, 235, 380, 1350]);
+    expect([SHUFFLE_MS, CUT_MS, DEAL_CARD_STAGGER_MS, DEAL_CARD_FLIGHT_MS, LANCE_TRANSITION_PAUSE_MS]).toEqual([1000, 940, 235, 380, 3350]);
     const dealOnlyMs = 16 * DEAL_CARD_STAGGER_MS + DEAL_CARD_FLIGHT_MS;
     expect(dealOnlyMs).toBe(4140);
 
@@ -117,7 +117,7 @@ describe("Human x1/x2 Cadence, Preloader, Acoustics & CPU Sync (T-GP-8.1 & T-GP-
     ] as const;
     expect(computeCpuChoreographyHoldMs(dealtAndPerete, "NORMAL")).toBe(dealExpected + PERETE_BANNER_MS);
     expect(computeCpuChoreographyHoldMs(dealtAndPerete, "FAST")).toBe(
-      scaleDurationMs(dealExpected, "FAST") + scaleDurationMs(PERETE_BANNER_MS, "FAST")
+      scaleDurationMs(dealExpected, "FAST") + Math.round(PERETE_BANNER_MS / 2)
     );
     expect(computeCpuChoreographyHoldMs(dealtAndPerete, "OFF")).toBe(0);
 
@@ -126,7 +126,7 @@ describe("Human x1/x2 Cadence, Preloader, Acoustics & CPU Sync (T-GP-8.1 & T-GP-
       { type: "PHASE_CHANGED", from: "SPEAK_MUS", to: "LANCE_GRANDE" },
     ] as const;
     expect(computeCpuChoreographyHoldMs(enterGrande, "NORMAL", false)).toBe(LANCE_TRANSITION_PAUSE_MS);
-    expect(computeCpuChoreographyHoldMs(enterGrande, "FAST", false)).toBe(scaleDurationMs(LANCE_TRANSITION_PAUSE_MS, "FAST"));
+    expect(computeCpuChoreographyHoldMs(enterGrande, "FAST", false)).toBe(Math.round(LANCE_TRANSITION_PAUSE_MS / 2));
 
     const doubleOmittedToPunto = [
       { type: "LANCE_OMITTED", lance: "PARES", reason: "NONE_ELIGIBLE", eligibleTeam: null, nextTarget: "JUEGO" },
@@ -229,7 +229,11 @@ describe("Human x1/x2 Cadence, Preloader, Acoustics & CPU Sync (T-GP-8.1 & T-GP-
     const cutCtrl = createRestoredHost(lobby, preCutState, 4);
     await cutCtrl.getLocalLoopbackTransport().send({ type: "GAME_ACTION", seq: 5, action: { type: "SPEAK_MUS", seat: 0, decision: "CORTAR_MUS" } });
     expect(cutCtrl.getAuthoritativeMatchState().phase).toBe("LANCE_GRANDE");
-    vi.advanceTimersByTime(1300);
+    // Seat 0 cut Mus, so Seat 0 opens LANCE_GRANDE! Once Seat 0 passes, CPU Seat 1 acts
+    expect(cutCtrl.getAuthoritativeMatchState().hand?.activeSeat).toBe(0);
+    await cutCtrl.getLocalLoopbackTransport().send({ type: "GAME_ACTION", seq: 6, action: { type: "LANCE_PASO", seat: 0 } });
+    expect(cutCtrl.getAuthoritativeMatchState().hand?.activeSeat).toBe(1);
+    vi.advanceTimersByTime(600);
     expect(cutCtrl.getAuthoritativeMatchState().hand?.activeSeat).toBe(1);
     vi.advanceTimersByTime(1500);
     expect(cutCtrl.getAuthoritativeMatchState().hand?.activeSeat).not.toBe(1);

@@ -88,7 +88,7 @@ describe("GP-10: Mus Speaking Order by Pairs (BUG-012) & Full Punto Lance (BUG-0
     for (const mano of SEATS) {
       const pairOrder = getMusSpeakingOrder(mano, false);
       let s = step(
-        createMatch({ rngSeed: 500 + mano, initialManoSeat: mano, config: { enableMusCorridoFirstHand: false } }),
+        createMatch({ rngSeed: 500 + mano, initialManoSeat: mano, config: { enableMusCorridoFirstHand: false, enablePerete: false } }),
         { type: "START_MATCH" }
       ).state;
 

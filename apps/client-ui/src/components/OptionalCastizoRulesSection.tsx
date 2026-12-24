@@ -60,7 +60,7 @@ export function OptionalCastizoRulesSection({
         <div
           key={item.slug}
           data-testid={`rule-row-${item.slug}`}
-          className="grid grid-cols-1 gap-3 py-4 last:pb-0 sm:grid-cols-12 sm:items-center"
+          className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-12 sm:items-center"
         >
           <div className="sm:col-span-6">
             <div className="text-sm font-bold text-ivory-100">{item.title}</div>

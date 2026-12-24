@@ -138,7 +138,7 @@ describe("Sacred Settlement Order, 'Estar Adentro' & Signals", () => {
     s = setHandsAndScores(
       s,
       {
-        0: h(10, 7, 6, 5), // 28
+        0: h(12, 10, 6, 4), // 30 al Punto, sin pares ni juego
         1: h(10, 7, 6, 4), // 27
         2: h(10, 6, 5, 4), // 25
         3: h(7, 6, 5, 4),  // 22
@@ -146,6 +146,9 @@ describe("Sacred Settlement Order, 'Estar Adentro' & Signals", () => {
       { TEAM_A: 0, TEAM_B: 0 }
     );
 
+    expect(
+      applyGameAction(s, { type: "EMIT_SIGNAL", seat: 0, signal: "TREINTA_Y_UNA" })
+    ).toMatchObject({ ok: false, errorCode: "UNTRUTHFUL_SIGNAL" });
     s = must(s, { type: "EMIT_SIGNAL", seat: 0, signal: "TREINTA_PUNTO" });
     // Partner cannot intercept own team's signal
     expect(applyGameAction(s, { type: "INTERCEPT_SIGNAL", seat: 2 })).toMatchObject({

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_ROOM_RULES, applyGameAction, chooseBotActionForSeat, chooseBotSignalForSeat,
   chooseExtremeCpuBettingAction, computeEndgameHorizon, computeExtremeLanceEquity,
-  createInitialTableMemory, createMatch, getPosteriorSeatProfile, recordPublicMatchTransition,
-  selectExtremeCpuDiscards, shouldAttemptSignalInterception, shouldExtremeCpuCutMus,
+  createInitialTableMemory, createMatch, getPosteriorSeatProfile, getValidSignalsForHand,
+  recordPublicMatchTransition, selectExtremeCpuDiscards, shouldAttemptSignalInterception, shouldExtremeCpuCutMus,
   type BettingStatus, type BotTurnView, type Card, type EngineDomainEvent, type LanceBettingState,
   type LanceId, type MatchPhase, type MatchState, type MusFaceValue, type PlayerHand,
   type PublicTableMemory, type RoomRulesConfig, type SeatIndex, type Suit,
@@ -241,5 +241,37 @@ describe("EXTREMA Cognitive Engine — Zero-Leakage Anti-Cheat, Sub-2ms SLA & Ga
 
     expect(computeEndgameHorizon(stopperChicaView, "CHICA").oppThreatensEarlyExit).toBeGreaterThan(0.7);
     expect(chooseExtremeCpuBettingAction(stopperChicaView)).toEqual({ type: "LANCE_ORDAGO", seat: 0 });
+  });
+
+  it("enforces truthful-only signals (Solomillo, 4 Reyes, 4 Pitos, Duples Gallegos, Ciego) and rejects lying", () => {
+    expect(getValidSignalsForHand(makeHand(12, 12, 3, 1), TACTIL_8R_CONFIG)).toEqual([
+      "TRES_REYES", "MEDIAS", "TREINTA_Y_UNA",
+    ]);
+    expect(getValidSignalsForHand(makeHand(12, 12, 3, 3), TACTIL_8R_CONFIG)).toEqual([
+      "TRES_REYES", "DUPLES",
+    ]);
+    expect(getValidSignalsForHand(makeHand(1, 1, 2, 2), TACTIL_8R_CONFIG)).toEqual([
+      "TRES_ASES", "DUPLES",
+    ]);
+    expect(getValidSignalsForHand(makeHand(12, 3, 1, 2), TACTIL_8R_CONFIG)).toEqual([
+      "DOS_REYES", "DOS_ASES", "DUPLES",
+    ]);
+    expect(getValidSignalsForHand(makeHand(12, 10, 6, 4), TACTIL_8R_CONFIG)).toEqual([
+      "TREINTA_PUNTO", "CIEGO",
+    ]);
+    expect(getValidSignalsForHand(makeHand(11, 11, 7, 4), TACTIL_8R_CONFIG)).toEqual([]);
+
+    const base = buildActiveBaseState();
+    const solomilloState: MatchState = {
+      ...base,
+      hand: { ...base.hand!, hands: { ...base.hand!.hands, 0: makeHand(12, 12, 3, 1) } },
+    };
+    expect(applyGameAction(solomilloState, { type: "EMIT_SIGNAL", seat: 0, signal: "DOS_REYES" })).toMatchObject({
+      ok: false,
+      errorCode: "UNTRUTHFUL_SIGNAL",
+    });
+    expect(applyGameAction(solomilloState, { type: "EMIT_SIGNAL", seat: 0, signal: "TRES_REYES" }).ok).toBe(true);
+    expect(applyGameAction(solomilloState, { type: "EMIT_SIGNAL", seat: 0, signal: "MEDIAS" }).ok).toBe(true);
+    expect(applyGameAction(solomilloState, { type: "EMIT_SIGNAL", seat: 0, signal: "TREINTA_Y_UNA" }).ok).toBe(true);
   });
 });

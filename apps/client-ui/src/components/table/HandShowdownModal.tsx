@@ -13,7 +13,7 @@ import type { LobbyState } from "@musete/shared-protocol";
 import { scaleDurationMs } from "../../presentation/presentation-timing.js";
 import { useUiPreferencesStore } from "../../store/use-ui-preferences-store.js";
 import {
-  JuegoMarkIcon,
+  BarajaIcon,
   PiedraIcon,
   VacaMarkIcon,
 } from "../icons/MusIcons.js";
@@ -72,7 +72,7 @@ export function HandShowdownModal({
       : "Acta de recuento de la mano";
 
   const subheadingText = isOrdago
-    ? `Órdago resuelto en ${showdown.ordagoLance ? formatLanceName(showdown.ordagoLance) : "la mesa"}`
+    ? `Órdago resuelto a ${showdown.ordagoLance ? formatLanceName(showdown.ordagoLance) : "la mesa"}`
     : "Liquidación reglamentaria por orden de lances";
 
   return (
@@ -128,7 +128,7 @@ export function HandShowdownModal({
                     title="Juegos ganados"
                   >
                     <span>{gamesWon.TEAM_A}</span>
-                    <JuegoMarkIcon size={12} />
+                    <BarajaIcon size={12} />
                   </span>
                   <span
                     data-testid="showdown-vacas-won-TEAM_A"
@@ -153,7 +153,7 @@ export function HandShowdownModal({
                     title="Juegos ganados"
                   >
                     <span>{gamesWon.TEAM_B}</span>
-                    <JuegoMarkIcon size={12} />
+                    <BarajaIcon size={12} />
                   </span>
                   <span
                     data-testid="showdown-vacas-won-TEAM_B"

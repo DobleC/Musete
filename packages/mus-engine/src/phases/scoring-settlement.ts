@@ -128,7 +128,7 @@ export function resolveOrdagoShowdown(
         winningTeam: winnerTeam,
         winningSeat: winnerSeat,
         pointsAwarded: state.config.targetScore - state.scores[winnerTeam],
-        reason: `Órdago aceptado en ${lance}`,
+        reason: `Órdago aceptado a ${lance}`,
         gameClosedHere: true,
       },
     ],

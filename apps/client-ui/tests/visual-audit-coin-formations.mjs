@@ -28,17 +28,17 @@ async function waitForTeamScore(hostPage, team, expectedScore) {
   );
 }
 
-export async function awardDejadaInOpenLance(allPages, manoSeat, targetTeam, delta) {
+export async function awardDejadaInOpenLance(allPages, starterSeat, targetTeam, delta) {
   await waitForNoticeClear(allPages[0]);
-  const order = [0, 1, 2, 3].map((k) => (manoSeat + k) % 4);
+  const order = [0, 1, 2, 3].map((k) => (starterSeat + k) % 4);
   const isTeamSeat = (seat, team) => (team === "TEAM_A" ? seat % 2 === 0 : seat % 2 === 1);
   const targetSeats = order.filter((s) => isTeamSeat(s, targetTeam));
   const otherSeats = order.filter((s) => !isTeamSeat(s, targetTeam));
   const rightRivalOf = (actor) => [(actor + 1) % 4, (actor + 3) % 4];
 
   if (delta === 1) {
-    if (!isTeamSeat(manoSeat, targetTeam)) {
-      await allPages[manoSeat].getByRole("button", { name: /^Paso$/i }).click();
+    if (!isTeamSeat(starterSeat, targetTeam)) {
+      await allPages[starterSeat].getByRole("button", { name: /^Paso$/i }).click();
     }
     const bettor = targetSeats[0];
     await allPages[bettor].getByRole("button", { name: /^Envido 2$/i }).click();
@@ -48,8 +48,8 @@ export async function awardDejadaInOpenLance(allPages, manoSeat, targetTeam, del
     return;
   }
 
-  if (isTeamSeat(manoSeat, targetTeam)) {
-    await allPages[manoSeat].getByRole("button", { name: /^Paso$/i }).click();
+  if (isTeamSeat(starterSeat, targetTeam)) {
+    await allPages[starterSeat].getByRole("button", { name: /^Paso$/i }).click();
   }
   const initialBettor = otherSeats[0];
   await placeCustomEnvido(allPages[initialBettor], delta);
@@ -95,7 +95,7 @@ export async function runCoinClusterFormationsAudit(allPages, auditAcrossAllView
   const team28 = team17 === "TEAM_A" ? "TEAM_B" : "TEAM_A";
 
   if (scores[team17] < 17) {
-    await awardDejadaInOpenLance(allPages, 1, team17, 17 - scores[team17]);
+    await awardDejadaInOpenLance(allPages, 3, team17, 17 - scores[team17]);
     await waitForTeamScore(hostPage, team17, 17);
   }
   await assertSeatCoinRows(hostPage, team17 === "TEAM_A" ? 0 : 1, [1, 2]);

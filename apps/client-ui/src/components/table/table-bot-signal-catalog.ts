@@ -3,9 +3,9 @@ import type { BotProfile, SignalCode } from "@musete/mus-engine";
 export function formatBotStyleName(profile: BotProfile): string {
   switch (profile) {
     case "EXTREMA":
-      return "Extrema";
+      return "Profesional";
     case "OPTIMA":
-      return "Maestra";
+      return "Avanzada";
     case "ESTANDAR":
       return "Formal";
     case "PRUDENTE":

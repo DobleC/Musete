@@ -250,37 +250,43 @@ export function LanceProgressStrip({
 }
 
 export interface HandTurnCounterBadgeProps {
+  readonly vacaNumber?: number | undefined;
   readonly gameNumber?: number | undefined;
   readonly handNumber: number;
   readonly compact?: boolean | undefined;
 }
 
 export function HandTurnCounterBadge({
+  vacaNumber = 1,
   gameNumber = 1,
   handNumber,
   compact = false,
 }: HandTurnCounterBadgeProps) {
+  const secondaryText = compact
+    ? "text-[8.5px] text-ivory-300"
+    : "text-[10.5px] text-ivory-300";
+
   return (
     <div
       data-testid="hand-turn-counter"
-      className={`inline-flex shrink-0 flex-col items-center justify-center rounded-[var(--radius-tight)] border border-wood-700/80 bg-wood-900/90 text-center font-semibold text-ivory-200 tabular-nums ${
+      className={`inline-grid shrink-0 grid-cols-[auto_auto] items-baseline rounded-[var(--radius-tight)] border border-wood-700/80 bg-wood-900/90 font-semibold text-ivory-200 tabular-nums ${
         compact
-          ? "gap-0.5 px-2 py-0.5 text-[9.5px] leading-none"
-          : "gap-0.5 px-2.5 py-1 text-xs leading-tight"
+          ? "gap-x-1.5 gap-y-0.5 px-2 py-0.5 text-[9.5px] leading-none"
+          : "gap-x-2 gap-y-0.5 px-2.5 py-1 text-xs leading-tight"
       }`}
     >
-      <span>
-        Mano{" "}
-        <strong className="font-[var(--font-display)] font-bold text-brass-300">
-          {handNumber}
-        </strong>
-      </span>
-      <span className={compact ? "text-[8.5px] text-ivory-300" : "text-[10.5px] text-ivory-300"}>
-        Juego{" "}
-        <strong className="font-[var(--font-display)] font-bold text-ivory-100">
-          {gameNumber}
-        </strong>
-      </span>
+      <span className="text-left">Mano</span>
+      <strong className="text-right font-[var(--font-display)] font-bold text-brass-300">
+        {handNumber}
+      </strong>
+      <span className={`text-left ${secondaryText}`}>Juego</span>
+      <strong className={`text-right font-[var(--font-display)] font-bold text-ivory-100 ${secondaryText}`}>
+        {gameNumber}
+      </strong>
+      <span className={`text-left ${secondaryText}`}>Vaca</span>
+      <strong className={`text-right font-[var(--font-display)] font-bold text-ivory-100 ${secondaryText}`}>
+        {vacaNumber}
+      </strong>
     </div>
   );
 }

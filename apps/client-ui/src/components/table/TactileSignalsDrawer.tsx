@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import type {
-  EngineDomainEvent,
-  SeatIndex,
-  SignalCode,
-  SignalsMode,
+import {
+  DEFAULT_ROOM_RULES,
+  getValidSignalsForHand,
+  type EngineDomainEvent,
+  type PlayerHand,
+  type RoomRulesConfig,
+  type SeatIndex,
+  type SignalCode,
+  type SignalsMode,
 } from "@musete/mus-engine";
 import type { LobbyState, ProjectedSignalView } from "@musete/shared-protocol";
 import { Eye, X } from "lucide-react";
@@ -57,6 +61,9 @@ export interface TactileSignalsDrawerProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly viewerSeat: SeatIndex;
+  readonly myHand?: PlayerHand | undefined;
+  readonly config?: RoomRulesConfig | undefined;
+  readonly cardsRevealed?: boolean | undefined;
   readonly visibleSignal: ProjectedSignalView | null;
   readonly recentEvents?: readonly EngineDomainEvent[] | undefined;
   readonly lobby: LobbyState | null;
@@ -74,6 +81,9 @@ export function TactileSignalsDrawer({
   isOpen,
   onClose,
   viewerSeat,
+  myHand,
+  config = DEFAULT_ROOM_RULES,
+  cardsRevealed = true,
   visibleSignal,
   recentEvents = [],
   lobby,
@@ -123,6 +133,13 @@ export function TactileSignalsDrawer({
   if (signalsMode !== "DIGITAL_TACTIL") {
     return null;
   }
+
+  const allowedSignals =
+    myHand !== undefined
+      ? new Set<SignalCode>(
+          cardsRevealed ? getValidSignalsForHand(myHand, config) : []
+        )
+      : null;
 
   return (
     <div data-testid="tactile-signals-panel" className="contents">
@@ -186,7 +203,9 @@ export function TactileSignalsDrawer({
                   Pasar seña al compañero
                 </h3>
                 <p className="text-xs text-ivory-300">
-                  Solo la verá tu pareja salvo que un rival la cace al vuelo.
+                  {allowedSignals !== null && cardsRevealed && allowedSignals.size === 0
+                    ? "Tu mano actual no permite marcar ninguna seña verdadera."
+                    : "Solo están activas las señas verdaderas que corresponden a tus cartas."}
                 </p>
               </div>
               <TactileButton
@@ -200,25 +219,44 @@ export function TactileSignalsDrawer({
             </div>
 
             <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto p-4 sm:grid-cols-3">
-              {SIGNAL_CATALOG.map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  data-testid={`emit-signal-${item.code}`}
-                  onClick={() => {
-                    onEmitSignal(item.code);
-                    onClose();
-                  }}
-                  className="flex min-h-[52px] flex-col items-start justify-center rounded-[var(--radius-inset)] border border-wood-700 bg-wood-800 px-3 py-2 text-left transition-colors duration-150 hover:border-brass-400/65 hover:bg-wood-700/75 cursor-pointer"
-                >
-                  <span className="text-xs font-bold text-brass-300">
-                    {item.label}
-                  </span>
-                  <span className="mt-0.5 text-[11px] leading-snug text-ivory-300">
-                    {item.gestureHint}
-                  </span>
-                </button>
-              ))}
+              {SIGNAL_CATALOG.map((item) => {
+                const isAllowed =
+                  allowedSignals === null || allowedSignals.has(item.code);
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    disabled={!isAllowed}
+                    aria-disabled={!isAllowed}
+                    data-testid={`emit-signal-${item.code}`}
+                    onClick={() => {
+                      if (!isAllowed) return;
+                      onEmitSignal(item.code);
+                      onClose();
+                    }}
+                    className={`flex min-h-[52px] flex-col items-start justify-center rounded-[var(--radius-inset)] border px-3 py-2 text-left transition-colors duration-150 ${
+                      isAllowed
+                        ? "border-brass-400/55 bg-wood-800 hover:border-brass-400 hover:bg-wood-700/80 cursor-pointer"
+                        : "border-wood-700/45 bg-wood-950/55 opacity-45 cursor-not-allowed"
+                    }`}
+                  >
+                    <span
+                      className={`text-xs font-bold ${
+                        isAllowed ? "text-brass-300" : "text-ivory-300/70"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    <span
+                      className={`mt-0.5 text-[11px] leading-snug ${
+                        isAllowed ? "text-ivory-200" : "text-ivory-300/60"
+                      }`}
+                    >
+                      {item.gestureHint}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -86,10 +86,14 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
 
     expect(document.body.textContent ?? "").not.toMatch(BANNED_UI_TERMS);
 
+    expect(useSessionStore.getState().lobby?.rules.signalsMode).toBe("PRESENCIAL_FISICO");
+
     fireEvent.click(screen.getByRole("button", { name: /^Empezar$/i }));
     await waitFor(() => {
       expect(screen.getByTestId("game-table-screen")).toBeTruthy();
     });
+    expect(useSessionStore.getState().lobby?.rules.signalsMode).toBe("DIGITAL_TACTIL");
+    expect(useSessionStore.getState().playerView?.config.signalsMode).toBe("DIGITAL_TACTIL");
   });
 
   it("allows Host in LAN Lobby with empty seats to deal immediately, removes bulk CPU button, and supports disambiguation, rename, kick & swap", async () => {
@@ -135,18 +139,20 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
       expect(screen.getByTestId("lobby-seat-name-2").textContent).toBe("Lucía");
     });
 
-    // Host kicks "Lucía" from Silla 3 -> seat returns to empty, then assigns CPU · Extrema
+    // Host kicks "Lucía" from Silla 3 -> seat returns to empty, then assigns CPU · Profesional
     fireEvent.click(screen.getByTestId("kick-seat-btn-2"));
     await waitFor(() => expect(useSessionStore.getState().lobby?.seats[2].kind).toBe("EMPTY"));
 
     const seat3Select = screen.getByLabelText("Configurar asiento 3") as HTMLSelectElement;
-    expect(Array.from(seat3Select.options).map((o) => o.textContent)).toContain("CPU · Extrema");
+    const optionTexts = Array.from(seat3Select.options).map((o) => o.textContent);
+    expect(optionTexts).toContain("CPU · Profesional");
+    expect(optionTexts).toContain("CPU · Avanzada");
     fireEvent.change(seat3Select, { target: { value: "EXTREMA" } });
     await waitFor(() => {
       expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
     });
-    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("CPU Extrema");
-    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("Asiento CPU · Extrema");
+    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("CPU Profesional");
+    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("Asiento CPU · Profesional");
 
     const startBtn = screen.getByRole("button", { name: /^Empezar$/i }) as HTMLButtonElement;
     expect(startBtn.disabled).toBe(false);
@@ -157,14 +163,15 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
   });
 
-  it("renders all 9 RulesManualModal chapters including Tembleque glossary, Strategy Guide, '¡Fuera!', and zero 'Adentro'", async () => {
+  it("renders all 8 visible RulesManualModal chapters (with chapter 9 Strategy hidden), Tembleque glossary, '¡Fuera!', and zero 'Adentro'", async () => {
     setPlatformAdapterForTesting(new WebPlatformAdapter());
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Reglamento$/i }));
     const modal = screen.getByTestId("rules-manual-modal");
     expect(modal).toBeTruthy();
-    expect(RULES_CHAPTERS.length).toBe(9);
+    expect(RULES_CHAPTERS.length).toBe(8);
+    expect(screen.queryByTestId("rules-chapter-tab-estrategia-optima")).toBeNull();
 
     const visitedTexts: string[] = [modal.textContent ?? ""];
     for (let i = 1; i < RULES_CHAPTERS.length; i += 1) {
@@ -197,16 +204,6 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     expect(screen.getByTestId("rules-card-espadas_7")).toBeTruthy();
     expect(screen.getByTestId("rules-card-copas_7")).toBeTruthy();
     expect(screen.getByTestId("rules-card-oros_10")).toBeTruthy();
-
-    // Jump directly to Strategy Guide tab and verify example cards & quantitative takeaways
-    fireEvent.click(screen.getByTestId("rules-chapter-tab-estrategia-optima"));
-    expect(screen.getByText("Guía Táctica de Mesa (Lecciones de CPU Extrema)")).toBeTruthy();
-    expect(screen.getByTestId("rules-card-oros_12")).toBeTruthy();
-    expect(screen.getByTestId("rules-card-copas_7")).toBeTruthy();
-    expect(screen.getByTestId("rules-card-espadas_7")).toBeTruthy();
-    expect(screen.getByTestId("rules-card-bastos_4")).toBeTruthy();
-    expect(modal.textContent ?? "").toContain("GUIA_MAESTRA_MUS_OPTIMO.md");
-    expect(modal.textContent ?? "").not.toMatch(BANNED_UI_TERMS);
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("rules-manual-modal")).toBeNull();

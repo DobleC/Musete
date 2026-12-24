@@ -161,8 +161,10 @@ describe("HostMatchController, Auto-Fill CPUs & Human Cadence (T3.2 / T-GP-2.1)"
       const lobby = controller.getLobbyState();
       expect(lobby.seats[0]).toMatchObject({ kind: "HUMAN", displayName: "Anfitrión" });
       expect(lobby.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "OPTIMA" });
-      expect(lobby.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "OPTIMA" });
+      expect(lobby.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
       expect(lobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "OPTIMA" });
+      expect(lobby.rules.signalsMode).toBe("DIGITAL_TACTIL");
+      expect(controller.getAuthoritativeMatchState().config.signalsMode).toBe("DIGITAL_TACTIL");
 
       const types = hostFrames.map((f) => f.type);
       const lobbyIdx = types.indexOf("LOBBY_UPDATED");
@@ -227,6 +229,28 @@ describe("HostMatchController, Auto-Fill CPUs & Human Cadence (T3.2 / T-GP-2.1)"
     expect(lobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "OPTIMA" });
     expect(controller.getAuthoritativeMatchState().phase).toBe("SPEAK_MUS");
     controller.dispose();
+
+    const mixedController = new HostMatchController({
+      adapter: new MockHostPlatformAdapter(),
+      roomName: "Mesa Dos Parejas Mixtas",
+      pin: "2223",
+      hostDisplayName: "Carlos",
+      rngSeed: 43,
+      botThinkDelayMs: 0,
+    });
+    mixedController.connectLocalHostSession();
+    mixedController.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "rival-human-peer",
+      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "2223", displayName: "Luis", preferredSeat: 1 }),
+    });
+    await mixedController.getLocalLoopbackTransport().send({ type: "GAME_ACTION", seq: 1, action: { type: "START_MATCH" } });
+    const mixedLobby = mixedController.getLobbyState();
+    expect(mixedLobby.seats[0]).toMatchObject({ kind: "HUMAN", displayName: "Carlos" });
+    expect(mixedLobby.seats[1]).toMatchObject({ kind: "HUMAN", displayName: "Luis" });
+    expect(mixedLobby.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
+    expect(mixedLobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "EXTREMA" });
+    mixedController.dispose();
   });
 
   it("enforces human jitter delay bounds and cancels pending CPU timers cleanly on dispose()", async () => {

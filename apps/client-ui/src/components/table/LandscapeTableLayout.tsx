@@ -19,6 +19,7 @@ import {
   getRelativeTableSeats,
   getSeatDisplayName,
   isSeatActiveInTable,
+  resolveVacaNumber,
   resolveViewAmarracos,
   resolveViewerActionSeat,
 } from "./table-helpers.js";
@@ -211,6 +212,7 @@ export function LandscapeTableLayout({
               />
 
               <HandTurnCounterBadge
+                vacaNumber={resolveVacaNumber(playerView)}
                 gameNumber={playerView.gameNumber}
                 handNumber={hand.handNumber}
                 compact

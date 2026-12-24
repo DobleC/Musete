@@ -8,8 +8,8 @@ import {
 import { projectPlayerView, type LobbyState } from "@musete/shared-protocol";
 import { App } from "../src/App.js";
 import {
-  CHICA_VOICE_SETTLE_MS, DECLARATION_TURN_DELAY_MS, DECLARATION_VOICE_HOLD_MS,
-  LANCE_OMITTED_PAUSE_MS, LANCE_TRANSITION_PAUSE_MS, NO_QUIERO_HOLD_MS, PERETE_BANNER_MS, QUIERO_ACCEPTED_HOLD_MS,
+  DECLARATION_TURN_DELAY_MS, DECLARATION_VOICE_HOLD_MS,
+  LANCE_OMITTED_PAUSE_MS, LANCE_TRANSITION_PAUSE_MS, NO_QUIERO_HOLD_MS, PASO_CLOSED_HOLD_MS, PERETE_BANNER_MS, QUIERO_ACCEPTED_HOLD_MS,
   computeSingleDeclarationRoundMs, scaleCenterNoticeDurationMs, scaleDurationMs,
 } from "../src/presentation/presentation-timing.js";
 import { useSessionStore, useUiPreferencesStore } from "../src/store/index.js";
@@ -89,7 +89,7 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     act(() => syncStoreState(grandeEnd.state, grandeEnd.events));
     expect(screen.getByTestId("center-transition-notice").textContent).toContain("Grande en paso");
     expect(screen.getByTestId("seat-speech-3").textContent).toBe("Paso");
-    act(() => vi.advanceTimersByTime(CHICA_VOICE_SETTLE_MS + 10));
+    act(() => vi.advanceTimersByTime(PASO_CLOSED_HOLD_MS + 10));
     expect(screen.getByTestId("lance-transition-plaque").textContent).toContain("La Chica");
     expect(screen.queryByTestId("seat-speech-3")).toBeNull();
     act(() => vi.advanceTimersByTime(LANCE_TRANSITION_PAUSE_MS));
@@ -105,7 +105,7 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     expect(screen.queryByTestId("seat-speech-0")).toBeNull();
     expect(screen.queryByTestId("seat-speech-1")).toBeNull();
     expect(screen.queryByTestId("seat-speech-2")).toBeNull();
-    act(() => vi.advanceTimersByTime(CHICA_VOICE_SETTLE_MS));
+    act(() => vi.advanceTimersByTime(PASO_CLOSED_HOLD_MS));
     expect(screen.queryByTestId("lance-transition-plaque")).toBeNull();
     expect(screen.queryByTestId("seat-speech-0")).toBeNull();
 
@@ -133,7 +133,7 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
 
     expect(screen.getByTestId("seat-speech-1").textContent).toBe("Paso");
     expect(screen.queryByTestId("seat-speech-0")).toBeNull();
-    act(() => vi.advanceTimersByTime(CHICA_VOICE_SETTLE_MS + DECLARATION_TURN_DELAY_MS));
+    act(() => vi.advanceTimersByTime(PASO_CLOSED_HOLD_MS + DECLARATION_TURN_DELAY_MS));
     expect(screen.queryByTestId("lance-transition-plaque")).toBeNull();
     expect(screen.getByTestId("seat-speech-0").textContent).toBe("Juego: Sí");
     expect(screen.queryByTestId("seat-speech-1")).toBeNull();
@@ -191,7 +191,10 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     act(() => syncStoreState(acceptedPares.state, acceptedPares.events));
 
     expect(screen.getByTestId("seat-speech-1").textContent).toBe("Quiero");
-    expect(screen.getByTestId("center-transition-notice").textContent).toContain("Envite querido (2 piedras)");
+    expect(screen.getByTestId("center-transition-notice").textContent).toContain("Envite visto");
+    expect(screen.getByTestId("center-transition-notice").textContent).toContain(
+      "A Pares, quedan pendientes 2 piedras al recuento"
+    );
     expect(screen.queryByTestId("seat-speech-0")).toBeNull();
     expect(screen.queryByTestId("seat-speech-2")).toBeNull();
     expect(screen.queryByTestId("seat-speech-3")).toBeNull();
@@ -238,7 +241,7 @@ describe("1-by-1 Automatic Pares & Juego Declarations & Lance Ceremony (T-UX-3)"
     expect(screen.getByTestId("seat-amarracos-2").querySelectorAll('[data-coin="copper"]').length).toBe(0);
     const fourSeatsSpeakMs = 4 * (DECLARATION_TURN_DELAY_MS + DECLARATION_VOICE_HOLD_MS);
 
-    act(() => vi.advanceTimersByTime(CHICA_VOICE_SETTLE_MS + fourSeatsSpeakMs + 10));
+    act(() => vi.advanceTimersByTime(PASO_CLOSED_HOLD_MS + fourSeatsSpeakMs + 10));
     expect(screen.queryByTestId("hand-showdown-modal")).toBeNull();
     expect(screen.getByTestId("seat-amarracos-0").querySelectorAll('[data-coin="silver"]').length).toBe(0);
     expect(screen.getByTestId("seat-amarracos-2").querySelectorAll('[data-coin="copper"]').length).toBe(0);

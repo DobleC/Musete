@@ -112,6 +112,24 @@ describe("Mandatory Initial Mus Corrido Without Signals (BUG-007) & Physical Ama
     expect(s.hand?.musCorridoActive).toBe(false);
     expect(s.hand?.signalsProhibited).toBe(false);
 
+    s = {
+      ...s,
+      hand: {
+        ...s.hand!,
+        hands: {
+          ...s.hand!.hands,
+          2: [
+            { id: "oros_12", suit: "oros", faceValue: 12 },
+            { id: "copas_3", suit: "copas", faceValue: 3 },
+            { id: "espadas_7", suit: "espadas", faceValue: 7 },
+            { id: "bastos_4", suit: "bastos", faceValue: 4 },
+          ],
+        },
+      },
+    };
+    expect(
+      applyGameAction(s, { type: "EMIT_SIGNAL", seat: 2, signal: "TRES_REYES" })
+    ).toMatchObject({ ok: false, errorCode: "UNTRUTHFUL_SIGNAL" });
     s = must(s, { type: "EMIT_SIGNAL", seat: 2, signal: "DOS_REYES" });
     expect(s.lastSignal?.signal).toBe("DOS_REYES");
   });
@@ -145,6 +163,21 @@ describe("Mandatory Initial Mus Corrido Without Signals (BUG-007) & Physical Ama
     expect(s.hand?.manoSeat).toBe(0);
     expect(s.hand?.musCorridoActive).toBe(false);
     expect(s.hand?.signalsProhibited).toBe(false);
+    s = {
+      ...s,
+      hand: {
+        ...s.hand!,
+        hands: {
+          ...s.hand!.hands,
+          0: [
+            { id: "oros_7", suit: "oros", faceValue: 7 },
+            { id: "copas_7", suit: "copas", faceValue: 7 },
+            { id: "espadas_7", suit: "espadas", faceValue: 7 },
+            { id: "bastos_4", suit: "bastos", faceValue: 4 },
+          ],
+        },
+      },
+    };
     expect(applyGameAction(s, { type: "EMIT_SIGNAL", seat: 0, signal: "MEDIAS" }).ok).toBe(true);
   });
 

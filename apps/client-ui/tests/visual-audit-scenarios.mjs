@@ -4,7 +4,7 @@ const REQUIRED_GLOSSARY_TERMS = [
   "Solomillo",
   "La Rebonita",
   "El Perete",
-  "Barco",
+  "Piara",
   "Besugo",
   "Duples Gallegos",
 ];

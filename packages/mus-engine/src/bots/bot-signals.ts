@@ -36,7 +36,6 @@ const BASE_INTERCEPT_PROB: Readonly<Record<BotProfile, number>> = {
 };
 
 const STRONG_SIGNALS = new Set<SignalCode>(["TREINTA_Y_UNA", "DUPLES", "TRES_REYES", "TRES_ASES", "MEDIAS"]);
-const DECEPTIVE_POOL: readonly SignalCode[] = ["TREINTA_Y_UNA", "DUPLES", "TRES_REYES", "MEDIAS"];
 
 function hashOwnPublicSignalSeed(state: MatchState, seat: SeatIndex): number {
   const hand = state.hand!;
@@ -107,16 +106,9 @@ export function chooseBotSignalForView(
   }
 
   if (profile === "FAROLERO") {
-    if (truthful && truthful.signal !== "CIEGO") {
-      if (u1 < (STRONG_SIGNALS.has(truthful.signal) ? 0.86 : 0.70)) return truthful.signal;
-    }
-    if (!truthful || truthful.signal === "CIEGO") {
-      if (u1 < 0.12) {
-        return DECEPTIVE_POOL[Math.min(DECEPTIVE_POOL.length - 1, Math.floor(u2 * DECEPTIVE_POOL.length))] ?? "TREINTA_Y_UNA";
-      }
-      if (truthful?.signal === "CIEGO" && u2 < 0.55) return "CIEGO";
-    }
-    return null;
+    if (!truthful) return null;
+    if (truthful.signal === "CIEGO") return u2 < 0.55 ? "CIEGO" : null;
+    return u1 < (STRONG_SIGNALS.has(truthful.signal) ? 0.86 : 0.70) ? truthful.signal : null;
   }
 
   if (profile === "ESTANDAR" || profile === "OPTIMA") {
@@ -129,17 +121,10 @@ export function chooseBotSignalForView(
     return u1 < baseProb + coordBoost - manoDiscount ? truthful.signal : null;
   }
 
+  if (!truthful) return null;
+
   const tempoScale = view.config.targetScore === 30 ? extremeParams.score30TempoScale : 1;
   const closeEndgame = myRem <= 6 || oppRem <= 6;
-
-  if (!truthful) {
-    const desperateSpot = oppScore - myScore >= 12 || (oppRem <= 8 && myRem >= 18);
-    const highCazaContext = view.tableMemory?.ownSignalInterceptedInRound === true || u2 < 0.45;
-    if (desperateSpot && highCazaContext && u1 < extremeParams.deceptiveSignalFreq) {
-      return DECEPTIVE_POOL[Math.min(DECEPTIVE_POOL.length - 1, Math.floor(u2 * DECEPTIVE_POOL.length))] ?? "TRES_REYES";
-    }
-    return null;
-  }
 
   const cutThreshold = view.config.deckMode === "8_REYES" ? extremeParams.cutMano8R : extremeParams.cutMano4R;
   const manoCanCutAlone =

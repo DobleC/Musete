@@ -89,6 +89,7 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     expect(document.querySelector("header")).toBeNull();
     expect(screen.getByTestId("table-options-menu-button").closest("main")).not.toBeNull();
     expect(screen.getByTestId("betting-action-bar").className).toContain("h-[62px]");
+    expect(screen.getByTestId("hand-turn-counter").textContent).toBe("Mano1Juego1Vaca1");
     expect(document.body.textContent ?? "").not.toMatch(MULTIPLIER_REGEX);
 
     expect(countSeatCoins(0, "silver")).toBe(3);
@@ -259,11 +260,11 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     expect(screen.getByTestId("showdown-hand-badge-1").textContent).toBe("La Rebonita");
     expect(screen.getByTestId("showdown-hand-badge-2").textContent).toBe("Piara");
     expect(screen.getByTestId("showdown-hand-badge-3").textContent).toBe("El Perete");
-    expect(modal.textContent).toContain("Pareja B gana el juego");
-    expect(modal.textContent).not.toContain("(2-4)");
+    expect(modal.textContent).toContain("Pareja A gana el juego");
+    expect(modal.textContent).not.toContain("(1-3)");
     expect(modal.textContent).not.toContain("Mano: asiento");
-    expect(screen.getByTestId("showdown-games-won-TEAM_B").textContent).toBe("1");
-    expect(screen.getByTestId("showdown-vacas-won-TEAM_B").textContent).toBe("0");
+    expect(screen.getByTestId("showdown-games-won-TEAM_A").textContent).toBe("1");
+    expect(screen.getByTestId("showdown-vacas-won-TEAM_A").textContent).toBe("0");
 
     act(() => useUiPreferencesStore.getState().setShowHandPoints(false));
     expect(screen.queryByTestId("showdown-hand-points-0")).toBeNull();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import {
   applyGameAction, createMatch, DEFAULT_ROOM_RULES,
   type EngineDomainEvent, type GameAction, type MatchState,
@@ -184,5 +184,42 @@ describe("Table Choreography, Cut-Returning Deck & Voices (T-GP-12.1)", () => {
     act(() => syncStoreState(ord0.state, ord0.events));
     expect(screen.getByTestId("seat-speech-0").textContent).toBe("¡Órdago!");
     expect(screen.getByTestId("seat-speech-0").getAttribute("data-voice-tone")).toBe("ceremonial");
+  });
+
+  it("disables untruthful signal buttons in TactileSignalsDrawer while enabling matching hand signals", () => {
+    useUiPreferencesStore.getState().setAnimationSpeed("OFF");
+    const started = runAction(
+      createMatch({
+        config: { ...DEFAULT_ROOM_RULES, enableMusCorridoFirstHand: false, signalsMode: "DIGITAL_TACTIL" },
+        rngSeed: 3131,
+      }),
+      { type: "START_MATCH" }
+    );
+    const solomilloState: MatchState = {
+      ...started.state,
+      hand: {
+        ...started.state.hand!,
+        hands: {
+          ...started.state.hand!.hands,
+          0: [
+            { id: "oros_12", suit: "oros", faceValue: 12 },
+            { id: "copas_12", suit: "copas", faceValue: 12 },
+            { id: "espadas_3", suit: "espadas", faceValue: 3 },
+            { id: "bastos_1", suit: "bastos", faceValue: 1 },
+          ],
+        },
+      },
+    };
+    syncStoreState(solomilloState, []);
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Pasar seña al compañero/i }));
+    expect((screen.getByTestId("emit-signal-TRES_REYES") as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByTestId("emit-signal-MEDIAS") as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByTestId("emit-signal-TREINTA_Y_UNA") as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByTestId("emit-signal-DOS_REYES") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("emit-signal-DOS_ASES") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("emit-signal-DUPLES") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByTestId("emit-signal-CIEGO") as HTMLButtonElement).disabled).toBe(true);
   });
 });

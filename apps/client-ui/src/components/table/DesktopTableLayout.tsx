@@ -18,6 +18,7 @@ import {
   getRelativeTableSeats,
   getSeatDisplayName,
   isSeatActiveInTable,
+  resolveVacaNumber,
   resolveViewAmarracos,
   resolveViewerActionSeat,
 } from "./table-helpers.js";
@@ -220,6 +221,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
 
             <div className="flex flex-col items-center gap-1">
               <HandTurnCounterBadge
+                vacaNumber={resolveVacaNumber(playerView)}
                 gameNumber={playerView.gameNumber}
                 handNumber={hand.handNumber}
               />

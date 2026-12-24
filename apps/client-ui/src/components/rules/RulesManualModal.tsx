@@ -71,9 +71,6 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
                 >
                   Reglamento del Mus
                 </h2>
-                <p className="truncate text-xs text-ivory-300">
-                  Manual castizo de mesa · 8 Reyes (Cerdos), Mus corrido y sin señas y Amarracos
-                </p>
               </div>
             </div>
 

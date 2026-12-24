@@ -110,7 +110,7 @@ describe("Zod Network Protocol Schemas & Reconnect Helpers", () => {
     expect(formatRoomPin(14821)).toBe("4821");
   });
 
-  it("validates GP-6 domain events and defaults enablePerete=false for legacy snapshots", () => {
+  it("validates GP-6 domain events and defaults enablePerete=true for legacy snapshots", () => {
     const legacyRules = {
       deckMode: "8_REYES",
       targetScore: 40,
@@ -120,7 +120,7 @@ describe("Zod Network Protocol Schemas & Reconnect Helpers", () => {
       signalsMode: "PRESENCIAL_FISICO",
     };
     const parsedLegacy = RoomRulesConfigSchema.parse(legacyRules);
-    expect(parsedLegacy.enablePerete).toBe(false);
+    expect(parsedLegacy.enablePerete).toBe(true);
     expect(PartialRoomRulesConfigSchema.safeParse({ enablePerete: true }).success).toBe(true);
 
     const events = [
@@ -162,6 +162,9 @@ describe("Zod Network Protocol Schemas & Reconnect Helpers", () => {
     }
     expect(
       EngineDomainEventSchema.safeParse({ type: "DISCARD_SUBMITTED", seat: 0, count: 0 }).success
+    ).toBe(true);
+    expect(
+      EngineDomainEventSchema.safeParse({ type: "DISCARD_SUBMITTED", seat: 0, count: 5 }).success
     ).toBe(false);
   });
 });

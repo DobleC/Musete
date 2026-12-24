@@ -88,6 +88,12 @@ export {
 } from "./evaluators/juego-punto.js";
 
 export {
+  ALL_SIGNAL_CODES,
+  getValidSignalsForHand,
+  isSignalValidForHand,
+} from "./evaluators/signals.js";
+
+export {
   BOT_PROFILES,
   CALIBRATED_OPTIMAL_PARAMS,
   type BotProfile,
