@@ -133,7 +133,7 @@ Musete/
 │   ├── Info.ios.plist         # Permisos de Red Local y Bonjour (_musete._tcp) para iOS 14+
 │   └── src/                   # Comandos IPC, hub WebSocket unicast, mDNS e inspección de interfaces IP
 ├── scripts/                   # Gobernanza (<= 280 líneas, Anti-IA, packaging, build:android) y Gran Coliseo (cpu-arena/)
-└── docs/                      # Especificación del Mus, tratado EXTREMA, guía estratégica en 5 volúmenes, ADRs y diseño
+└── docs/                      # Arquitectura, máquina de estados, ADRs (001-005), sistema de diseño y registro de tareas
 ```
 
 ---
@@ -355,14 +355,17 @@ pnpm run test:visual
 
 ---
 
-## 9. Documentación Técnica del Repositorio
+## 9. Documentación Técnica y Wiki Oficial
 
-Para profundizar en las decisiones de ingeniería, el reglamento formalizado, la estrategia cuantitativa o el sistema de diseño, consulta la documentación interna en [`docs/`](./docs):
+El reglamento formalizado, la guía estratégica en 5 volúmenes y el tratado empírico del Gran Coliseo Estocástico están publicados en la **[Wiki Oficial de Musete en GitHub](https://github.com/DobleC/Musete/wiki)**:
+
+- **[Sección 1 · Reglamento y Especificación del Mus](https://github.com/DobleC/Musete/wiki/1.-Reglamento-y-Especificacion-del-Mus)** — Especificación formal y matemática del reglamento del Mus implementado en `@musete/mus-engine`.
+- **[Sección 2 · Guía Maestra y Atlas Táctico del Mus Óptimo](https://github.com/DobleC/Musete/wiki/2.0-Guia-Maestra-y-15-Reglas-de-Mesa)** — Obra estratégica cuantitativa en 5 volúmenes ([Índice y 15 Reglas](https://github.com/DobleC/Musete/wiki/2.0-Guia-Maestra-y-15-Reglas-de-Mesa), [Tomo I: Corte, Descarte y Mazo](https://github.com/DobleC/Musete/wiki/2.1-Tomo-I-Corte-Descarte-y-Mazo), [Tomo II: Sinergia y Señas](https://github.com/DobleC/Musete/wiki/2.2-Tomo-II-Sinergia-de-Pareja-y-Senas), [Tomo III: Ataque, Defensa y Lectura](https://github.com/DobleC/Musete/wiki/2.3-Tomo-III-Ataque-Defensa-y-Lectura-Rival) y [Tomo IV: Final de Juego y Para Salirse](https://github.com/DobleC/Musete/wiki/2.4-Tomo-IV-Final-de-Juego-y-Para-Salirse)).
+- **[Sección 3 · Tratado Empírico y Gran Coliseo (`EXTREMA`)](https://github.com/DobleC/Musete/wiki/3.-Analisis-Estrategico-y-Gran-Coliseo-EXTREMA)** — Estudio de teoría de juegos de información imperfecta sobre `EXTREMA` (`CPU · Profesional`) y las `234 208` vacas simuladas, junto al [Anexo de Artefactos y Datasets JSON (`data/`)](https://github.com/DobleC/Musete/wiki/Anexo-Artefactos-de-Entrenamiento-y-Datos-JSON).
+
+Para profundizar en las decisiones de ingeniería y el sistema de diseño del repositorio, consulta la documentación interna en [`docs/`](./docs):
 
 - [`AGENTS.md`](./AGENTS.md) — Constitución de arquitectura, modularidad y estándares del repositorio.
-- [`docs/domain/REGLAS_MUS_ESPECIFICACION.md`](./docs/domain/REGLAS_MUS_ESPECIFICACION.md) — Especificación formal y matemática del reglamento del Mus implementado.
-- [`docs/strategy-guide/GUIA_MAESTRA_MUS_OPTIMO.md`](./docs/strategy-guide/GUIA_MAESTRA_MUS_OPTIMO.md) — Guía maestra aplicada y atlas táctico cuantitativo del Mus óptimo en 5 volúmenes ([`01_CORTE_DESCARTE_Y_MAZO.md`](./docs/strategy-guide/01_CORTE_DESCARTE_Y_MAZO.md), [`02_SINERGIA_PAREJA_Y_SENAS.md`](./docs/strategy-guide/02_SINERGIA_PAREJA_Y_SENAS.md), [`03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md`](./docs/strategy-guide/03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md) y [`04_FINAL_DE_JUEGO_PARA_SALIRSE.md`](./docs/strategy-guide/04_FINAL_DE_JUEGO_PARA_SALIRSE.md)).
-- [`docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md`](./docs/domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md) — Tratado empírico y teoría de juegos de información imperfecta: anatomía evolutiva de `EXTREMA` (`CPU · Profesional`) y el Gran Coliseo Estocástico (`234 208` vacas sobre `128` reglamentos).
 - [`docs/architecture/SYSTEM_DESIGN.md`](./docs/architecture/SYSTEM_DESIGN.md) — Diseño del sistema, patrón `PlatformAdapter` y proyector anti-trampas `projectPlayerView`.
 - [`docs/architecture/STATE_MACHINE_MUS.md`](./docs/architecture/STATE_MACHINE_MUS.md) — Máquina de estados finitos de manos, envites, órdagos y liquidación.
 - [`docs/architecture/LAN_HOTSPOT_PLAYBOOK.md`](./docs/architecture/LAN_HOTSPOT_PLAYBOOK.md) — Guía operativa y técnica de subredes en modo Hotspot sin Internet.
