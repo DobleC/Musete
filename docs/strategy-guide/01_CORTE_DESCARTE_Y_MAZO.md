@@ -275,9 +275,9 @@ En los bares corre un mito a medias: *"cuando hay mucho Mus, en el mazo ya no qu
 
 ```mermaid
 xychart-beta
-    title "Ley en Dos Fases del Mazo en 8 Reyes: Compresion Virgen vs Precipicio de Reciclado"
-    x-axis ["Vuelta 0 (24 naipes)", "Vuelta 1 (13.8 naipes)", "Vuelta 2 (5.9 naipes)", "Vuelta 3 Reciclada"]
-    y-axis "Densidad en el Talon de Robo (%)" 0 --> 60
+    title "Densidad del Mazo por Ronda (8 Reyes)"
+    x-axis ["R0 (24 c.)", "R1 (13.8 c.)", "R2 (5.9 c.)", "R3 Recicl."]
+    y-axis "Densidad en Talon (%)" 0 --> 60
     line "Cerdos en Talon (%)" [19.99, 21.33, 24.75, 5.25]
     line "Cartas Medias 4..7 en Talon (%)" [40.05, 38.93, 36.21, 53.81]
     line "Pitos en Talon (%)" [19.96, 19.52, 19.20, 23.88]

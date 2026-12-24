@@ -438,11 +438,11 @@ Este es, posiblemente, **el hallazgo más rentable para un jugador humano en tod
 
 ```mermaid
 xychart-beta
-    title "Posterior Exacto de Juego tras Descartar 1 Carta y Cantar Juego: Si (8 Reyes vs 4 Reyes)"
+    title "Juego tras Tirar 1 Carta (8R vs 4R)"
     x-axis ["31", "32", "33", "34", "35", "36", "37", "40"]
     y-axis "Probabilidad Posterior (%)" 0 --> 70
     bar "8 Reyes (%)" [67.30, 0.00, 0.00, 4.43, 4.43, 4.43, 4.43, 14.96]
-    bar "4 Reyes (%)" [44.05, 7.09, 6.65, 6.65, 6.51, 6.51, 7.18, 15.36]
+    line "4 Reyes (%)" [44.05, 7.09, 6.65, 6.65, 6.51, 6.51, 7.18, 15.36]
 ```
 
 > [!WARNING]

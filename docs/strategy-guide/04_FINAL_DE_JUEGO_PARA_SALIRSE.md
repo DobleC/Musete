@@ -104,9 +104,9 @@ $$
 
 ```mermaid
 xychart-beta
-    title "Inflacion del Valor de 1 Piedra de Dejada en Empates Simetricos (Partida a 40)"
+    title "Valor de 1 Piedra de Dejada (a 40)"
     x-axis ["0-0", "15-15", "25-25", "30-30", "34-34", "35-35", "36-36", "37-37", "38-38", "39-39"]
-    y-axis "Oscilacion Total Robar vs Ceder (Puntos %)" 0 --> 100
+    y-axis "Impacto en W_40 (pp)" 0 --> 100
     line "Impacto en W_40 (pp)" [2.87, 4.53, 6.77, 8.90, 12.13, 13.41, 14.91, 16.80, 20.00, 100.00]
 ```
 

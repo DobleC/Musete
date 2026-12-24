@@ -540,7 +540,7 @@ Para cuantificar sin ruido de barajeo el impacto exacto de las señas y de su in
 
 ```mermaid
 xychart-beta
-    title "Guerra de Informacion: Victoria EXTREMA vs OPTIMA y Silencio Adaptativo segun p_caza"
+    title "Victoria y Senas Emitidas segun Caza"
     x-axis ["Fisico", "p=0%", "p=10%", "p=20%", "p=25%", "p=35%", "p=50%", "p=75%"]
     y-axis "Porcentaje (%)" 0 --> 75
     line "Victoria EXTREMA vs OPTIMA (%)" [64.06, 62.89, 63.28, 66.41, 66.80, 67.19, 69.92, 67.19]
@@ -581,9 +581,9 @@ Una objeción habitual del aficionado sostiene que *"en el Mus mandan las cartas
 
 ```mermaid
 xychart-beta
-    title "Convergencia Estrategica frente al Azar de las Cartas (1 Mano a 100 Vacas)"
+    title "Convergencia: 1 Mano a 100 Vacas (%)"
     x-axis ["1 mano", "1 juego", "1 vaca", "5 vacas", "15 vacas", "50 vacas", "100 vacas"]
-    y-axis "Probabilidad de Terminar por Delante (%)" 45 --> 100
+    y-axis "Victoria Acumulada (%)" 45 --> 100
     line "EXTREMA vs OPTIMA" [51.93, 57.07, 64.84, 76.10, 88.60, 98.96, 99.88]
     line "EXTREMA vs FAROLERO" [49.27, 66.09, 81.48, 95.50, 99.78, 100.00, 100.00]
     line "EXTREMA vs Todos los Rivales" [51.63, 65.52, 79.62, 94.20, 99.43, 100.00, 100.00]
