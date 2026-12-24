@@ -20,7 +20,7 @@ Este cuarto tomo entrega las tablas completas de probabilidad de victoria $W _ {
 
 ---
 
-## 7.1 Mapa de Calor Exacto de Probabilidad de Ganar el Juego ( $W _ {40}$ y $W _ {30}$ )
+## 7.1 Mapa de Calor Exacto de Probabilidad de Ganar el Juego (`W_40` y `W_30`)
 
 En `extreme-game-equity.ts`, `EXTREMA` resuelve mediante programación dinámica retrógrada la probabilidad exacta $W _ T(s, o)$ de alcanzar antes $T \in \lbrace 40, 30 \rbrace$ desde cualquier marcador $(s, o)$ bajo el núcleo empírico simétrico de cobro por evento $\mathcal{K} = \lbrace (1, 0.40), (2, 0.24), (3, 0.15), (4, 0.09), (5, 0.05), (6, 0.03), (8, 0.02), (40, 0.02) \rbrace$:
 
@@ -31,9 +31,9 @@ $$
 
 
 
-### Tabla 7.1A — Matriz Exacta $W _ {40}(s _ {\text{propio}}, s _ {\text{rival}})$ en Porcentaje (`40` Piedras / `8` Amarracos, `13 x 13`)
+### Tabla 7.1A — Matriz Exacta `W_40(s_propio, s_rival)` en Porcentaje (`40` Piedras / `8` Amarracos, `13 x 13`)
 
-*(Filas = piedras propias $s$; Columnas = piedras rivales $o$. Valores expresados en `%` exacto a dos decimales a partir de `matrix40`)*
+(Filas = piedras propias $s$; Columnas = piedras rivales $o$. Valores expresados en `%` exacto a dos decimales a partir de `matrix40`)
 
 | $s \backslash o$ | **`0`** | **`10`** | **`15`** | **`20`** | **`25`** | **`30`** | **`32`** | **`34`** | **`35`** | **`36`** | **`37`** | **`38`** | **`39`** |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -53,9 +53,9 @@ $$
 
 ---
 
-### Tabla 7.1B — Matriz Exacta $W _ {30}(s _ {\text{propio}}, s _ {\text{rival}})$ en Porcentaje (`30` Piedras / `6` Amarracos, `12 x 12`)
+### Tabla 7.1B — Matriz Exacta `W_30(s_propio, s_rival)` en Porcentaje (`30` Piedras / `6` Amarracos, `12 x 12`)
 
-*(Filas = piedras propias $s$; Columnas = piedras rivales $o$. Valores expresados en `%` exacto a partir de `matrix30`)*
+(Filas = piedras propias $s$; Columnas = piedras rivales $o$. Valores expresados en `%` exacto a partir de `matrix30`)
 
 | $s \backslash o$ | **`0`** | **`5`** | **`10`** | **`15`** | **`20`** | **`22`** | **`24`** | **`25`** | **`26`** | **`27`** | **`28`** | **`29`** |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

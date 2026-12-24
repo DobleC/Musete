@@ -447,7 +447,7 @@ Observemos con lupa por qué los envites con mano individual ligera (`strength <
 
 ---
 
-### 4.4 Valoración Markoviana Exacta $W _ T(s _ A, s _ B)$ y Horizonte Secuencial de Liquidación
+### 4.4 Valoración Markoviana Exacta `W_T(s_A, s_B)` y Horizonte Secuencial de Liquidación
 
 El error conceptual más costoso de las CPUs heurísticas —e incluso parcialmente de `OPTIMA`— consiste en evaluar apuestas con *pot-odds* lineales en piedras ( $\frac{\text{coste}}{\text{bote}}$ ). Cuando el marcador está `38–38` a `40` piedras, ganar `+2` piedras vale el **`100 %` del juego**, ganar `+10` piedras vale exactamente **lo mismo (`100 %`, cero utilidad marginal por encima de `40`)**, mientras que ceder `-1` piedra de dejada (`38 -> 39`) deja al rival a una sola piedra en `GRANDE` de la siguiente mano, pero ceder `-2` piedras (`38 -> 40`) pierde el juego en el acto (*«¡Fuera!»*).
 
@@ -549,7 +549,7 @@ xychart-beta
     line "Emision Estatica OPTIMA en Mano (%)" [0.00, 23.30, 23.42, 23.78, 23.64, 24.12, 23.99, 23.88]
 ```
 
-### 5.3 Interpretación Teórico-Informacional: El Umbral Crítico $p _ {\text{caza}}^{*} \approx 0.20$ (`20 %`) y la Divergencia Adaptativa
+### 5.3 Interpretación Teórico-Informacional: El Umbral Crítico `p_caza ≈ 20 %` y la Divergencia Adaptativa
 
 La Tabla 5.1 y la gráfica superior constituyen una demostración experimental de libro de texto sobre **control dual de información en juegos de equipo**:
 
@@ -562,7 +562,7 @@ La Tabla 5.1 y la gráfica superior constituyen una demostración experimental d
 
 ## 6. Cómo la Planificación Estratégica Vence a la Suerte de las Cartas
 
-### 6.1 Convergencia Empírica por Horizonte (`1 Mano` $\to$ `100 Vacas`) y la Paradoja de `FAROLERO`
+### 6.1 Convergencia Empírica por Horizonte (`1 Mano` a `100 Vacas`) y la Paradoja de `FAROLERO`
 
 Una objeción habitual del aficionado sostiene que *"en el Mus mandan las cartas: contra cuatro Reyes no hay ciencia que valga"*. Esa intuición confunde la varianza de **una sola mano** con la distribución asintótica de una serie de juegos y vacas. Evaluando empíricamente `computeHorizonConvergenceCurve` (`4 000` remuestreos bootstrap exactos para $N \in \lbrace 5, 15, 50, 100 \rbrace$ vacas sobre los resultados fuera de muestra de `holdout-evaluation.json`), medimos con qué probabilidad `EXTREMA` termina por delante en función del horizonte temporal:
 

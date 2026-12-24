@@ -129,12 +129,11 @@ Sea $S = \sum _ {i=1}^4 \text{CardGamePoints}(c _ i)$ la suma de puntos de la ma
    - Declaración en orden `Orden(M)` ("Juego sí" si $S \ge 31$, "Juego no" si $S \le 30$ ).
    - **Jerarquía de sumas de Juego:**
 
-$$
+$
 31 > 32 > 40 > 37 > 36 > 35 > 34 > 33
-$$
+$
 
-
-     *(Nota: 38 y 39 son matemáticamente imposibles con cartas que valen 10 o $\le 7$ ).*
+   - *(Nota: `38` y `39` son matemáticamente imposibles con cartas que valen `10` o `<= 7`).*
    - Si solo una pareja tiene jugadores con Juego, no hay apuestas y cobran sus tantos de Juego al final. Si ambas parejas tienen al menos un jugador con Juego, apuestan entre los jugadores con Juego.
    - **Valor de cobro en Juego:** Cada mano con $S = 31$ vale **3 tantos**; cualquier otro Juego ( $32..40$ ) vale **2 tantos**.
 2. **Caso B — Ningún jugador de la mesa llega a 31 ( $S \le 30$ para los 4) $\implies$ Lance de `PUNTO`:**

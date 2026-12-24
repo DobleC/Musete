@@ -186,7 +186,7 @@ Riesgos posteriores de equipo evaluados en `playbook-stats.json`: `2.7 %` (mesa 
 | **`Dos Cerdos`** *(con 31)* | `12-12-7-4` | `0.46` | **SILENCIO TOTAL (`0 %`)** | **EMITE** / **EMITE** | **EMITE** / **EMITE** | **EMITE SIEMPRE** |
 | **`Dos Pitos`** *(secos)* | `7-5-1-1` | `0.44` | **EMITE** hasta `35.2 %` / **CALLA en `50.2 %`** | **EMITE** hasta `35.2 %` / **CALLA en `50.2 %`** | **EMITE** hasta `35.2 %` / **CALLA en `50.2 %`** | **EMITE SIEMPRE** |
 
-*(Nota fina: si en Mano tienes `Dos Cerdos` sin corte autónomo, como `12-12-6-4` donde vas a pedir Mus, sí emites hasta riesgo moderado, apagando la seña en cuanto el riesgo de caza escala hacia el `45 %`–`50 %`, igual que ocurre con `Dos Pitos`: $0.44 + 0.06 - 0.502 \times 0.42 = 0.2892 < 0.3063 \implies \text{Silencio}$ ).*
+> **Nota fina:** Si en Mano tienes `Dos Cerdos` sin corte autónomo, como `12-12-6-4` donde vas a pedir Mus, sí emites hasta riesgo moderado, apagando la seña en cuanto el riesgo de caza escala hacia el `45 %`–`50 %`, igual que ocurre con `Dos Pitos` ( $0.44 + 0.06 - 0.502 \times 0.42 = 0.2892 \lt 0.3063 \implies \text{Silencio}$ ).
 
 #### Tabla 6.1B — El Punto de Inflexión Empírico `20 %` Individual / `36 %` de Pareja (`signal-caza-sweep.json`, `11 264` Vacas)
 
