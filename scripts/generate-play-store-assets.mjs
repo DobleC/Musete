@@ -7,18 +7,19 @@ import {
   connectMockGuestPage,
   createMockTauriHostContext,
   findSystemBrowserExecutable,
-  startDistServer,
 } from "../apps/client-ui/tests/visual-audit-bridge.mjs";
-import {
-  placeCustomEnvido,
-  waitForNoticeClear,
-  waitForRestingDeck,
-} from "../apps/client-ui/tests/visual-audit-scenarios.mjs";
 import {
   buildAppIconHtml,
   buildFeatureGraphicHtml,
   buildPlayStoreListingMarkdown,
 } from "./play-store-branding-templates.mjs";
+import {
+  buildScenario04MusSpeakSnapshot,
+  buildScenario05EnviteGrandeSnapshot,
+  buildScenario06ShowdownSnapshot,
+  buildScenario07SignalsSnapshot,
+  HOST_SNAPSHOT_STORAGE_KEY,
+} from "./play-store-match-scenarios.mjs";
 
 const rootDir = process.cwd();
 const distDir = path.join(rootDir, "apps/client-ui/dist");
@@ -38,16 +39,16 @@ fs.mkdirSync(phoneDir, { recursive: true });
 fs.mkdirSync(tabletDir, { recursive: true });
 
 // Viewport base 360x640 con deviceScaleFactor 3 => 1080x1920 px exactos (9:16 vertical)
-const PHONE_VP = { width: 360, height: 640, scale: 3 };
+const PHONE_VP = { width: 360, height: 640 };
 // Viewport base 1280x800 con deviceScaleFactor 2 => 2560x1600 px exactos (16:10 tablet)
-const TABLET_VP = { width: 1280, height: 800, scale: 2 };
+const TABLET_VP = { width: 1280, height: 800 };
 
 async function capturePhoneAndTablet(hostPage, slug) {
   await hostPage.setViewportSize({ width: PHONE_VP.width, height: PHONE_VP.height });
   await hostPage.evaluate(() => {
     globalThis.window.dispatchEvent(new globalThis.Event("resize"));
   });
-  await hostPage.waitForTimeout(160);
+  await hostPage.waitForTimeout(220);
   await hostPage.screenshot({
     path: path.join(phoneDir, `${slug}-1080x1920.png`),
     omitBackground: false,
@@ -57,12 +58,34 @@ async function capturePhoneAndTablet(hostPage, slug) {
   await hostPage.evaluate(() => {
     globalThis.window.dispatchEvent(new globalThis.Event("resize"));
   });
-  await hostPage.waitForTimeout(160);
+  await hostPage.waitForTimeout(220);
   await hostPage.screenshot({
     path: path.join(tabletDir, `${slug}-2560x1600.png`),
     omitBackground: false,
   });
   console.log(`  OK Captura Play Store [${slug}] -> 1080x1920 (Phone) + 2560x1600 (Tablet)`);
+}
+
+async function loadSnapshotScenarioOnHost(hostPage, baseUrl, snapshot) {
+  await hostPage.evaluate(
+    ({ key, snap }) => {
+      globalThis.localStorage.setItem("musete.animationSpeed", "OFF");
+      globalThis.localStorage.setItem("musete.showHandPoints", "true");
+      globalThis.localStorage.setItem(key, JSON.stringify(snap));
+    },
+    { key: HOST_SNAPSHOT_STORAGE_KEY, snap: snapshot }
+  );
+  await hostPage.goto(baseUrl);
+  await hostPage.evaluate(() => globalThis.document.fonts.ready);
+  const resumeBtn = hostPage.getByRole("button", { name: /Reanudar partida/i });
+  await resumeBtn.waitFor({ state: "visible" });
+  await resumeBtn.click();
+  await hostPage.waitForSelector('[data-testid="game-table-screen"]', { timeout: 8000 });
+  await hostPage.waitForFunction(() => {
+    const imgs = Array.from(globalThis.document.querySelectorAll("img"));
+    return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
+  });
+  await hostPage.waitForTimeout(220);
 }
 
 const executablePath = findSystemBrowserExecutable();
@@ -103,7 +126,6 @@ try {
   await brandCtx.close();
   console.log("  OK icon-512x512.png + feature-graphic-1024x500.png");
 
-  // Contexto Host con deviceScaleFactor: 3 para capturas nítidas Play Store
   const { hostContext, hostPage, guestReceivers, deliverToHost } =
     await createMockTauriHostContext(browser, distDir, { deviceScaleFactor: 3 });
 
@@ -149,44 +171,25 @@ try {
   await hostPage.evaluate(() => globalThis.window.scrollTo(0, 0));
   await hostPage.waitForTimeout(200);
   await capturePhoneAndTablet(hostPage, "03-sala-qr-parejas");
-
-  console.log("5/8 Capturando 04-mesa-mus (Mesa activa, baraja física y habla de Mus)...");
-  const allPages = [hostPage, ...guests.map((g) => g.page)];
-  await hostPage.getByRole("button", { name: /^Empezar$/i }).click();
-  for (const p of allPages) {
-    await p.waitForSelector('[data-testid="game-table-screen"]');
+  for (const g of guests) {
+    await g.ctx.close();
   }
-  await waitForRestingDeck(allPages, 0);
-  await hostPage.getByRole("button", { name: /^Mus$/i }).click();
-  await waitForRestingDeck(allPages, 1);
+
+  console.log("5/8 Capturando 04-mesa-habla-mus (Seed 918273: 3 Reyes + As de Oros, 12-9 piedras)...");
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario04MusSpeakSnapshot());
   await capturePhoneAndTablet(hostPage, "04-mesa-habla-mus");
 
-  console.log("6/8 Capturando 05-envite-grande (Lance de Grande y envite en mesa)...");
-  await guests[0].page.getByRole("button", { name: /^Corto$/i }).click();
-  await waitForNoticeClear(hostPage);
-  await waitForRestingDeck(allPages, 1);
-  await guests[0].page.getByRole("button", { name: /^Paso$/i }).click();
-  await placeCustomEnvido(guests[1].page, 15);
-  await guests[2].page.getByRole("button", { name: /^Subir$/i }).click();
-  await guests[2].page.getByRole("button", { name: /^Subir \+3$/i }).click();
-  await hostPage.getByRole("button", { name: /Quiero \(18\)/i }).waitFor({ state: "visible" });
+  console.log("6/8 Capturando 05-mesa-envite-grande (Seed 445566: Duples de Reyes y Cerdos, 27-23 piedras, Envite 12)...");
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario05EnviteGrandeSnapshot());
   await capturePhoneAndTablet(hostPage, "05-mesa-envite-grande");
 
-  console.log("7/8 Capturando 06-showdown-fuera (Acta de recuento tras Órdago)...");
-  await hostPage.getByRole("button", { name: /^No quiero$/i }).click();
-  await guests[1].page.getByRole("button", { name: /^No quiero$/i }).click();
-  await waitForNoticeClear(hostPage);
-  await waitForRestingDeck([hostPage], 1);
-  await guests[0].page.getByRole("button", { name: /^Órdago$/i }).click();
-  await guests[1].page.getByRole("button", { name: /Quiero órdago/i }).click();
-  const showdownModal = hostPage.getByTestId("hand-showdown-modal");
-  await showdownModal.waitFor({ state: "visible", timeout: 12000 });
+  console.log("7/8 Capturando 06-recuento-ordago (Seed 778899: Recuento 4 lances con La Rebonita, Solomillo y Duples)...");
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario06ShowdownSnapshot());
+  await hostPage.getByTestId("hand-showdown-modal").waitFor({ state: "visible" });
   await capturePhoneAndTablet(hostPage, "06-recuento-ordago");
 
-  console.log("8/8 Capturando 07-senas-tactiles (Cajón de señas en Juego 2)...");
-  await hostPage.getByRole("button", { name: /Iniciar siguiente juego/i }).click();
-  await showdownModal.waitFor({ state: "hidden" });
-  await waitForRestingDeck(allPages, 2);
+  console.log("8/8 Capturando 07-senas-tactiles (Seed 334411: Mano 31 + 2 Reyes con señas activas iluminadas)...");
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario07SignalsSnapshot());
   await hostPage.getByRole("button", { name: /Pasar seña al compañero/i }).click();
   await hostPage.getByTestId("emit-signal-DOS_REYES").waitFor({ state: "visible" });
   await capturePhoneAndTablet(hostPage, "07-senas-tactiles");
@@ -197,9 +200,6 @@ try {
     "utf8"
   );
 
-  for (const g of guests) {
-    await g.ctx.close();
-  }
   await hostContext.close();
   console.log(`\nOK: Todos los activos multimedia de Google Play generados en:\n  ${outDir}`);
 } finally {
