@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Política de Privacidad — Musete (com.musete.app)</title>
+    <meta
+      name="description"
+      content="Política de Privacidad oficial de Musete, juego tradicional de Mus local-first para Android, escritorio y web."
+    />
+    <style>
+      :root {
+        --wood-950: #16110e;
+        --wood-900: #211914;
+        --wood-800: #2e231c;
+        --wood-700: #46362b;
+        --felt-800: #1d3729;
+        --ivory-100: #f6f0e2;
+        --ivory-200: #e8dec8;
+        --ivory-300: #c8b99e;
+        --brass-400: #e3b054;
+        --brass-500: #d49a3a;
+        --sage-300: #a9cbb7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 56px;
+        background-color: var(--wood-950);
+        color: var(--ivory-100);
+        font-family: Georgia, "Times New Roman", serif;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 780px;
+        margin: 0 auto;
+        background-color: var(--wood-900);
+        border: 1px solid var(--wood-700);
+        border-radius: 14px;
+        padding: 28px 24px;
+        box-shadow: 0 10px 24px -6px rgba(10, 7, 5, 0.55);
+      }
+      header {
+        border-bottom: 1px solid var(--wood-700);
+        padding-bottom: 18px;
+        margin-bottom: 24px;
+      }
+      .meta {
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 0.85rem;
+        color: var(--ivory-300);
+        margin-top: 6px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.6rem, 3.5vw, 2.15rem);
+        color: var(--brass-400);
+        letter-spacing: -0.015em;
+      }
+      h2 {
+        margin-top: 28px;
+        margin-bottom: 10px;
+        font-size: 1.2rem;
+        color: var(--brass-400);
+        border-bottom: 1px solid var(--wood-800);
+        padding-bottom: 6px;
+      }
+      p,
+      li {
+        font-family: system-ui, -apple-system, sans-serif;
+        color: var(--ivory-200);
+        font-size: 0.98rem;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 8px;
+      }
+      strong {
+        color: var(--ivory-100);
+      }
+      .summary-box {
+        background-color: var(--felt-800);
+        border: 1px solid rgba(227, 176, 84, 0.28);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 24px;
+      }
+      .summary-box p {
+        margin: 0;
+        color: var(--ivory-100);
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 0.88em;
+        background-color: var(--wood-800);
+        padding: 2px 6px;
+        border-radius: 4px;
+        color: var(--brass-400);
+      }
+      footer {
+        margin-top: 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--wood-700);
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 0.85rem;
+        color: var(--ivory-300);
+      }
+      a {
+        color: var(--brass-400);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Política de Privacidad de Musete</h1>
+        <div class="meta">
+          Aplicación: <strong>Musete</strong> (Identificador: <code>com.musete.app</code>) ·
+          Última actualización: 24 de diciembre de 2026
+        </div>
+      </header>
+
+      <div class="summary-box">
+        <p>
+          <strong>Resumen ejecutivo:</strong> Musete es un juego tradicional de naipes españoles
+          100 % local (<em>local-first</em>). <strong>No recopila, almacena, procesa ni comparte
+          datos personales</strong>, no requiere creación de cuentas, no utiliza servidores en la
+          nube ni integra SDKs de rastreo publicitario o analítica de terceros.
+        </p>
+      </div>
+
+      <h2>1. Datos Personales Recopilados</h2>
+      <p>
+        <strong>Musete no recopila ningún dato personal ni identificable del usuario.</strong>
+        En particular:
+      </p>
+      <ul>
+        <li>No solicita registro de cuenta, correo electrónico, número de teléfono ni credenciales.</li>
+        <li>No recopila ubicación geográfica (GPS), agenda de contactos, fotos ni archivos del dispositivo.</li>
+        <li>No incluye rastreadores, cookies de terceros, herramientas de telemetría ni redes publicitarias.</li>
+      </ul>
+
+      <h2>2. Almacenamiento Estricto en el Dispositivo</h2>
+      <p>
+        Para recordar tus preferencias entre sesiones (como el apodo de mesa que elijas mostrar,
+        el ajuste de sonido/velocidad de animaciones y el guardado temporal de una partida en
+        curso por si se cierra la aplicación), Musete utiliza únicamente el almacenamiento local
+        del propio dispositivo (<code>localStorage</code> del contenedor WebView).
+      </p>
+      <p>
+        Estos datos permanecen exclusivamente en tu teléfono, tablet u ordenador, nunca se envían
+        a servidores externos y se eliminan por completo al borrar los datos de la aplicación o
+        desinstalarla.
+      </p>
+
+      <h2>3. Uso de Permisos de Red Local (Wi-Fi LAN y Punto de Acceso)</h2>
+      <p>
+        En Android, la aplicación declara los siguientes permisos técnicos en su manifiesto
+        (<code>AndroidManifest.xml</code>) con el único fin de permitir partidas multijugador en
+        la misma estancia física sin necesidad de conexión a Internet:
+      </p>
+      <ul>
+        <li>
+          <code>android.permission.INTERNET</code>, <code>ACCESS_NETWORK_STATE</code> y
+          <code>ACCESS_WIFI_STATE</code>: empleados exclusivamente para abrir y conectar al
+          servidor WebSocket/HTTP en la red de área local (LAN o Punto de Acceso Wi-Fi portátil)
+          entre los 4 jugadores de la mesa.
+        </li>
+        <li>
+          <code>android.permission.CHANGE_WIFI_MULTICAST_STATE</code>: empleado para descubrir
+          automáticamente mesas cercanas en la misma red local mediante mDNS
+          (<code>_musete._tcp.local.</code>).
+        </li>
+        <li>
+          <code>android.permission.WAKE_LOCK</code>: empleado para evitar que el procesador o el
+          chip Wi-Fi corten la partida local mientras un dispositivo actúa como anfitrión de la
+          mesa.
+        </li>
+      </ul>
+      <p>
+        Todo el tráfico de partida circula directamente entre los dispositivos de la red local de
+        los jugadores y contiene únicamente el estado de las cartas y apuestas de la partida en
+        curso.
+      </p>
+
+      <h2>4. Ausencia de Apuestas con Dinero Real o Compras Integradas</h2>
+      <p>
+        Musete recrea el reglamento tradicional del juego español del Mus. Términos propios del
+        reglamento tradicional como <em>«piedras»</em>, <em>«tantos»</em>, <em>«amarracos»</em>,
+        <em>«envido»</em> u <em>«órdago»</em> hacen referencia exclusivamente al tanteo de puntos
+        del juego de cartas. La aplicación <strong>no contiene apuestas con dinero real, ni
+        compras dentro de la aplicación (IAP), ni monedas virtuales adquiribles o canjeables por
+        dinero o premios</strong>.
+      </p>
+
+      <h2>5. Privacidad de Menores</h2>
+      <p>
+        Dado que Musete no recopila información personal de ningún usuario, tampoco recopila
+        información de menores de edad de conformidad con la normativa aplicable (RGPD / COPPA).
+      </p>
+
+      <h2>6. Código Abierto y Contacto</h2>
+      <p>
+        El código fuente del proyecto y el historial de versiones pueden consultarse en el
+        repositorio oficial de GitHub:
+        <a href="https://github.com/DobleC/Musete" rel="noopener noreferrer">
+          https://github.com/DobleC/Musete
+        </a>.
+        Para cualquier consulta sobre esta Política de Privacidad, puedes abrir una incidencia en
+        el repositorio oficial del proyecto.
+      </p>
+
+      <footer>
+        Musete · Tapete Artesanal Español · Privacidad por diseño (Cero servidores externos, cero telemetría).
+      </footer>
+    </main>
+  </body>
+</html>

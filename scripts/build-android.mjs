@@ -4,6 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const rootDir = process.cwd();
+const args = new Set(process.argv.slice(2));
+const skipRust = args.has("--skip-rust");
+const buildAab = args.has("--aab") || !args.has("--apk");
+const buildApk = args.has("--apk") || args.has("--all") || !args.has("--aab");
+
 const localAppData =
   process.env.LOCALAPPDATA ??
   path.join(process.env.USERPROFILE ?? "", "AppData", "Local");
@@ -63,12 +68,17 @@ const env = {
     .join(path.delimiter),
 };
 
-console.log("[android-build] 1/3 Building web frontend & Rust arm64-v8a library...");
-spawnSync(
-  "corepack",
-  ["pnpm", "exec", "tauri", "android", "build", "--apk", "--target", "aarch64"],
-  { cwd: rootDir, env, stdio: "inherit", shell: true }
-);
+if (!skipRust) {
+  console.log("[android-build] 1/3 Building web frontend & Rust arm64-v8a library...");
+  const tauriModeFlag = args.has("--aab") ? "--aab" : "--apk";
+  spawnSync(
+    "corepack",
+    ["pnpm", "exec", "tauri", "android", "build", tauriModeFlag, "--target", "aarch64"],
+    { cwd: rootDir, env, stdio: "inherit", shell: true }
+  );
+} else {
+  console.log("[android-build] 1/3 Skipping Rust compilation (--skip-rust)...");
+}
 
 const builtSo = path.join(
   rootDir,
@@ -99,10 +109,23 @@ fs.mkdirSync(path.dirname(jniDest), { recursive: true });
 fs.copyFileSync(builtSo, jniDest);
 console.log("[android-build] 2/3 Copied libmusete_lib.so into jniLibs/arm64-v8a.");
 
-console.log("[android-build] 3/3 Assembling signed Android APK via Gradle...");
 const androidProjectDir = path.join(rootDir, "src-tauri", "gen", "android");
+const keystorePropsPath = path.join(androidProjectDir, "keystore.properties");
+if (fs.existsSync(keystorePropsPath)) {
+  console.log("[android-build] Signing mode: UPLOAD KEYSTORE (keystore.properties detected)");
+} else {
+  console.log(
+    "[android-build] Signing mode: DEBUG FALLBACK (run `pnpm run android:keystore` before Play Store upload)"
+  );
+}
+
+const gradleTasks = [];
+if (buildAab) gradleTasks.push("bundleArm64Release");
+if (buildApk) gradleTasks.push("assembleArm64Release");
+
+console.log(`[android-build] 3/3 Running Gradle tasks: ${gradleTasks.join(", ")}...`);
 const gradleCmd = process.platform === "win32" ? ".\\gradlew.bat" : "./gradlew";
-const gradleRes = spawnSync(gradleCmd, ["assembleArm64Release"], {
+const gradleRes = spawnSync(gradleCmd, gradleTasks, {
   cwd: androidProjectDir,
   env,
   stdio: "inherit",
@@ -113,14 +136,25 @@ if (gradleRes.status !== 0) {
   process.exit(gradleRes.status ?? 1);
 }
 
-const apkPath = path.join(
-  androidProjectDir,
-  "app",
-  "build",
-  "outputs",
-  "apk",
-  "arm64",
-  "release",
-  "app-arm64-release.apk"
-);
-console.log(`\nOK: Android APK generated at:\n  ${apkPath}`);
+if (buildAab) {
+  const aabCandidates = [
+    path.join(androidProjectDir, "app", "build", "outputs", "bundle", "arm64Release", "app-arm64-release.aab"),
+    path.join(androidProjectDir, "app", "build", "outputs", "bundle", "release", "app-release.aab"),
+  ];
+  const aabPath = aabCandidates.find((p) => fs.existsSync(p)) ?? aabCandidates[0];
+  console.log(`\nOK: Play Store Android App Bundle (.aab) generated at:\n  ${aabPath}`);
+}
+
+if (buildApk) {
+  const apkPath = path.join(
+    androidProjectDir,
+    "app",
+    "build",
+    "outputs",
+    "apk",
+    "arm64",
+    "release",
+    "app-arm64-release.apk"
+  );
+  console.log(`\nOK: Android APK generated at:\n  ${apkPath}`);
+}

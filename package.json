@@ -17,7 +17,10 @@
     "test:visual": "node apps/client-ui/tests/visual-audit-playwright.mjs",
     "build:web": "corepack pnpm --filter @musete/client-ui build",
     "build:desktop": "corepack pnpm --filter @musete/client-ui build && cargo build --release --manifest-path src-tauri/Cargo.toml",
-    "build:android": "node scripts/build-android.mjs",
+    "build:android": "node scripts/build-android.mjs --apk",
+    "build:android-aab": "node scripts/build-android.mjs --aab",
+    "android:keystore": "node scripts/generate-android-keystore.mjs",
+    "playstore:assets": "node scripts/generate-play-store-assets.mjs",
     "extract:deck": "node scripts/extract-deck.mjs"
   },
   "devDependencies": {

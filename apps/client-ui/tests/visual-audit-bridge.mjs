@@ -91,9 +91,12 @@ export function attachDistStaticRoute(context, distDir) {
   });
 }
 
-export async function createMockTauriHostContext(browser, distDir) {
+export async function createMockTauriHostContext(browser, distDir, contextOptions = {}) {
   const guestReceivers = new Map();
-  const hostContext = await browser.newContext({ serviceWorkers: "block" });
+  const hostContext = await browser.newContext({
+    serviceWorkers: "block",
+    ...contextOptions,
+  });
   if (distDir) {
     await attachDistStaticRoute(hostContext, distDir);
   }

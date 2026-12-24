@@ -68,6 +68,18 @@ for (const snippet of requiredAndroidSnippets) {
     throw new Error(`AndroidManifest.xml is missing required entry: ${snippet}`);
   }
 }
+if (androidManifest.includes("LEANBACK_LAUNCHER")) {
+  throw new Error(
+    "AndroidManifest.xml must not include LEANBACK_LAUNCHER (prevents accidental Android TV requirement in Play Store)"
+  );
+}
+
+const androidBuildGradle = assertFileExists(
+  "src-tauri/gen/android/app/build.gradle.kts"
+);
+if (!androidBuildGradle.includes("targetSdk = 35")) {
+  throw new Error("build.gradle.kts must target Android API 35+ for Google Play Store");
+}
 
 const androidMainActivity = assertFileExists(
   "src-tauri/gen/android/app/src/main/java/com/musete/app/MainActivity.kt"

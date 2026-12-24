@@ -17,10 +17,7 @@ function setWindowViewport(width: number, height: number): void {
   window.dispatchEvent(new Event("resize"));
 }
 
-function createMockLobby(
-  signalsMode: "PRESENCIAL_FISICO" | "DIGITAL_TACTIL" = "PRESENCIAL_FISICO",
-  enableMusCorridoFirstHand = false
-): LobbyState {
+function createMockLobby(signalsMode: "PRESENCIAL_FISICO" | "DIGITAL_TACTIL" = "PRESENCIAL_FISICO", enableMusCorridoFirstHand = false): LobbyState {
   return {
     roomName: "Mesa de Prueba Fase GP-11",
     pin: "4040",
@@ -35,14 +32,8 @@ function createMockLobby(
   };
 }
 
-function createActiveMatchState(
-  signalsMode: "PRESENCIAL_FISICO" | "DIGITAL_TACTIL" = "PRESENCIAL_FISICO",
-  enableMusCorridoFirstHand = false
-): MatchState {
-  const initial = createMatch({
-    config: { ...DEFAULT_ROOM_RULES, enableMusCorridoFirstHand, signalsMode },
-    rngSeed: 123456,
-  });
+function createActiveMatchState(signalsMode: "PRESENCIAL_FISICO" | "DIGITAL_TACTIL" = "PRESENCIAL_FISICO", enableMusCorridoFirstHand = false): MatchState {
+  const initial = createMatch({ config: { ...DEFAULT_ROOM_RULES, enableMusCorridoFirstHand, signalsMode }, rngSeed: 123456 });
   const started = applyGameAction(initial, { type: "START_MATCH" });
   if (!started.ok) throw new Error("Failed to start match");
   return started.state;

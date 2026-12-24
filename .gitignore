@@ -32,6 +32,8 @@ src-tauri/gen/android/app/src/main/assets/
 *.ipa
 *.jks
 *.keystore
+keystore.properties
+src-tauri/gen/android/keystore.properties
 
 # OS & Local Environment
 .DS_Store
