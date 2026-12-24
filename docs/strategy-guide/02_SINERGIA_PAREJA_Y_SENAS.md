@@ -150,17 +150,23 @@ flowchart TD
 
 Cada vez que lanzas una seña, **dos rivales independientes** intentan cazarla con probabilidad individual $p$ por silla. La probabilidad de que el **equipo enemigo** intercepte tu telegrama sigue la curva cóncava:
 
+
 $$
 P _ {\text{equipo}}(p) = 1 - (1 - p)^2 = 2p - p^2
 $$
+
+
 
 Esto significa que el peligro real en mesa es casi el doble de lo que aparenta cada rival por separado: con apenas un **`20 %` de atención por silla**, los rivales te cazan más de **una de cada tres señas (`36.00 %`)**; con un `35 %` individual, te cazan el **`57.75 %`**; y con un `50 %` frente a cazadores expertos, te leen las cartas el **`75.00 %`** de las veces.
 
 Por eso `EXTREMA` jamás seña por rutina: actualiza en vivo el riesgo posterior de caza de la mesa $\hat{r} _ {\text{caza}} = \frac{I _ {\text{equipo}} + 1.08}{E _ {\text{equipo}} + 3}$ (elevándolo a $\ge 0.58$ si ya te cazaron en la ronda actual) y solo emite una seña veraz de utilidad base $u _ {\text{base}}$ cuando supera la cota evolucionada **`signalEmitMinUtility = 0.3063`**:
 
+
 $$
 U _ {\text{neta}} = u _ {\text{base}} + b _ {\text{coord}} - \mathbb{I} _ {\text{ManoAutónoma}} \cdot \mathbf{0.7371} - r _ {\text{efectivo}} \cdot c _ {\text{fuga}} \ge \mathbf{0.3063}
 $$
+
+
 
 con $c _ {\text{fuga}} = 0.36$ en las cinco señas mayores y $c _ {\text{fuga}} = 0.42$ en las cuatro señas menores/ciegas.
 
@@ -180,7 +186,7 @@ Riesgos posteriores de equipo evaluados en `playbook-stats.json`: `2.7 %` (mesa 
 | **`Dos Cerdos`** *(con 31)* | `12-12-7-4` | `0.46` | **SILENCIO TOTAL (`0 %`)** | **EMITE** / **EMITE** | **EMITE** / **EMITE** | **EMITE SIEMPRE** |
 | **`Dos Pitos`** *(secos)* | `7-5-1-1` | `0.44` | **EMITE** hasta `35.2 %` / **CALLA en `50.2 %`** | **EMITE** hasta `35.2 %` / **CALLA en `50.2 %`** | **EMITE** hasta `35.2 %` / **CALLA en `50.2 %`** | **EMITE SIEMPRE** |
 
-*(Nota fina: si en Mano tienes `Dos Cerdos` sin corte autónomo, como `12-12-6-4` donde vas a pedir Mus, sí emites hasta riesgo moderado, apagando la seña en cuanto el riesgo de caza escala hacia el `45 %`–`50 %`, igual que ocurre con `Dos Pitos`: $0.44 + 0.06 - 0.502 \times 0.42 = 0.2892 < 0.3063 \implies \text{Silencio}$).*
+*(Nota fina: si en Mano tienes `Dos Cerdos` sin corte autónomo, como `12-12-6-4` donde vas a pedir Mus, sí emites hasta riesgo moderado, apagando la seña en cuanto el riesgo de caza escala hacia el `45 %`–`50 %`, igual que ocurre con `Dos Pitos`: $0.44 + 0.06 - 0.502 \times 0.42 = 0.2892 < 0.3063 \implies \text{Silencio}$ ).*
 
 #### Tabla 6.1B — El Punto de Inflexión Empírico `20 %` Individual / `36 %` de Pareja (`signal-caza-sweep.json`, `11 264` Vacas)
 
@@ -196,7 +202,7 @@ Riesgos posteriores de equipo evaluados en `playbook-stats.json`: `2.7 %` (mesa 
 | **`TACTIL_P75`** *(Extrema)* | `75 %` | `93.75 %` / `93.88 %` | **`10.14 %`** / `23.88 %` | `20.29 %` / `28.69 %` | **`67.19 %`** | `+100.0` | `+0.217` perdidas |
 
 > [!IMPORTANT]
-> **La Frontera Crítica del `20 %` (`36 %` de Pareja):** En cuanto cada rival presta al menos un **`20 %` de atención visual** ($P _ {\text{equipo}} = 0.36$ (`36 %`)), seguir tirando señas rutinarias como hacen los jugadores de club (`OPTIMA` clavada en `~23.9 %` y `FAROLERO` en `~36.5 %`) se vuelve deficitario. A partir de ese punto exacto, cerrar el grifo en Mano (`24.80 % -> 10.14 %`, un **`-59.1 %` de reducción**) dispara la ventaja de `EXTREMA` sobre `OPTIMA` desde el `62.89 %` hasta rozar el **`70 %` (`69.92 %`, `+110.6` Elo)**.
+> **La Frontera Crítica del `20 %` (`36 %` de Pareja):** En cuanto cada rival presta al menos un **`20 %` de atención visual** ( $P _ {\text{equipo}} = 0.36$ (`36 %`)), seguir tirando señas rutinarias como hacen los jugadores de club (`OPTIMA` clavada en `~23.9 %` y `FAROLERO` en `~36.5 %`) se vuelve deficitario. A partir de ese punto exacto, cerrar el grifo en Mano (`24.80 % -> 10.14 %`, un **`-59.1 %` de reducción**) dispara la ventaja de `EXTREMA` sobre `OPTIMA` desde el `62.89 %` hasta rozar el **`70 %` (`69.92 %`, `+110.6` Elo)**.
 
 ---
 
@@ -254,7 +260,7 @@ flowchart LR
 ```
 
 > [!TIP]
-> **El Secreto Superior del Efecto Rebote sobre el *Segundo* Rival (`buildSpilloverDeck`):** Cazar la seña del **Rival 1** no solo te dice qué tiene el Rival 1; **altera matemáticamente la baraja disponible para el Rival 2** (`extreme-equity-eval.ts:47-56`). Cuando cazas `Tres Cerdos` (`-3` Cerdos del mazo) o `Tres Pitos` (`-3` Pitos del mazo, ponderado por $\text{round}(3 \times 0.9360) = 3$), `EXTREMA` descuenta esos naipes del mazo residual del otro oponente.
+> **El Secreto Superior del Efecto Rebote sobre el *Segundo* Rival (`buildSpilloverDeck`):** Cazar la seña del **Rival 1** no solo te dice qué tiene el Rival 1; **altera matemáticamente la baraja disponible para el Rival 2** (`extreme-equity-eval.ts:47-56`). Cuando cazas `Tres Cerdos` (`-3` Cerdos del mazo) o `Tres Pitos` (`-3` Pitos del mazo, ponderado por $\text{round}(3 \times 0.9360) = 3$ ), `EXTREMA` descuenta esos naipes del mazo residual del otro oponente.
 >
 > **Ejemplo práctico letal en vivo:** Cazas **`Tres Pitos`** al Rival 1. Llega el lance de **Juego**: el Rival 1 canta *"Juego: No"*, pero el **Rival 2** canta *"Juego: Sí"*, y tú llevas *Las de Madrid* (`37`, `12-11-10-7`). Un jugador normal teme que el Rival 2 lleve `31`; tú, en cambio, sabes que el Rival 1 **ha secuestrado `3` de los Pitos de la baraja**, dejando al Rival 2 con muchísimas menos combinaciones de `30 + Pito = 31` y empujando su rango hacia `32..40` y `33..36`: ¡tu equidad real en Juego contra el Rival 2 **sube automáticamente `+3.46` puntos porcentuales (`45.26 % -> 48.72 %`)** gracias a una seña emitida por un jugador que ni siquiera está jugando el lance!
 

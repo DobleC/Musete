@@ -2,7 +2,7 @@
 
 **Navegación de la Colección:** [Índice Maestro](./GUIA_MAESTRA_MUS_OPTIMO.md) · [Tomo I: Corte, Descarte y Mazo](./01_CORTE_DESCARTE_Y_MAZO.md) · [Tomo II: Sinergia de Pareja y Señas](./02_SINERGIA_PAREJA_Y_SENAS.md) · **Tomo III: Ataque, Defensa y Lectura Rival** · [Tomo IV: Final de Juego y Para Salirse](./04_FINAL_DE_JUEGO_PARA_SALIRSE.md)  
 **Referencia Técnica del Motor:** [Tratado Empírico de EXTREMA](../domain/ANALISIS_ESTRATEGICO_MUS_EXTREMA.md)  
-**Base Empírica Verificada:** `234 208` vacas simuladas · `9 789 005` piedras auditadas fuera de muestra (`holdout`) · `91 390` repartos exactos ($\binom{40}{4}$) evaluados con `CALIBRATED_EXTREME_PARAMS`.
+**Base Empírica Verificada:** `234 208` vacas simuladas · `9 789 005` piedras auditadas fuera de muestra (`holdout`) · `91 390` repartos exactos ( $\binom{40}{4}$ ) evaluados con `CALIBRATED_EXTREME_PARAMS`.
 
 ---
 
@@ -228,7 +228,7 @@ En `PARES` (32.93 % de todas las piedras en `8R` y 29.77 % en `4R`), el umbral d
 
 #### 4.2.4 Lance de `JUEGO`: El Precipicio Posicional del `31` y la Muerte de los Juegos Blandos (`33–37`)
 
-En `JUEGO` todos los participantes han cantado públicamente *«Juego: Sí»* ($S \ge 31$). Por eso el motor aplica `betSkewScale = 0.58` ante un `Envido 2` inicial (el rango elegible ya está prefiltrado a manos de Juego), pero recupera toda su ferocidad (`1.45x` y `2.15x`) ante `Envido 5`, `Reenvido` y `Órdago`. En las tablas siguientes presentamos todas las filas de `playbook-stats.json` indicando explícitamente la suma reglamentaria exacta de cada cuádrupla (incluyendo las lecturas directas del motor para `32` real `[12-12-7-5]` / `[11-10-7-5]`, `36` `[12-11-10-6]` y `35` `[12-10-10-5]`):
+En `JUEGO` todos los participantes han cantado públicamente *«Juego: Sí»* ( $S \ge 31$ ). Por eso el motor aplica `betSkewScale = 0.58` ante un `Envido 2` inicial (el rango elegible ya está prefiltrado a manos de Juego), pero recupera toda su ferocidad (`1.45x` y `2.15x`) ante `Envido 5`, `Reenvido` y `Órdago`. En las tablas siguientes presentamos todas las filas de `playbook-stats.json` indicando explícitamente la suma reglamentaria exacta de cada cuádrupla (incluyendo las lecturas directas del motor para `32` real `[12-12-7-5]` / `[11-10-7-5]`, `36` `[12-11-10-6]` y `35` `[12-10-10-5]`):
 
 ##### Tabla 4.4A — Matriz Táctica Exacta de `JUEGO` en Modalidad `8 Reyes`
 
@@ -288,11 +288,14 @@ En `JUEGO` todos los participantes han cantado públicamente *«Juego: Sí»* ($
 
 Ese razonamiento viola el **Teorema de Bayes**. Tu rival no envida con una mano elegida al azar entre las `91 390` del mazo: envida con el subconjunto polarizado de manos que superan su propio umbral de ataque. En `extreme-equity-eval.ts`, cada mano rival $h$ con fuerza normalizada $\text{str}(h) \in [0, 1]$ recibe ante una apuesta de intensidad $S _ {\text{silla}}$ el peso posterior:
 
+
 $$
 w _ {\text{ataque}}(h) = w _ {\text{previa}}(h)\cdot\left(f _ {\text{bluff}} + e^{S _ {\text{silla}}\cdot\,\text{str}(h)}\right)
 $$
 
-Con `baseRivalBetSkew = 4.1713` y suelo de farol `bluffFloor = 0.08`, una mano rival máxima ($\text{str} = 0.95$) multiplica su verosimilitud por $0.08 + e^{4.1713 \times 0.95} \approx \mathbf{52.68}$ frente a una mano débil ($\text{str} = 0$, peso $1.08$). Ante un `Envido 5` (`skew = 6.0484`), el factor de concentración salta a **$313\times$**, y ante un `Órdago` (`skew = 8.9683`) supera **$5\,000\times$**. Al mismo tiempo, para decir `Quiero` en `10–10` sobre `40` piedras, `EXTREMA` exige superar no solo el punto de equilibrio Markoviano (`25.34 %`), sino un margen evolutivo adicional `callMarginBase = +13.74 %` (**`minCall = 39.08 %`** en `GRANDE`/`CHICA`).
+
+
+Con `baseRivalBetSkew = 4.1713` y suelo de farol `bluffFloor = 0.08`, una mano rival máxima ( $\text{str} = 0.95$ ) multiplica su verosimilitud por $0.08 + e^{4.1713 \times 0.95} \approx \mathbf{52.68}$ frente a una mano débil ( $\text{str} = 0$, peso $1.08$ ). Ante un `Envido 5` (`skew = 6.0484`), el factor de concentración salta a `313x`, y ante un `Órdago` (`skew = 8.9683`) supera `5 000x`. Al mismo tiempo, para decir `Quiero` en `10–10` sobre `40` piedras, `EXTREMA` exige superar no solo el punto de equilibrio Markoviano (`25.34 %`), sino un margen evolutivo adicional `callMarginBase = +13.74 %` (**`minCall = 39.08 %`** en `GRANDE`/`CHICA`).
 
 Las dos tablas siguientes (`reglaDelMenosUnoTrapHands` más síntesis transversal de los 5 lances) muestran las **Manos-Trampa** más letales del Mus: jugadas con **`64 %` a `86 %` de equidad incondicional en Mano** que se derrumban al **`13 %`–`30 %`** en el Postre frente a un envite rival.
 
@@ -402,7 +405,7 @@ En **`8 Reyes`**, todo Tres es un Cerdo (`12`) y todo Dos es un Pito (`1`). En c
 | **Probabilidad de llevar `3+ Cerdos`** | `2.04 %` | **`0.00 %` (Imposible)** | **`3.60 %`** (`3.6009 %`) | `0.16 %` | **`0.00 %` (Imposible)** | **`0.39 %`** (`0.3853 %`) |
 | **Probabilidad de llevar `2+ Pitos`** | `17.23 %` | **`0.00 %` (Imposible)** | **`30.46 %`** (`30.4583 %`) | `4.29 %` | **`0.00 %` (Imposible)** | **`10.43 %`** (`10.4305 %`) |
 | **Probabilidad de llevar `3+ Pitos`** | `2.04 %` | **`0.00 %` (Imposible)** | **`3.60 %`** (`3.6009 %`) | `0.16 %` | **`0.00 %` (Imposible)** | **`0.39 %`** (`0.3853 %`) |
-| **Probabilidad total de llevar `JUEGO` ($\ge 31$)** | `26.75 %` | **`20.65 %`** (`20.6452 %`) | **`31.43 %`** (`31.4291 %`) | `12.82 %` | **`9.05 %`** (`9.0476 %`) | **`18.22 %`** (`18.2168 %`) |
+| **Probabilidad total de llevar `JUEGO` ( $\ge 31$ )** | `26.75 %` | **`20.65 %`** (`20.6452 %`) | **`31.43 %`** (`31.4291 %`) | `12.82 %` | **`9.05 %`** (`9.0476 %`) | **`18.22 %`** (`18.2168 %`) |
 | **Probabilidad exacta de llevar `31`** | `9.17 %` | **`9.03 %`** (`9.0323 %`) | `9.28 %` (`9.2825 %`) | `3.33 %` | `3.33 %` (`3.3333 %`) | `3.32 %` (`3.3165 %`) |
 | **Probabilidad exacta de llevar `32`** | `2.89 %` | `3.23 %` (`3.2258 %`) | `2.63 %` (`2.6301 %`) | `2.55 %` | `1.90 %` (`1.9048 %`) | `3.48 %` (`3.4760 %`) |
 | **Probabilidad exacta de llevar `40`** | `1.99 %` | **`0.00 %` (Imposible)** | **`3.52 %`** (`3.5196 %`) | `0.54 %` | **`0.00 %` (Imposible)** | **`1.32 %`** (`1.3154 %`) |
@@ -461,9 +464,12 @@ Aunque el desplazamiento es sutil, cierra el círculo de información entre los 
 
 ¿Cuántas manos necesita `EXTREMA` para radiografiar psicológicamente a un desconocido sin hacer trampas? **Menos de cinco manos.** En `public-table-memory.ts`, cada decisión pública (cortar o dar Mus, abrir en `NO_BET`, abandonar ante envite y mostrar cartas ligeras `< 0.33` tras apostar en un recuento legal) actualiza cuatro estimadores Beta-Binomiales en línea:
 
+
 $$
 \hat{\theta} _ {\text{cut}} = \frac{c + 1.50}{n _ {\text{mus}} + 5}, \quad \hat{\theta} _ {\text{aggr}} = \frac{a + 1.92}{n _ {\text{nobet}} + 6}, \quad \hat{\theta} _ {\text{fold}} = \frac{f + 4.44}{n _ {\text{def}} + 6}, \quad \hat{\theta} _ {\text{bluff}} = \frac{b _ {\text{lig}} + 0.48}{n _ {\text{sd}} + 4}, \quad w = \frac{N _ {\text{obs}}}{N _ {\text{obs}} + 14}
 $$
+
+
 
 Al cabo de apenas **5 manos** (`~25` a `30` micro-observaciones públicas entre Mus, lances y dos o tres recuentos), el peso muestral alcanza **`w = 0.6500` a `0.6818`** (dos tercios de la confianza asintótica total!). La tabla siguiente (`block5_cardRemovalAndAdaptation.adaptationMatrix`) certifica cómo recalibra el motor sus gatillos exactos frente a los cuatro arquetipos rivales y los dos extremos de compañero:
 
@@ -502,7 +508,7 @@ Al cabo de apenas **5 manos** (`~25` a `30` micro-observaciones públicas entre 
   3. **Rigidez en `4 Reyes`:** El jugador acostumbrado a `8 Reyes` corta mal y tira las 4 cartas el `40.38 %` de las veces en `4 Reyes`; castígale abriendo desde el **`47.99 %`**.
 
 #### 4. Supervivencia al Propio Compañero (`COMPA_GATILLO_FACIL` vs `COMPA_PIEDRERO`)
-En partida real de peña o sala abierta, la mitad de las veces tu mayor enemigo está sentado **frente a ti**. `EXTREMA` demostró en `6 144` vacas mixtas (`55.31 %` de victoria sustituyendo una sola silla frente a `OPTIMA`, $p = 7.06 \times 10^{-24}$) cómo sobrevivir a ambos extremos:
+En partida real de peña o sala abierta, la mitad de las veces tu mayor enemigo está sentado **frente a ti**. `EXTREMA` demostró en `6 144` vacas mixtas (`55.31 %` de victoria sustituyendo una sola silla frente a `OPTIMA`, $p = 7.06 \times 10^{-24}$ ) cómo sobrevivir a ambos extremos:
 
 - **Con un compañero gatillo-fácil y farolero (`COMPA_GATILLO_FACIL`, `cutRate = 65.38 %`, `bluffRate = 49.78 %`):**
   1. **Endurece tu propio corte en Mano (`1.8794 -> 1.9200`):** Como él ya corta con cualquier pretexto, cuando por milagro te llega el Mus debes exigir manos más selectas (`partnerCompensationGain = 0.1544`).

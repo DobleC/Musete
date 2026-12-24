@@ -1,7 +1,7 @@
 # Guía Maestra del Mus Óptimo — Índice General, Manifiesto Aplicado y Chuleta Ejecutiva de Bolsillo
 
 **Colección Completa de Estrategia Cuantitativa (`Musete`):**
-- **Índice Maestro y Bloque 8 (este documento):** [Índice Maestro](./GUIA_MAESTRA_MUS_OPTIMO.md)
+- **Índice Maestro y Bloque 0 (este documento):** [Índice Maestro](./GUIA_MAESTRA_MUS_OPTIMO.md)
 - **Volumen I (`Bloques 1 y 2`):** [Tomo I: Corte, Descarte y Mazo](./01_CORTE_DESCARTE_Y_MAZO.md)
 - **Volumen II (`Bloques 3 y 6`):** [Tomo II: Sinergia de Pareja y Señas](./02_SINERGIA_PAREJA_Y_SENAS.md)
 - **Volumen III (`Bloques 4 y 5`):** [Tomo III: Ataque, Defensa y Lectura Rival](./03_ATAQUE_DEFENSA_Y_LECTURA_RIVAL.md)
@@ -16,9 +16,9 @@ Durante siglos, el Mus español se ha enseñado por tradición oral entre cafés
 
 Para separar de una vez por todas el folclore de la verdad matemática —respetando a rajatabla la información oculta reglamentaria (`projectPlayerView`, cero lectura de cartas ajenas ni de orden de mazo)—, el motor de **Musete** levantó el **Gran Coliseo Estocástico**:
 
-- **`91 390` repartos iniciales exactos ($\binom{40}{4}$):** Evaluados exhaustivamente sobre los `331` arquetipos canónicos de **`8 Reyes`** (*Cerdos*, con *La Rebonita*) y los `716` arquetipos canónicos de **`4 Reyes`**, cruzando las $2^4 - 1 = 15$ máscaras posibles de descarte con el mazo residual exacto ($\binom{36}{k}$).
-- **`234 208` vacas completas simuladas (`> 10 000 000` de manos):** Ejecutadas mediante **Vacas Espejo Pareadas** (*Common Random Numbers*, donde ambas parejas juegan exactamente las mismas secuencias de cartas en asientos invertidos) sobre las **$2^7 = 128$ combinaciones reglamentarias** de modalidad (`8 Reyes` / `4 Reyes`), tanteo (`40` / `30` piedras), duración (`3` / `5` juegos), señas (`Táctil` / `Físico`), *Mus corrido y sin señas*, *La Rebonita* y *El Perete*.
-- **`9 789 005` piedras auditadas fuera de muestra (`holdout`):** Donde la 5.ª inteligencia artificial evolutiva **`EXTREMA` (`1833.1` Elo)** batió a la maestra clásica **`OPTIMA` (`1744.6` Elo)** en el **`64.84 %`** de las vacas (`515` barridos espejo frente a `59`, razón `8.73 : 1`, $p = 2.16 \times 10^{-80}$) y aplastó al conjunto de los cuatro arquetipos rivales en el **`79.62 %`** de las vacas (`10 752` series puras `2 contra 2`).
+- **`91 390` repartos iniciales exactos ( $\binom{40}{4}$ ):** Evaluados exhaustivamente sobre los `331` arquetipos canónicos de **`8 Reyes`** (*Cerdos*, con *La Rebonita*) y los `716` arquetipos canónicos de **`4 Reyes`**, cruzando las $2^4 - 1 = 15$ máscaras posibles de descarte con el mazo residual exacto ( $\binom{36}{k}$ ).
+- **`234 208` vacas completas simuladas (`> 10 000 000` de manos):** Ejecutadas mediante **Vacas Espejo Pareadas** (*Common Random Numbers*, donde ambas parejas juegan exactamente las mismas secuencias de cartas en asientos invertidos) sobre las $2^7 = 128$ **combinaciones reglamentarias** de modalidad (`8 Reyes` / `4 Reyes`), tanteo (`40` / `30` piedras), duración (`3` / `5` juegos), señas (`Táctil` / `Físico`), *Mus corrido y sin señas*, *La Rebonita* y *El Perete*.
+- **`9 789 005` piedras auditadas fuera de muestra (`holdout`):** Donde la 5.ª inteligencia artificial evolutiva **`EXTREMA` (`1833.1` Elo)** batió a la maestra clásica **`OPTIMA` (`1744.6` Elo)** en el **`64.84 %`** de las vacas (`515` barridos espejo frente a `59`, razón `8.73 : 1`, $p = 2.16 \times 10^{-80}$ ) y aplastó al conjunto de los cuatro arquetipos rivales en el **`79.62 %`** de las vacas (`10 752` series puras `2 contra 2`).
 
 ### La Prueba Definitiva contra el Mito de *«En el Mus Mandan las Cartas»*
 
@@ -71,9 +71,9 @@ Cambiar en sala el interruptor de **`8 Reyes`** (*Cerdos*, donde el `3` funciona
 | **Naipes de valor `10` para Juego** | **`40.00 %`** (`16 / 40`) | **`30.00 %`** (`12 / 40`) | Tirar `1` naipe con `30` puntos liga mucho más Juego en `8R`. |
 | **Frecuencia inicial individual de `PARES`** | **`56.58 %`** (`51 708 / 91 390`) | **`41.18 %`** (`37 635 / 91 390`) | En `4R`, cobrar Pares sin rival sube del `25.29 %` al **`38.51 %`**. |
 | — Desglose `Par` / `Medias` / `Duples` | `47.90 %` / **`4.87 %`** / `3.81 %` | `37.82 %` / **`1.58 %`** / **`1.78 %`** | En `4R`, las `Medias` (`1.58 %`) son **más raras** que los `Duples` (`1.78 %`). |
-| **Frecuencia inicial individual de `JUEGO` ($\ge 31$)** | **`26.75 %`** (`31` = **`9.17 %`**) | **`12.82 %`** (`31` = **`3.33 %`**) | Un `31` en Postre choca casi `3x` más contra otro `31` en `8R`. |
+| **Frecuencia inicial individual de `JUEGO` ( $\ge 31$ )** | **`26.75 %`** (`31` = **`9.17 %`**) | **`12.82 %`** (`31` = **`3.33 %`**) | Un `31` en Postre choca casi `3x` más contra otro `31` en `8R`. |
 | **Frecuencia inicial de Mano Ciega (`CIEGO`)** | **`3.08 %`** (`2 816 / 91 390`) | **`18.49 %`** (`16 896 / 91 390`) | En `4R` la basura pura es **`6 veces` más frecuente**: da Mus paciente en Postre. |
-| **Umbral `EXTREMA` de Corte (`Mano` vs `Postre`, EV)** | **`1.8794`** vs **`2.4867`** ($\Delta = +0.607$) | **`1.9521`** vs **`2.9045`** ($\Delta = +0.952$) | Brecha posicional récord en `4R`: corta ágil en Mano, filtra duro en Postre. |
+| **Umbral `EXTREMA` de Corte (`Mano` vs `Postre`, EV)** | **`1.8794`** vs **`2.4867`** ( $\Delta = +0.607$ ) | **`1.9521`** vs **`2.9045`** ( $\Delta = +0.952$ ) | Brecha posicional récord en `4R`: corta ágil en Mano, filtra duro en Postre. |
 | **Tasa de Corte en Mazo Virgen (`40` pts: `Mano` / `Postre` / `Corrido R0`)** | `22.58 % / 15.68 % / 22.58 %` | `13.85 % / 8.86 % / 13.72 %` | Tasa empírica global en *holdout*: `27.33 % vs 20.25 %` (`8R`) y `21.70 % vs 14.52 %` (`4R`). |
 | **Umbral de Apertura de Cara (`NO_BET`) / Tras `Paso`** | **`62.97 %`** / **`44.36 %`** | **`47.99 %`** / **`44.36 %`** | En `4R` abre incisivo desde el **`47.99 %`** para cosechar dejadas rivales. |
 | **Ritmo Medio de Puntuación por Mano** | **`8.62` piedras / mano** | **`7.21` piedras / mano** | Las partidas en `4R` son más tácticas, largas y de desgaste. |
@@ -83,7 +83,7 @@ Cambiar en sala el interruptor de **`8 Reyes`** (*Cerdos*, donde el `3` funciona
 
 ---
 
-## 3. Bloque 8 — Chuleta Ejecutiva de Bolsillo: «Las 15 Reglas Cuantitativas de Mesa»
+## 3. Bloque 0 — Chuleta Ejecutiva de Bolsillo: «Las 15 Reglas Cuantitativas de Mesa»
 
 Imprime mentalmente este decálogo ampliado. **Cada una de las 15 reglas lleva incrustado su número exacto del motor `@musete/mus-engine` y de `playbook-stats.json`** para que nunca dudes bajo fuego real:
 
@@ -106,7 +106,7 @@ Imprime mentalmente este decálogo ampliado. **Cada una de las 15 reglas lleva i
    Si eres **Mano** con marcador abierto (`< 34..35` piedras, faltando `> 6` a ambos equipos) y ya portas **`31`**, **`Duples`**, **`Tres Cerdos`** o **`Tres Pitos`** con fuerza autónoma de corte, **corta sin emitir seña (`0 %` en `mano_0_0`)**. Señar antes de cortar tú mismo no ayuda a tu compañero a decidir el Mus y regala tu mano exacta a los dos rivales si te cazan. Reserva la seña en Mano exclusivamente para jugadas medias de consulta o para coordinar el golpe final en *Para salirse* (`36–35`).
 
 5. **La Inflexión del `20 %` de *Caza* (`36.0 %` de Equipo) y el Descarte Complementario (`26.3 %` de Giros):**
-   Dos rivales atentos con probabilidad individual $p _ {\text{caza}} = 0.20$ (`20 %`) interceptan el **`36.00 %`** de tus señas ($1 - (1 - p)^2$; con $p = 0.25$ (`25 %`), cazan el **`43.75 %`**). A partir de $p _ {\text{caza}} \ge 0.20$ (`20 %`), estrangula las señas prescindibles (bajando la emisión en Mano del `24.80 %` al `13.12 %`–`10.14 %`), manteniendo un saldo positivo de **`+0.141` piedras/mano** en silencio. Cuando tu compañero sí seña **`Tres Cerdos`** en `8R`, invierte tu descarte en el **`26.32 %`** de los repartos (`68` manos canónicas: guarda Pitos y busca Juego en vez de solapar Grande); tras seña de **`Tres Pitos`** en `4R`, gira tu descarte en el **`20.86 %`** de los repartos (`98` manos canónicas).
+   Dos rivales atentos con probabilidad individual $p _ {\text{caza}} = 0.20$ (`20 %`) interceptan el **`36.00 %`** de tus señas ( $1 - (1 - p)^2$; con $p = 0.25$ (`25 %`), cazan el **`43.75 %`**). A partir de $p _ {\text{caza}} \ge 0.20$ (`20 %`), estrangula las señas prescindibles (bajando la emisión en Mano del `24.80 %` al `13.12 %`–`10.14 %`), manteniendo un saldo positivo de **`+0.141` piedras/mano** en silencio. Cuando tu compañero sí seña **`Tres Cerdos`** en `8R`, invierte tu descarte en el **`26.32 %`** de los repartos (`68` manos canónicas: guarda Pitos y busca Juego en vez de solapar Grande); tras seña de **`Tres Pitos`** en `4R`, gira tu descarte en el **`20.86 %`** de los repartos (`98` manos canónicas).
 
 6. **El Envite-Cebo del `28.08 %` y la Explotación al `93.60 %` de la Caza Rival:**
    Cuando hablas delante de tu socio con mano floja (`< 45 %`), pero él ya te señó jugada máxima (`31`, `Duples`, `Tres Cerdos` o `Tres Pitos`) sin haber sido cazado, lanza **`Envido 2` de cebo el `28.08 %` de las veces** (`partnerBaitBetFreq = 56.16 % x 0.5`) para provocar el `Quiero` o `Reenvido` rival hacia las fauces de tu compañero. Simétricamente, si **cazas una seña rival**, colapsa su rango al **`93.60 %`** de certeza (`cazaExploitConfidence`): si le cazas `31` o `Duples` al Mano estando tú en Postre con `32` (`12-12-7-1`/`5`), **pide Mus (`0 %` corte)** para romper el matadero anunciado y descuenta sus Cerdos/Pitos bloqueados del mazo del otro rival (*spillover* de `87.60 % -> 94.08 %` en Grande al cazar `Dos Cerdos`!).

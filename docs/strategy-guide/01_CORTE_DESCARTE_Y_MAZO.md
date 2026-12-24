@@ -5,7 +5,7 @@
 ---
 
 > [!IMPORTANT]
-> **Base Empírica Verificada (`0 %` Intuición sin Prueba):** Cada porcentaje, umbral de corte, valor esperado ($\text{EV}$), máscara de descarte y curva de agotamiento de este tomo procede de la enumeración combinatoria exacta de las **`91 390` manos posibles** de la baraja española de `40` naipes ($\binom{40}{4}$), de `20 000` secuencias completas de reciclado físico de mazo por modalidad y del banco *holdout* fuera de muestra del Gran Coliseo Estocástico de **Musete** (`234 208` vacas auditadas, `1 246 538` manos en evaluación ciega), gobernado por el perfil campeón **`CPU · Extrema`** (`1833.1` Elo).
+> **Base Empírica Verificada (`0 %` Intuición sin Prueba):** Cada porcentaje, umbral de corte, valor esperado ( $\text{EV}$ ), máscara de descarte y curva de agotamiento de este tomo procede de la enumeración combinatoria exacta de las **`91 390` manos posibles** de la baraja española de `40` naipes ( $\binom{40}{4}$ ), de `20 000` secuencias completas de reciclado físico de mazo por modalidad y del banco *holdout* fuera de muestra del Gran Coliseo Estocástico de **Musete** (`234 208` vacas auditadas, `1 246 538` manos en evaluación ciega), gobernado por el perfil campeón **`CPU · Extrema`** (`1833.1` Elo).
 
 En una mesa de Mus —sea en el tapete de nogal de una peña o en un campeonato— el `70 %` de las piedras que pierdes en una tarde ya estaban perdidas **antes de pronunciar el primer «Envido»**. Se pierden en dos decisiones silenciosas que duran tres segundos: **cuándo cortar el Mus** según la silla que ocupas y **qué naipes arrojar al centro** cuando la ronda se da Mus. Este primer tomo desmonta los vicios clásicos de bar y te entrega las reglas exactas de bolsillo para dominar ambas fases tanto en **`8 Reyes`** (donde los `12` y los `3` operan como **Cerdos** o Reyes, y los `1` y los `2` operan como **Pitos**) como en **`4 Reyes`** (baraja natural de diez rangos).
 
@@ -33,14 +33,17 @@ Antes de decidir si dices *«No hay Mus»* o *«Mus»*, necesitas grabar a fuego
 
 El optimizador evolutivo de `EXTREMA` cuantificó con precisión quirúrgica esta brecha posicional en su ecuación maestra de corte (marcador abierto, sin señas cazadas):
 
+
 $$
 \text{EV} _ {\text{actual}}(\text{silla}) - \gamma _ {\text{robo}} \cdot \max\!\big(0,\ \text{EV} _ {\text{tras robo}} - \text{EV} _ {\text{actual}}\big) \ge \Theta(\text{silla},\ \text{tanteo},\ \text{contexto})
 $$
 
+
+
 donde los parámetros campeones revelan la distancia abismal entre abrir la mano y cerrarla:
 
-- **En `8 Reyes`:** $\Theta _ {\text{Mano}} = \mathbf{1.8794}$ frente a $\Theta _ {\text{Postre}} = \mathbf{2.4867}$ (brecha de **`+0.6073` piedras de EV**, con descuento de mejora $\gamma _ {\text{robo, 8R}} = \mathbf{0.3026}$).
-- **En `4 Reyes`:** $\Theta _ {\text{Mano}} = \mathbf{1.9521}$ frente a $\Theta _ {\text{Postre}} = \mathbf{2.9045}$ (brecha récord de **`+0.9524` piedras de EV**, casi una piedra entera de exigencia extra en el Postre, con $\gamma _ {\text{robo, 4R}} = \mathbf{0.1117}$).
+- **En `8 Reyes`:** $\Theta _ {\text{Mano}} = \mathbf{1.8794}$ frente a $\Theta _ {\text{Postre}} = \mathbf{2.4867}$ (brecha de **`+0.6073` piedras de EV**, con descuento de mejora $\gamma _ {\text{robo, 8R}} = \mathbf{0.3026}$ ).
+- **En `4 Reyes`:** $\Theta _ {\text{Mano}} = \mathbf{1.9521}$ frente a $\Theta _ {\text{Postre}} = \mathbf{2.9045}$ (brecha récord de **`+0.9524` piedras de EV**, casi una piedra entera de exigencia extra en el Postre, con $\gamma _ {\text{robo, 4R}} = \mathbf{0.1117}$ ).
 - **Acelerador de partidas a `30` piedras (`score30TempoScale = 1.1398`):** Cuando la sala se configura a `30` tantos (seis amarracos de cinco piedras) en lugar de `40`, cada piedra vale un `+13.98 %` más de partido y el umbral $\Theta$ se divide por **`1.1398`**, adelantando los cortes tácticos para no morir esperando una mano perfecta que llega tarde.
 - **Sillas intermedias y respeto al socio:** El asiento `2` respecto a la Mano pondera $0.48\,(\Theta _ {\text{Mano}} + \Theta _ {\text{Postre}})$ (`2.0957` en `8R`, `2.3312` en `4R`); si su compañero Mano ya pidió `"MUS"`, suma la penalización de respeto **`partnerMusRespect = +0.2270`**. El rival derecho de la Mano (`precIndex = 1`) arranca en $0.54\,(\Theta _ {\text{Mano}} + \Theta _ {\text{Postre}})$ (`2.3577` en `8R`, `2.6226` en `4R`), pero cuando **ambos rivales de la pareja Mano han cantado `"MUS"`**, descuenta **`-0.14`** porque la pareja delantera acaba de confesar debilidad colectiva.
 - **Dinámica en *Mus corrido y sin señas*:** En la vuelta `0` y `1` exige $\Theta _ {\text{Mano}} + \text{cutCorridoOffset}$ (`+0.2092`, esto es, **`2.0886` en `8R`** y **`2.1613` en `4R`**) para no proclamarse Mano a ciegas con jugadas tibias; pero desde la vuelta `2` en adelante rebaja **`corridoRoundDecay = -0.2022`** por cada ronda adicional porque el mazo restante ya viene cargado de figuras.
@@ -185,7 +188,7 @@ Solo tienes permiso matemático para darte Mus camuflado si marcas **`SÍ` en la
 
 ### 2.1 Anatomía Cuantitativa del Descarte: Por Qué Tirar las 4 Cartas en `4 Reyes` es una Hemorragia
 
-Cuando la ronda se da Mus, `EXTREMA` no usa recetas rígidas: evalúa de forma exacta las $2^4 - 1 = 15$ máscaras de descarte sobre los `36` naipes desconocidos ($\binom{36}{k}$ combinaciones). En el *holdout*, este motor logra la mayor ganancia neta de EV por descarte de todas las CPUs (**`+1.9542` EV en `8 Reyes`** con **`78.78 %`** de manos mejoradas; **`+1.5792` EV en `4 Reyes`** con **`75.03 %`** de mejora, frente al pobre `+1.1898` y `66.08 %` de `ESTANDAR`).
+Cuando la ronda se da Mus, `EXTREMA` no usa recetas rígidas: evalúa de forma exacta las $2^4 - 1 = 15$ máscaras de descarte sobre los `36` naipes desconocidos ( $\binom{36}{k}$ combinaciones). En el *holdout*, este motor logra la mayor ganancia neta de EV por descarte de todas las CPUs (**`+1.9542` EV en `8 Reyes`** con **`78.78 %`** de manos mejoradas; **`+1.5792` EV en `4 Reyes`** con **`75.03 %`** de mejora, frente al pobre `+1.1898` y `66.08 %` de `ESTANDAR`).
 
 Mira la radiografía exacta de cuántas cartas descarta `EXTREMA` frente al aficionado (`ESTANDAR`) según modalidad, posición y urgencia de marcador (`distributions` sobre los `91 390` repartos):
 
@@ -212,7 +215,7 @@ Fíjate en el dato más revelador de toda la tabla: en **`4 Reyes`**, un jugador
 
 Aquí tienes las **23 manos de referencia exactas** extraídas en `playbook-stats.json` (`counterintuitiveHands`). Memoriza los cuatro bloques lógicos en que se agrupan y ganarás casi dos piedras extra de expectativa en cada ronda de Mus:
 
-| # | Mano de Referencia (`Rangos`) | Modalidad | Descarte `ESTANDAR` | `EV` `ESTANDAR` | Descarte Óptimo `EXTREMA` (Mano) | **`EV` `EXTREMA`** | Ganancia Neta ($\Delta\text{EV}$) | Descarte en *Stopper* (`20–38`) | Regla Quirúrgica de Mesa |
+| # | Mano de Referencia (`Rangos`) | Modalidad | Descarte `ESTANDAR` | `EV` `ESTANDAR` | Descarte Óptimo `EXTREMA` (Mano) | **`EV` `EXTREMA`** | Ganancia Neta ( $\Delta\text{EV}$ ) | Descarte en *Stopper* (`20–38`) | Regla Quirúrgica de Mesa |
 | :-: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `1` | **Cerdo + Par 5s + 4** (`[12, 5, 5, 4]`) | `8 Reyes` | `[4]` | `+0.6667` | **`[5, 5, 4]`** | **`+2.2483`** | **`+1.5816`** | `[5, 5, 4]` | **Rompe sin piedad parejas bajas (`4s..7s`) junto a un Cerdo:** guardar `[12, 5, 5]` mata el Juego (`20` base) y te ata a un Par perdedor. Deja el Cerdo solo (`+2.25` vs `+0.67`). |
 | `2` | **Cerdo + Par 5s + 4** (`[12, 5, 5, 4]`) | `4 Reyes` | `[4]` | `+1.4858` | **`[5, 5, 4]`** | **`+2.4808`** | **`+0.9950`** | `[5, 5, 4]` | Incluso en `4 Reyes`, donde el Par de 5s vale más que en `8R`, romperlo y anclar en el Rey puro gana **`+1.00` EV** entero. |
