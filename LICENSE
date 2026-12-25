@@ -1,0 +1,44 @@
+# Licencia de Musete (GNU AGPLv3 + Cláusula de Exclusividad en Tiendas / Commons Clause)
+
+Copyright (c) 2026 Carlos Casado Palomo. Todos los derechos reservados.
+
+El código fuente de **Musete** se publica bajo los términos de la licencia **GNU Affero General Public License v3.0 (AGPL-3.0)**, sujeta a los **Términos Adicionales de Exclusividad en Tiendas de Aplicaciones y Uso Comercial** detallados en la Parte I de este documento.
+
+---
+
+## Parte I — Términos Adicionales: Exclusividad en Tiendas de Aplicaciones y Marca
+
+De conformidad con el titular exclusivo de los derechos de autor del software **Musete**, la concesión de derechos bajo la licencia GNU AGPLv3 queda sujeta a las siguientes restricciones adicionales vinculantes:
+
+1. **Obligación de Mantener el Código Abierto (Copyleft Estricto):**
+   Cualquier persona o entidad que utilice, copie, modifique o distribuya código perteneciente a este proyecto (o cualquier trabajo derivado del mismo, total o parcialmente, incluyendo la ejecución en red o como servicio) está obligada a publicar y poner a disposición el código fuente completo de dicha versión o derivado bajo estos mismos términos de licencia.
+
+2. **Exclusividad de Publicación en Tiendas de Aplicaciones (App Stores):**
+   Sin perjuicio de los derechos de estudio, modificación y redistribución del código fuente, **queda expresamente prohibido a cualquier tercero compilar, empaquetar, subir, publicar o distribuir versiones binarias o instalables de este software (originales o modificadas, gratuitas o de pago) en tiendas o mercados digitales de aplicaciones**, incluyendo de forma enunciativa pero no limitativa:
+   - *Google Play Store*
+   - *Apple App Store*
+   - *Microsoft Store*
+   - *Amazon Appstore*, *Samsung Galaxy Store*, *Huawei AppGallery*, *F-Droid* o cualquier otra tienda o catálogo de distribución de aplicaciones móviles o de escritorio.
+
+   El derecho de publicar y distribuir paquetes compilados de este proyecto en tiendas de aplicaciones queda **reservado única y exclusivamente al autor original (Carlos Casado Palomo)**.
+
+3. **Prohibición de Venta Comercial (Commons Clause):**
+   El software se proporciona de forma abierta para su uso, estudio y mejora comunitaria, pero no se concede licencia para la venta comercial del software ni de servicios de alojamiento o distribución basados sustancialmente en la funcionalidad de este software por parte de terceros sin autorización previa y por escrito del autor original.
+
+4. **Reserva de Marca e Identidad Visual:**
+   Esta licencia no concede ningún derecho sobre el nombre comercial **«Musete»**, el identificador de paquete **`com.musete.app`**, los logotipos ni los activos promocionales de tienda del proyecto.
+
+---
+
+## Parte II — Créditos y Atribuciones de Terceros
+
+- **Baraja Española Vector:** Las ilustraciones vectoriales de los naipes en `apps/client-ui/public/cards/` están basadas en la obra *«Baraja Española Vector»* creada por **electrolex** (`https://www.deviantart.com/electrolex/art/Baraja-Espanola-Vector-(Alpha-X1-Draft)-849333154`).
+- **Tipografías Locales (`.woff2`):** `Fraunces`, `Source Sans 3` e `IBM Plex Mono`, distribuidas bajo licencia abierta *SIL Open Font License 1.1 (OFL-1.1)*.
+
+---
+
+## Parte III — Referencia a la GNU Affero General Public License v3.0 (AGPL-3.0)
+
+Salvo por las restricciones explícitas de la Parte I (Exclusividad en Tiendas de Aplicaciones, Commons Clause y Reserva de Marca), el código fuente se rige por los términos de la **GNU Affero General Public License versión 3** (publicada por la Free Software Foundation el 19 de noviembre de 2007), cuyo texto oficial íntegro puede consultarse en:
+
+https://www.gnu.org/licenses/agpl-3.0.txt

@@ -19,10 +19,12 @@
    - [7.2 Escritorio — Windows (.exe autónomo, NSIS y MSI)](#72-escritorio--windows-exe-autónomo-nsis-y-msi)
    - [7.3 Escritorio — macOS (.app, .dmg y Universal Binary)](#73-escritorio--macos-app-dmg-y-universal-binary)
    - [7.4 Escritorio — Linux (.deb, .rpm y .AppImage)](#74-escritorio--linux-deb-rpm-y-appimage)
-   - [7.5 Móvil — Android (.apk y .aab)](#75-móvil--android-apk-y-aab)
+   - [7.5 Móvil — Android (.apk y .aab para Google Play)](#75-móvil--android-apk-y-aab-para-google-play)
    - [7.6 Móvil — iOS (.ipa y Xcode)](#76-móvil--ios-ipa-y-xcode)
+   - [7.7 Generación Automatizada de Iconos Multiplataforma y Activos de Play Store](#77-generación-automatizada-de-iconos-multiplataforma-y-activos-de-play-store)
 8. [Verificación, Gobernanza y Pruebas](#8-verificación-gobernanza-y-pruebas)
-9. [Documentación Técnica del Repositorio](#9-documentación-técnica-del-repositorio)
+9. [Documentación Técnica y Wiki Oficial](#9-documentación-técnica-y-wiki-oficial)
+10. [Créditos, Atribuciones y Licencia](#10-créditos-atribuciones-y-licencia)
 
 ---
 
@@ -265,12 +267,12 @@ pnpm dlx @tauri-apps/cli build
 
 ---
 
-### 7.5 Móvil — Android (`.apk` y `.aab`)
+### 7.5 Móvil — Android (`.apk` y `.aab` para Google Play)
 
 El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `src-tauri/gen/android/` junto con las *capabilities* móviles (`src-tauri/capabilities/mobile.json`):
-- `AndroidManifest.xml` con todos los permisos requeridos para partidas locales sin Internet (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` para mDNS, `WAKE_LOCK` y `android:usesCleartextTraffic="true"` para WebSockets LAN).
+- `AndroidManifest.xml` con todos los permisos requeridos para partidas locales sin Internet (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` para mDNS, `WAKE_LOCK` y `android:usesCleartextTraffic="true"` para WebSockets LAN) y sin `LEANBACK_LAUNCHER` para evitar requisitos de Android TV en Play Store.
 - `BuildTask.kt` adaptado para copiar automáticamente la librería nativa `libmusete_lib.so` a `jniLibs/` en Windows sin exigir privilegios de administrador ni *Modo Desarrollador* para enlaces simbólicos (*symlinks*).
-- `app/build.gradle.kts` configurado para producir un `.apk` firmado e instalable directamente en dispositivos físicos.
+- `app/build.gradle.kts` configurado con `targetSdk = 35`, `compileSdk = 36`, `ndk { debugSymbolLevel = "FULL" }` y soporte automático de firma de producción mediante `src-tauri/gen/android/keystore.properties` (con respaldo a firma `debug` si aún no se ha generado el keystore local).
 
 > **Importante:** No necesitas ejecutar `tauri android init` (hacerlo sobrescribiría la configuración de `AndroidManifest.xml`, `build.gradle.kts` y `BuildTask.kt`).
 
@@ -279,25 +281,31 @@ El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `
    rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
    ```
 
-2. **Compilar el `.apk` firmado para móviles ARM64 (`arm64-v8a` / `aarch64`) con un solo comando:**
-   El script `scripts/build-android.mjs` autodetecta las rutas locales de `JAVA_HOME` (OpenJDK 17), `ANDROID_HOME` (`%LOCALAPPDATA%\Android\Sdk`) y `NDK_HOME`, empaqueta el frontend web, compila `libmusete_lib.so` en modo `release` y ensambla el APK con Gradle:
+2. **Generar la clave de firma de subida para Google Play (`upload-keystore.jks`, solo la primera vez):**
+   ```bash
+   pnpm run android:keystore
+   ```
+   Crea `src-tauri/gen/android/upload-keystore.jks` y `src-tauri/gen/android/keystore.properties` (ambos excluidos de Git en `.gitignore`). Haz una copia de seguridad segura de ambos archivos fuera del ordenador.
+
+3. **Compilar el paquete oficial `.aab` (Android App Bundle) firmado para Google Play Console:**
+   ```bash
+   pnpm run build:android-aab
+   ```
+   - **AAB firmado listo para subir a Google Play Console:**
+     `src-tauri/gen/android/app/build/outputs/bundle/arm64Release/app-arm64-release.aab`
+   - *(Si solo has cambiado iconos o recursos Android y no has tocado código Rust/Web, puedes reempaquetar rápido añadiendo `-- --skip-rust`).*
+
+4. **Compilar el `.apk` firmado para instalar directamente en teléfonos (`arm64-v8a`):**
    ```bash
    pnpm run build:android
    ```
    - **APK firmado listo para instalar:**
      `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk`
 
-3. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
+5. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
    ```bash
    pnpm exec tauri android dev
    ```
-
-4. **Compilar paquetes universales multi-arquitectura (`.apk` universal o `.aab` para Google Play):**
-   ```bash
-   pnpm exec tauri android build
-   ```
-   - **Salida APK Universal:** `src-tauri/gen/android/app/build/outputs/apk/universal/release/`
-   - **Salida AAB (Google Play):** `src-tauri/gen/android/app/build/outputs/bundle/universalRelease/`
 
 ---
 
@@ -326,6 +334,37 @@ La compilación para iPhone y iPad requiere **macOS** con **Xcode** y **CocoaPod
    pnpm dlx @tauri-apps/cli ios build
    ```
    - **Salida IPA:** `src-tauri/gen/apple/build/arm64/Musete.ipa`
+
+---
+
+### 7.7 Generación Automatizada de Iconos Multiplataforma y Activos de Play Store
+
+Todos los iconos de la aplicación (Android, iOS, Escritorio y Web/PWA), el banner promocional (*Feature Graphic*) y las capturas de pantalla de alta resolución para Google Play se generan de forma 100 % programática y reproducible mediante **Playwright** a partir del propio código del proyecto:
+
+- **Scripts responsables (`scripts/`):**
+  - `scripts/play-store-branding-templates.mjs` — Define las plantillas HTML/CSS del icono (versión móvil a sangre y versión escritorio/web con borde amarillo de tapete redondeado), del *Feature Graphic* (`1024×500`), del empaquetador binario `.ico` y de los textos de la ficha (`PLAY_STORE_FICHA_ES.md`).
+  - `scripts/play-store-icon-exporter.mjs` — Renderiza el lienzo maestro y exporta automáticamente:
+    - **Móvil (sin borde exterior):** `.artifacts/play-store/icon-512x512.png`, `src-tauri/gen/android/app/src/main/res/mipmap-{mdpi..xxxhdpi}/ic_launcher*.png` (incluyendo `ic_launcher_foreground.png` adaptativo con fondo transparente) y los 18 tamaños `src-tauri/icons/ios/AppIcon-*.png`.
+    - **Escritorio y Miniatura Web (con borde amarillo redondeado):** `src-tauri/icons/{icon.png,icon.ico,128x128*,32x32.png,Square*Logo.png,StoreLogo.png}` y `apps/client-ui/public/{icon-512.png,icon-192.png,favicon.ico}`.
+  - `scripts/play-store-match-scenarios.mjs` — Construye instantáneas deterministas con semillas, manos, posiciones de mazo y formaciones de monedas distintas para cada captura de mesa con los 4 jugadores humanos (*Carlos*, *Laura*, *Paloma* y *Jimena*).
+  - `scripts/generate-play-store-assets.mjs` — Orquestador principal de Playwright.
+
+- **Comandos de generación:**
+  ```bash
+  # Asegúrate primero de tener compilado el frontend web:
+  pnpm run build:web
+
+  # 1. Generar TODO (iconos multiplataforma + Feature Graphic + 7 capturas móvil 1080x1920 + 7 tablet 2560x1600):
+  pnpm run playstore:assets
+
+  # 2. Regenerar SOLO los iconos multiplataforma (Android/iOS/Desktop/Web) y el Feature Graphic (1024x500):
+  node scripts/generate-play-store-assets.mjs --only-brand
+
+  # 3. Regenerar SOLO las capturas de mesa activa (04 a 07 en móvil y tablet):
+  node scripts/generate-play-store-assets.mjs --only-table
+  ```
+- **Política de Privacidad Estática (GitHub Pages):**
+  - El archivo `docs/privacy/index.html` se publica automáticamente en `https://doblec.github.io/Musete/` mediante el workflow `.github/workflows/deploy-pages.yml`.
 
 ---
 
@@ -371,3 +410,16 @@ Para profundizar en las decisiones de ingeniería y el sistema de diseño del re
 - [`docs/architecture/LAN_HOTSPOT_PLAYBOOK.md`](./docs/architecture/LAN_HOTSPOT_PLAYBOOK.md) — Guía operativa y técnica de subredes en modo Hotspot sin Internet.
 - [`docs/ui-audit/DESIGN_SYSTEM_MUSETE.md`](./docs/ui-audit/DESIGN_SYSTEM_MUSETE.md) — Tokens visuales congelados, tipografía offline y anatomía espacial `100dvh`.
 - [`docs/adr/`](./docs/adr) — *Architecture Decision Records* (`ADR-001` a `ADR-005`: elección de stack, reductor puro, Host autoridad con relay Rust, transporte LAN/Hotspot y señas presenciales vs. táctiles).
+
+---
+
+## 10. Créditos, Atribuciones y Licencia
+
+### Créditos y Atribuciones
+- **Baraja Española Vectorial (`apps/client-ui/public/cards/`):** Las ilustraciones vectoriales de los 49 naipes están basadas en el proyecto **[Baraja Española Vector](https://www.deviantart.com/electrolex/art/Baraja-Espanola-Vector-(Alpha-X1-Draft)-849333154)** de **electrolex**.
+- **Vocabulario y Léxico de Mesa:** El glosario de jugadas tradicionales está inspirado en la recopilación de *Amigos del Mus de Tembleque*.
+
+### Licencia (`LICENSE`)
+El código fuente de **Musete** se distribuye bajo licencia **GNU Affero General Public License v3.0 (`AGPL-3.0`) con Cláusula Adicional de Exclusividad en Tiendas de Aplicaciones y Uso Comercial (`Commons Clause`)**. Consulta el archivo [`LICENSE`](./LICENSE) en la raíz del repositorio para conocer los términos completos:
+- **Copyleft obligatorio:** Cualquier obra derivada, modificación o redistribución del código fuente debe mantenerse libre y publicarse bajo los mismos términos de código abierto.
+- **Exclusividad en tiendas oficiales:** Queda prohibida la publicación, distribución o venta de compilaciones o paquetes de la aplicación (con o sin modificaciones) en tiendas de aplicaciones (*Google Play Store*, *Apple App Store*, *Microsoft Store*, *Amazon Appstore* u otras plataformas equivalentes) por parte de terceros sin autorización escrita del autor original, quien retiene dicho derecho en exclusiva.

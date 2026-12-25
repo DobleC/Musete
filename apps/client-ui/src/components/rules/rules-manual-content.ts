@@ -78,6 +78,8 @@ export const RULES_CHAPTERS: readonly [
         body: "En 4 Reyes cada naipe conserva su índice impreso (los 3 valen tres y los 2 valen dos). Además, la variante de El Perete (4, 5, 6 y 7 de cualquier palo) viene activa por defecto en la sala: cuando sale un Perete, tras descubrirse las cartas hay una pausa de 2 segundos en la que el jugador dice «¡Perete!» y pasa a hablar antes que todo el mundo para decidir si corta o se da Mus; si se da Mus, el Mus queda obligado para toda la mesa sin que nadie pueda cortar, aunque los demás no tiren ninguna carta (0 cartas) y por tanto no roben ninguna.",
       },
     ],
+    callout:
+      "Ilustraciones de los naipes basadas en el proyecto «Baraja Española Vector» de electrolex.",
   },
   {
     id: "mus-corrido",

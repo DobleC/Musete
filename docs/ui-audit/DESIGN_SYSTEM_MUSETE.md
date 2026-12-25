@@ -257,4 +257,18 @@ El hook `useResponsiveTable()` escucha `window.resize` y `window.visualViewport`
 2. **`"landscape-compact"`** (`height <= 540 && width > height`, ej. móvil girado `844×390`):
    - Renderiza `LandscapeTableLayout.tsx` bloqueado a `100dvh` sin cabecera superior (usando `FloatingTableMenu` y `FloatingSignalsTrigger`), rivales a los lados, compañero arriba con `TableCoinCluster` sobre el paño, y zona inferior con la Mano propia, `LanceProgressStrip` + `HandTurnCounterBadge` (`Mano / Juego / Vaca`) y `BettingActionBar` para no superar nunca los `390px` de altura.
 3. **`"desktop-table"`** (`width >= 768 && height > 540`, ej. `1024×768`, `1280×800`):
-   - Renderiza `DesktopTableLayout.tsx` en cruz amplia enmarcada en nogal (`max-w-6xl`), formaciones físicas de monedillas sobre el paño (`TableCoinCluster`), naipes `108×166px` y atajos de teclado opcionales con `:focus-visible` nítido en latón (`2px solid var(--color-brass-400)`).
+   - Renderiza `DesktopTableLayout.tsx` en cruz amplia enmarcada en nogal (`max-w-6xl`), formaciones físicas de monedillas sobre el paño (`TableCoinCluster`), naipes `108×166px`, fila inferior derecha alineada horizontalmente por su base (`TableSeatAvatar` + `LanceProgressStrip` + `HandTurnCounterBadge`) y atajos de teclado opcionales con `:focus-visible` nítido en latón (`2px solid var(--color-brass-400)`).
+
+---
+
+## 7. Pipeline Automatizado de Iconos Multiplataforma y Activos de Tienda (`scripts/play-store-*.mjs`)
+
+Todos los iconos de **Musete** y los activos gráficos de tienda se generan programáticamente con **Playwright** a partir de los SVGs y fuentes `.woff2` locales del proyecto (nunca a mano ni con `tauri icon`):
+
+1. **Plantillas de Marca (`scripts/play-store-branding-templates.mjs`):**
+   - `buildAppIconHtml({ size, foregroundOnly, desktopFrame })`: compone el As de Oros (`oros_1.svg`) inclinado `-8deg` junto a una monedilla de plata y otra de cobre sin números en su interior.
+     - **Variante Móvil (`desktopFrame: false`):** tapete verde radial a sangre (`#1E7A46 -> #083B1E`), usado en Google Play (`icon-512x512.png`), Android (`mipmap-mdpi..xxxhdpi`) e iOS (`src-tauri/icons/ios/AppIcon-*.png`).
+     - **Variante Escritorio y Miniatura Web (`desktopFrame: true`):** enmarcada dentro del borde amarillo redondeado de tapete (`#F09819`), exportada a `src-tauri/icons/{icon.png,icon.ico,128x128*,32x32.png,Square*Logo.png}` y a `apps/client-ui/public/{icon-512.png,icon-192.png,favicon.ico}`.
+   - `buildFeatureGraphicHtml()`: compone el banner oficial de `1024×500 px` con el titular `Musete` en `Fraunces`, el abanico de *La Rebonita* (`7B`, `7C`, `7E`, `10O`), el triángulo superior de 3 fichas de plata y las 3 insignias informativas.
+2. **Exportador y Escenarios (`scripts/play-store-icon-exporter.mjs`, `scripts/play-store-match-scenarios.mjs` y `scripts/generate-play-store-assets.mjs`):**
+   - Ejecutable mediante `pnpm run playstore:assets` (o con `--only-brand` / `--only-table`), produciendo todos los iconos del repositorio y las capturas `1080×1920` (móvil) y `2560×1600` (tablet) en `.artifacts/play-store/`.
