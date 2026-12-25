@@ -23,6 +23,7 @@ export interface LobbySeatCardProps {
   readonly occ: SeatOccupant;
   readonly isMe: boolean;
   readonly isHostViewer: boolean;
+  readonly onlyCpuSeats?: boolean | undefined;
   readonly hostSeat: SeatIndex;
   readonly isPressing: boolean;
   readonly isDraggingSource: boolean;
@@ -64,6 +65,7 @@ export function LobbySeatCard({
   occ,
   isMe,
   isHostViewer,
+  onlyCpuSeats = false,
   hostSeat,
   isPressing,
   isDraggingSource,
@@ -216,6 +218,7 @@ export function LobbySeatCard({
           occ={occ}
           canMoveHereAsGuest={canMoveHereAsGuest}
           canHostConfigureBot={canHostConfigureBot}
+          onlyCpuSeats={onlyCpuSeats}
           onSelectSeat={onSelectSeat}
           onConfigureBot={onConfigureBot}
         />

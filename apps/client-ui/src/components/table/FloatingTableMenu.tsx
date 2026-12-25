@@ -10,6 +10,8 @@ import { useSessionStore } from "../../store/use-session-store.js";
 import { SpeedGaugeIcon } from "../icons/CoinIcons.js";
 import {
   BarajaIcon,
+  PiedraIcon,
+  QrStampIcon,
   ReglamentoBookIcon,
 } from "../icons/MusIcons.js";
 
@@ -23,6 +25,7 @@ export interface FloatingTableMenuProps {
   readonly muted: boolean;
   readonly onToggleMute: () => void;
   readonly onOpenRules: () => void;
+  readonly onOpenQrInvite?: (() => void) | undefined;
   readonly onLeave?: (() => void) | undefined;
 }
 
@@ -43,6 +46,7 @@ export function FloatingTableMenu({
   muted,
   onToggleMute,
   onOpenRules,
+  onOpenQrInvite,
   onLeave,
 }: FloatingTableMenuProps) {
   const {
@@ -77,8 +81,6 @@ export function FloatingTableMenu({
   const ourGames = gamesWon[viewerTeam];
   const rivalGames = gamesWon[rivalTeam];
   const speedLabel = formatAnimationSpeedLabel(animationSpeed);
-  const speedIconClass =
-    animationSpeed === "OFF" ? "text-ivory-300" : "text-brass-400";
   const soundIcon = muted ? (
     <VolumeX className="h-4 w-4 text-terracotta-400" />
   ) : (
@@ -164,7 +166,7 @@ export function FloatingTableMenu({
               aria-label={`Velocidad de animaciones: ${speedLabel}`}
               className={MENU_ITEM_CLASS}
             >
-              <SpeedGaugeIcon size={16} className={speedIconClass} />
+              <SpeedGaugeIcon size={16} className="text-brass-400" />
               <span>Velocidad: {speedLabel}</span>
             </button>
           )}
@@ -177,7 +179,7 @@ export function FloatingTableMenu({
             aria-label={`Puntuaciones de jugadas: ${showHandPoints ? "Activadas" : "Desactivadas"}`}
             className={MENU_ITEM_CLASS}
           >
-            <BarajaIcon
+            <PiedraIcon
               size={16}
               className={showHandPoints ? "text-brass-400" : "text-ivory-300"}
             />
@@ -185,6 +187,22 @@ export function FloatingTableMenu({
               Puntuaciones: {showHandPoints ? "Activadas" : "Desactivadas"}
             </span>
           </button>
+
+          {onOpenQrInvite && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="open-table-qr-invite-button"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenQrInvite();
+              }}
+              className={MENU_ITEM_CLASS}
+            >
+              <QrStampIcon size={16} className="text-brass-400" />
+              <span>Código QR de la sala</span>
+            </button>
+          )}
 
           {onLeave && (
             <button

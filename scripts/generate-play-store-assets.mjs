@@ -26,6 +26,7 @@ const distDir = path.join(rootDir, "apps/client-ui/dist");
 const outDir = path.join(rootDir, ".artifacts/play-store");
 const phoneDir = path.join(outDir, "phone-screenshots");
 const tabletDir = path.join(outDir, "tablet-10in-screenshots");
+const desktopDir = path.join(outDir, "desktop-16x9-screenshots");
 
 if (!fs.existsSync(path.join(distDir, "index.html"))) {
   console.error(
@@ -39,11 +40,14 @@ if (!onlyTable && !onlyBrand) {
 }
 fs.mkdirSync(phoneDir, { recursive: true });
 fs.mkdirSync(tabletDir, { recursive: true });
+fs.mkdirSync(desktopDir, { recursive: true });
 
 // Viewport base 360x640 con deviceScaleFactor 3 => 1080x1920 px exactos (9:16 vertical)
 const PHONE_VP = { width: 360, height: 640 };
 // Viewport base 1280x800 con deviceScaleFactor 2 => 2560x1600 px exactos (16:10 tablet)
 const TABLET_VP = { width: 1280, height: 800 };
+// Viewport base 1280x720 con deviceScaleFactor 1.5 => 1920x1080 px exactos (16:9 desktop/chromebook)
+const DESKTOP_VP = { width: 1280, height: 720 };
 
 async function capturePhoneAndTablet(hostPage, slug) {
   await hostPage.setViewportSize({ width: PHONE_VP.width, height: PHONE_VP.height });
@@ -65,7 +69,34 @@ async function capturePhoneAndTablet(hostPage, slug) {
     path: path.join(tabletDir, `${slug}-2560x1600.png`),
     omitBackground: false,
   });
-  console.log(`  OK Captura Play Store [${slug}] -> 1080x1920 (Phone) + 2560x1600 (Tablet)`);
+
+  await hostPage.setViewportSize({ width: DESKTOP_VP.width, height: DESKTOP_VP.height });
+  await hostPage.evaluate(() => {
+    globalThis.window.dispatchEvent(new globalThis.Event("resize"));
+  });
+  await hostPage.waitForTimeout(220);
+  const rawDesktopBuf = await hostPage.screenshot({ omitBackground: false });
+  const b64Desktop1080p = await hostPage.evaluate(async (src) => {
+    const img = new globalThis.Image();
+    img.src = src;
+    await img.decode();
+    const c = globalThis.document.createElement("canvas");
+    c.width = 1920;
+    c.height = 1080;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, 1920, 1080);
+    return c.toDataURL("image/png").split(",")[1];
+  }, `data:image/png;base64,${rawDesktopBuf.toString("base64")}`);
+  fs.writeFileSync(
+    path.join(desktopDir, `${slug}-1920x1080.png`),
+    Buffer.from(b64Desktop1080p, "base64")
+  );
+
+  console.log(
+    `  OK Captura Play Store [${slug}] -> 1080x1920 (Phone) + 2560x1600 (Tablet) + 1920x1080 (Desktop 16:9)`
+  );
 }
 
 async function loadSnapshotScenarioOnHost(hostPage, baseUrl, snapshot, deliverToHost) {

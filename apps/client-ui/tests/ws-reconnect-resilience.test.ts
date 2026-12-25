@@ -188,6 +188,24 @@ describe("WsClientTransport & HostPeerRegistry LAN Reconnection Resilience (BUG-
     });
 
     expect(controller["peers"].lastProcessedSeqBySeat[2]).toBe(-1);
+
+    // If guest scans the QR from a fresh browser / incognito without reconnectToken, JOIN_ROOM reclaims disconnected seat 2
+    controller.handleInboundEvent({ kind: "peerDisconnected", peerId: "guest-p2" });
+    const disconnectedSeat2 = controller.getLobbyState().seats[2];
+    expect(disconnectedSeat2.kind).toBe("HUMAN");
+    if (disconnectedSeat2.kind === "HUMAN") {
+      expect(disconnectedSeat2.connected).toBe(false);
+    }
+    controller.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "guest-p3-fresh-qr",
+      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "1234", displayName: "Móvil" }),
+    });
+    expect(controller["peers"].getSeatByPeer("guest-p3-fresh-qr")).toBe(2);
+    const reconnectedSeat2 = controller.getLobbyState().seats[2];
+    if (reconnectedSeat2.kind === "HUMAN") {
+      expect(reconnectedSeat2.connected).toBe(true);
+    }
     controller.dispose();
   });
 });

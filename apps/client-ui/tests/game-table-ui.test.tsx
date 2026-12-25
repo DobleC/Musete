@@ -262,7 +262,7 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     act(() => useUiPreferencesStore.getState().setShowHandPoints(true));
   });
 
-  it("toggles animationSpeed and showHandPoints via floating 3-dots menu with Reglamento and sound above speed", () => {
+  it("toggles animationSpeed (x1/x2), showHandPoints and QR invite modal via floating 3-dots menu", () => {
     localStorage.clear();
     useUiPreferencesStore.getState().setShowHandPoints(true);
     setWindowViewport(1280, 800);
@@ -275,10 +275,13 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     fireEvent.click(desktopMenuBtn);
 
     const menuItems = screen.getAllByRole("menuitem").map((el) => el.textContent ?? "");
-    expect(menuItems[0]).toContain("Reglamento del Mus");
-    expect(menuItems[1]).toContain("Silenciar sonido");
-    expect(menuItems[2]).toContain("Velocidad:");
-    expect(menuItems[3]).toContain("Puntuaciones: Activadas");
+    expect(menuItems.slice(0, 5)).toEqual([
+      "Reglamento del Mus",
+      "Silenciar sonido",
+      "Velocidad: Normal (x1)",
+      "Puntuaciones: Activadas",
+      "Código QR de la sala",
+    ]);
 
     const pointsToggle = screen.getByTestId("hand-points-toggle");
     fireEvent.click(pointsToggle);
@@ -288,31 +291,31 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     expect(pointsToggle.textContent).toContain("Puntuaciones: Activadas");
 
     const desktopToggle = screen.getByTestId("animation-speed-toggle");
-    expect(desktopToggle.textContent).toContain("Velocidad: Normal (x1)");
     fireEvent.click(desktopToggle);
     expect(desktopToggle.textContent).toContain("Velocidad: Rápida (x2)");
     expect(localStorage.getItem("musete.animationSpeed")).toBe("FAST");
     fireEvent.click(desktopToggle);
-    expect(desktopToggle.textContent).toContain("Velocidad: Apagadas");
-    expect(localStorage.getItem("musete.animationSpeed")).toBe("OFF");
-    unmount();
-
-    setWindowViewport(360, 780);
-    render(<App />);
-    const menuBtn = screen.getByTestId("table-options-menu-button");
-    expect(menuBtn.closest("main")).not.toBeNull();
-    fireEvent.click(menuBtn);
-    const mobileToggle = screen.getByTestId("animation-speed-toggle");
-    expect(mobileToggle.textContent).toContain("Velocidad: Apagadas");
-    fireEvent.click(mobileToggle);
-    expect(mobileToggle.textContent).toContain("Velocidad: Normal (x1)");
+    expect(desktopToggle.textContent).toContain("Velocidad: Normal (x1)");
     expect(localStorage.getItem("musete.animationSpeed")).toBe("NORMAL");
+
+    fireEvent.click(screen.getByTestId("open-table-qr-invite-button"));
+    expect(screen.getByTestId("table-qr-invite-modal")).toBeDefined();
+    expect(screen.getByTestId("room-pin-badge").textContent).toBe("4040");
     unmount();
 
-    // Non-host guest viewerSeat = 1 cannot see or change animation speed
+    // Non-host guest viewerSeat = 1 cannot see animation speed but sees QR invite when 2+ humans play
     useSessionStore.setState({ role: "GUEST_LAN", assignedSeat: 1, lobby: createMockLobby(), playerView: projectPlayerView(createActiveMatchState(), 1) });
-    render(<App />);
+    const { unmount: unmountGuest } = render(<App />);
     fireEvent.click(screen.getByTestId("table-options-menu-button"));
     expect(screen.queryByTestId("animation-speed-toggle")).toBeNull();
+    expect(screen.getByTestId("open-table-qr-invite-button")).toBeDefined();
+    unmountGuest();
+
+    // Solo match with 1 human + 3 CPUs hides the QR invite button
+    const soloSeats = { ...createMockLobby().seats, 2: { kind: "BOT" as const, seat: 2 as const, displayName: "CPU Compañero", botProfile: "EXTREMA" as const } };
+    useSessionStore.setState({ role: "SOLO_LOCAL", assignedSeat: 0, lobby: { ...createMockLobby(), seats: soloSeats }, playerView: projectPlayerView(createActiveMatchState(), 0) });
+    render(<App />);
+    fireEvent.click(screen.getByTestId("table-options-menu-button"));
+    expect(screen.queryByTestId("open-table-qr-invite-button")).toBeNull();
   });
 });

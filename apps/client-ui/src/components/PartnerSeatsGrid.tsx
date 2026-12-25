@@ -9,6 +9,7 @@ export interface PartnerSeatsGridProps {
   readonly lobby: LobbyState;
   readonly mySeat: SeatIndex | null;
   readonly isHost: boolean;
+  readonly onlyCpuSeats?: boolean | undefined;
   readonly onSelectSeat: (seat: SeatIndex) => void;
   readonly onSwapSeats: (seatA: SeatIndex, seatB: SeatIndex) => void;
   readonly onKickPlayer: (seat: SeatIndex) => void;
@@ -46,6 +47,7 @@ export function PartnerSeatsGrid({
   lobby,
   mySeat,
   isHost,
+  onlyCpuSeats = false,
   onSelectSeat,
   onSwapSeats,
   onKickPlayer,
@@ -78,6 +80,7 @@ export function PartnerSeatsGrid({
               occ={occ}
               isMe={isMe}
               isHostViewer={isHost}
+              onlyCpuSeats={onlyCpuSeats}
               hostSeat={lobby.hostSeat}
               isPressing={pressingSeat === seat}
               isDraggingSource={draggingSeat === seat}

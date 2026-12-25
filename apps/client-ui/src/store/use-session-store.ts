@@ -5,7 +5,7 @@ import { getPlatformAdapter, WsClientTransport, type DiscoveredLanRoom, type Hos
 import { DEFAULT_PLAYER_NAME, HostMatchController, clearHostMatchSnapshot, loadHostMatchSnapshot, type HostMatchSnapshot } from "../host/index.js";
 import { sessionRuntime } from "./session-runtime.js";
 import { useUiPreferencesStore } from "./use-ui-preferences-store.js";
-import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, getSavedDisplayName, getSavedGuestReconnectToken, parseQrRoomParamsFromLocation, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
+import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, getSavedDisplayName, getSavedGuestReconnectToken, getSavedRoomName, parseQrRoomParamsFromLocation, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
 
 export type SessionRole = "NONE" | "HOST_LAN" | "SOLO_LOCAL" | "GUEST_LAN";
 
@@ -130,10 +130,10 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
           controller.handleInboundEvent
         );
       }
-      sessionRuntime.setWakeLockRelease(await adapter.requestWakeLock());
       sessionRuntime.bindTransport(controller.getLocalLoopbackTransport(), (connectionState) => set({ connectionState }), handleServerMessage);
       set({ role, hostServerInfo: serverInfo, selectedQrUrl: serverInfo?.primaryUrl ?? null, errorBanner: null });
       controller.connectLocalHostSession();
+      sessionRuntime.setWakeLockRelease(await adapter.requestWakeLock());
     } catch (err) {
       sessionRuntime.cleanupAll();
       set({ errorBanner: err instanceof Error ? err.message : "Error al iniciar la sala" });
@@ -186,12 +186,12 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
       const pin = formatRoomPin(Math.floor(1000 + Math.random() * 9000));
       const controller = new HostMatchController({
         adapter: getPlatformAdapter(),
-        roomName: "Mesa Solitario",
+        roomName: getSavedRoomName() || "Musete",
         pin,
         hostDisplayName: get().displayName.trim() || DEFAULT_PLAYER_NAME,
         ...(rules ? { initialRules: rules } : {}),
         fillWithBots: true,
-        onInactivityTimeout: handleHostInactivityTimeout,
+        inactivityTimeoutMs: null,
       });
       await launchHostController(controller, "SOLO_LOCAL");
     },

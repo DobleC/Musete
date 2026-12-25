@@ -2,6 +2,7 @@ import { SEATS, type SeatIndex } from "@musete/mus-engine";
 import type { ClientMessage, LobbyState } from "@musete/shared-protocol";
 import {
   findAvailableSeatForJoin,
+  findDisconnectedHumanSeatForRejoin,
   generateReconnectToken,
 } from "./host-lobby-manager.js";
 import {
@@ -109,7 +110,11 @@ export class HostPeerRegistry {
       return { ok: true, seat: existingSeat, lobby };
     }
 
-    const seat = findAvailableSeatForJoin(lobby, msg.preferredSeat);
+    const emptySeat = findAvailableSeatForJoin(lobby, msg.preferredSeat);
+    const disconnectedSeat =
+      emptySeat === null ? findDisconnectedHumanSeatForRejoin(lobby, msg.displayName) : null;
+    const seat = emptySeat ?? disconnectedSeat;
+
     if (seat === null) {
       return {
         ok: false,
@@ -120,6 +125,25 @@ export class HostPeerRegistry {
 
     this.seatTokens[seat] = generateReconnectToken(seat);
     this.bindPeerToSeat(peerId, seat);
+
+    if (disconnectedSeat !== null) {
+      this.lastProcessedSeqBySeat[seat] = -1;
+      const prevOcc = lobby.seats[seat];
+      const updatedLobby: LobbyState =
+        prevOcc.kind === "HUMAN"
+          ? {
+              ...lobby,
+              seats: { ...lobby.seats, [seat]: { ...prevOcc, connected: true } },
+            }
+          : lobby;
+      return {
+        ok: true,
+        seat,
+        lobby: updatedLobby,
+        notifyConnectionChange: { seat, connected: true },
+      };
+    }
+
     const baseName = normalizeBasePlayerName(msg.displayName);
 
     const updatedLobby = recomputeLobbyDisplayNames({

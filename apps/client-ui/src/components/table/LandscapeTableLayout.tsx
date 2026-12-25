@@ -41,6 +41,7 @@ export function LandscapeTableLayout({
   onOpenSignals,
   onToggleMute,
   onOpenRules,
+  onOpenQrInvite,
   onToggleDiscardCard,
   onClearDiscards,
   onDispatchAction,
@@ -81,6 +82,7 @@ export function LandscapeTableLayout({
           muted={muted}
           onToggleMute={onToggleMute}
           onOpenRules={onOpenRules}
+          onOpenQrInvite={onOpenQrInvite}
           onLeave={onLeave}
         />
 

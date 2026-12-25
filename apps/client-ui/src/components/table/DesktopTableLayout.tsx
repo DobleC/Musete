@@ -49,6 +49,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
     onOpenSignals,
     onToggleMute,
     onOpenRules,
+    onOpenQrInvite,
     onToggleDiscardCard,
     onClearDiscards,
     onDispatchAction,
@@ -140,6 +141,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
           muted={muted}
           onToggleMute={onToggleMute}
           onOpenRules={onOpenRules}
+          onOpenQrInvite={onOpenQrInvite}
           onLeave={onLeave}
         />
 

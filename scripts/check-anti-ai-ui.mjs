@@ -131,6 +131,7 @@ const STRICT_MIGRATED_PATHS = new Set([
   path.normalize("apps/client-ui/src/components/table/SeatVoiceBubble.tsx"),
   path.normalize("apps/client-ui/src/components/table/TableCoinCluster.tsx"),
   path.normalize("apps/client-ui/src/components/table/FloatingTableMenu.tsx"),
+  path.normalize("apps/client-ui/src/components/table/TableQrInviteModal.tsx"),
   path.normalize("apps/client-ui/src/components/table/SpanishCard.tsx"),
   path.normalize("apps/client-ui/src/components/table/PlayerHandFan.tsx"),
   path.normalize("apps/client-ui/src/components/table/RivalCardBackFan.tsx"),

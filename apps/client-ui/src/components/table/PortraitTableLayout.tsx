@@ -49,6 +49,7 @@ export interface ActiveTableLayoutProps {
   readonly onOpenSignals: () => void;
   readonly onToggleMute: () => void;
   readonly onOpenRules: () => void;
+  readonly onOpenQrInvite?: (() => void) | undefined;
   readonly onToggleDiscardCard: (cardId: CardId) => void;
   readonly onClearDiscards: () => void;
   readonly onDispatchAction: (action: GameAction) => void;
@@ -72,6 +73,7 @@ export function PortraitTableLayout({
   onOpenSignals,
   onToggleMute,
   onOpenRules,
+  onOpenQrInvite,
   onToggleDiscardCard,
   onClearDiscards,
   onDispatchAction,
@@ -112,6 +114,7 @@ export function PortraitTableLayout({
           muted={muted}
           onToggleMute={onToggleMute}
           onOpenRules={onOpenRules}
+          onOpenQrInvite={onOpenQrInvite}
           onLeave={onLeave}
         />
 

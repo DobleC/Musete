@@ -64,7 +64,7 @@ describe("Human x1/x2 Cadence, Preloader, Acoustics & CPU Sync (T-GP-8.1 & T-GP-
     useUiPreferencesStore.getState().setAnimationSpeed("NORMAL");
   });
 
-  it("cycles animationSpeed (NORMAL=1x -> FAST=0.47x -> OFF=0x), persists to localStorage, and respects prefers-reduced-motion", () => {
+  it("cycles animationSpeed (NORMAL=1x <-> FAST=0.47x) and persists to localStorage", () => {
     expect(useUiPreferencesStore.getState().animationSpeed).toBe("NORMAL");
     expect([getAnimationSpeedMultiplier("NORMAL"), getAnimationSpeedMultiplier("FAST"), getAnimationSpeedMultiplier("OFF")]).toEqual([1, 0.47, 0]);
     expect([formatAnimationSpeedLabel("NORMAL"), formatAnimationSpeedLabel("FAST"), formatAnimationSpeedLabel("OFF")]).toEqual(["Normal (x1)", "Rápida (x2)", "Apagadas"]);
@@ -72,18 +72,11 @@ describe("Human x1/x2 Cadence, Preloader, Acoustics & CPU Sync (T-GP-8.1 & T-GP-
 
     expect(useUiPreferencesStore.getState().cycleAnimationSpeed()).toBe("FAST");
     expect(localStorage.getItem(ANIMATION_SPEED_STORAGE_KEY)).toBe("FAST");
-    expect(useUiPreferencesStore.getState().cycleAnimationSpeed()).toBe("OFF");
-    expect(localStorage.getItem(ANIMATION_SPEED_STORAGE_KEY)).toBe("OFF");
     expect(useUiPreferencesStore.getState().cycleAnimationSpeed()).toBe("NORMAL");
     expect(localStorage.getItem(ANIMATION_SPEED_STORAGE_KEY)).toBe("NORMAL");
 
-    localStorage.removeItem(ANIMATION_SPEED_STORAGE_KEY);
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      configurable: true,
-      value: vi.fn().mockImplementation((q: string) => ({ matches: q.includes("prefers-reduced-motion") })),
-    });
-    expect(useUiPreferencesStore.getState().syncFromEnvironment()).toBe("OFF");
+    localStorage.setItem(ANIMATION_SPEED_STORAGE_KEY, "OFF");
+    expect(useUiPreferencesStore.getState().syncFromEnvironment()).toBe("NORMAL");
 
     localStorage.setItem(ANIMATION_SPEED_STORAGE_KEY, "FAST");
     expect(useUiPreferencesStore.getState().syncFromEnvironment()).toBe("FAST");

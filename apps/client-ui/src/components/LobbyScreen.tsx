@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getPlatformAdapter } from "../adapters/index.js";
 import { canHostStartMatch } from "../host/index.js";
 import { resolveQrWebGuestParams, useSessionStore } from "../store/index.js";
 import { PartnerSeatsGrid } from "./PartnerSeatsGrid.js";
@@ -38,16 +39,17 @@ export function LobbyScreen() {
 
   if (!lobby) return null;
 
+  const canHostLan = getPlatformAdapter().canHostLanServer();
   const isHost = assignedSeat !== null && assignedSeat === lobby.hostSeat;
   const canStart = canHostStartMatch(lobby);
-  const canLeaveRoom = resolveQrWebGuestParams() === null;
+  const canLeaveRoom =
+    canHostLan && role !== "SOLO_LOCAL" && resolveQrWebGuestParams() === null;
+  const showQrInvite =
+    role === "GUEST_LAN" || (role === "HOST_LAN" && canHostLan);
+  const onlyCpuSeats = role === "SOLO_LOCAL" || !canHostLan;
 
   const roleLabel =
-    role === "SOLO_LOCAL"
-      ? "Solitario"
-      : role === "HOST_LAN"
-        ? "Anfitrión de mesa"
-        : "Invitado en mesa";
+    role === "GUEST_LAN" ? "Invitado en mesa" : "Anfitrión de mesa";
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 px-4 pt-5 pb-28 sm:pt-7 sm:pb-28">
@@ -58,9 +60,6 @@ export function LobbyScreen() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPlate tone="brass">{roleLabel}</StatusPlate>
-            <span className="font-[var(--font-mono)] text-xs font-semibold text-ivory-300 tabular-nums">
-              PIN: {lobby.pin}
-            </span>
           </div>
           <h1 className="mt-1 truncate font-[var(--font-display)] text-[clamp(1.35rem,3vw,1.75rem)] font-bold leading-tight text-ivory-100">
             {lobby.roomName}
@@ -89,7 +88,7 @@ export function LobbyScreen() {
         </div>
       </WoodShellCard>
 
-      {role !== "SOLO_LOCAL" && (
+      {showQrInvite && (
         <QrInviteCard
           pin={lobby.pin}
           serverInfo={hostServerInfo}
@@ -103,6 +102,7 @@ export function LobbyScreen() {
         lobby={lobby}
         mySeat={assignedSeat}
         isHost={isHost}
+        onlyCpuSeats={onlyCpuSeats}
         onSelectSeat={(seat) => void selectSeat(seat)}
         onSwapSeats={(seatA, seatB) => void swapSeats(seatA, seatB)}
         onKickPlayer={(seat) => void kickPlayer(seat)}

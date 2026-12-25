@@ -33,6 +33,7 @@
 | **BUG-023** | Pruebas en vivo | Las piedras del recuento de lances aparecían visualmente en la mesa antes de llegar al recuento (durante las pausas de cierre/declaración) en vez de cobrarse en vivo solo las dejadas y mostrarse las del recuento a partir de la siguiente mano. | `[x]` Resuelto |
 | **BUG-024** | Pruebas en vivo | Ajustes de reglamento y UX: Piara (4 cerdos), apertura de Grande por quien corta, vaca al mejor de 3/5 con contadores de juegos y vacas, colores Dorado/Plateado por pareja, aviso de lance en paso, limpieza de texto en dejada y acta en 3 columnas. | `[x]` Resuelto |
 | **BUG-025** | Fase PS-1 / GitHub Pages | Coexistencia de la App Web de Musete (`/Musete/`) y la Política de Privacidad (`/Musete/privacy/`) en GitHub Pages con resolución dinámica de ruta base (`BASE_URL`) para naipes, fuentes y Service Worker. | `[x]` Resuelto |
+| **BUG-026** | Fase PS-1 / Web GitHub Pages | Entrada directa a sala contra CPUs al abrir la web alojada (`!canHostLanServer()`), ocultando el pase QR y el botón «Salir de la sala» en ese modo, restringiendo las sillas a CPUs (`Profesional` de compañera y `Avanzada` de rivales) y eliminando el PIN redundante junto a «Anfitrión de mesa». | `[x]` Resuelto |
 
 ---
 
@@ -611,3 +612,25 @@
   - `apps/client-ui/src/presentation/card-asset-preloader.ts`
   - `apps/client-ui/src/components/home/HomeHeaderMasthead.tsx`
   - `apps/client-ui/src/components/table/{DeckDealChoreographyLayer,PhysicalDeckStack,SpanishCard}.tsx`
+
+---
+
+### BUG-026 — Entrada directa a sala contra CPUs en Web alojada (GitHub Pages), ocultación de QR/salida en modo Web autónomo y eliminación del PIN redundante en cabecera
+- **Fecha:** 2026-12-25
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. Al abrir la web estática en GitHub Pages (`https://doblec.github.io/Musete/`), se mostraba `HomeScreen` permitiendo crear una sala con rol `HOST_LAN` que enseñaba un código QR apuntando a `https://doblec.github.io/?pin=XXXX` sin servidor WebSocket detrás, o intentar unirse a una IP local `ws://192.168.x.x:6498/ws` desde un origen `https://` (bloqueado por *Mixed Content* del navegador).
+  2. En la cabecera de `LobbyScreen.tsx`, a la derecha de la placa `Anfitrión de mesa` aparecía `PIN: XXXX`, redundante con la sección inferior del QR y su código de acceso.
+- **Solución Aplicada:**
+  1. En `App.tsx` y `use-session-store.ts`, cuando se accede desde un navegador web sin capacidad de servidor LAN (`!getPlatformAdapter().canHostLanServer()`) y sin parámetros de invitado QR (`resolveQrWebGuestParams() === null`), se entra directamente en una sala pre-creada (`startSoloMatchWithBots()`, con nombre `"Musete"`), sin pasar por `HomeScreen`.
+  2. En `LobbyScreen.tsx`, cuando la sesión corre en modo Web autónomo (`role === "SOLO_LOCAL"` / `!canHostLanServer()`), se desactivan (ocultan) tanto el botón `"Salir de la sala"` como la sección `"Pase de entrada a la mesa"` (`QrInviteCard`), conservando intacto `QrInviteCard` cuando un invitado web se conecta por QR a la app nativa de otra persona (`role === "GUEST_LAN"`).
+  3. En `PartnerSeatsGrid.tsx`, `LobbySeatCard.tsx` y `LobbySeatCardControls.tsx`, la sala Web autónoma (`onlyCpuSeats = true`) inicializa la silla compañera con `CPU · Profesional` (`EXTREMA`) y las dos sillas rivales con `CPU · Avanzada` (`OPTIMA`), y el selector de cada asiento ofrece únicamente perfiles de CPU (sin `"Silla abierta (Persona)"`).
+  4. Eliminado en `LobbyScreen.tsx` el texto redundante `PIN: {lobby.pin}` a la derecha de `Anfitrión de mesa` en todas las plataformas.
+- **Archivos Afectados:**
+  - `apps/client-ui/src/App.tsx`
+  - `apps/client-ui/src/store/use-session-store.ts`
+  - `apps/client-ui/src/components/LobbyScreen.tsx`
+  - `apps/client-ui/src/components/PartnerSeatsGrid.tsx`
+  - `apps/client-ui/src/components/lobby/LobbySeatCard.tsx`
+  - `apps/client-ui/src/components/lobby/LobbySeatCardControls.tsx`
+  - `apps/client-ui/tests/lobby-ui.test.tsx`

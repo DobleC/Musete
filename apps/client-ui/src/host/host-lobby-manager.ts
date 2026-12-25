@@ -98,6 +98,31 @@ export function findAvailableSeatForJoin(
   return null;
 }
 
+export function findDisconnectedHumanSeatForRejoin(
+  lobby: LobbyState,
+  displayName?: string
+): SeatIndex | null {
+  const normalizedTarget = normalizeBasePlayerName(displayName ?? "").toLowerCase();
+  let firstDisconnected: SeatIndex | null = null;
+  for (const s of SEATS) {
+    const occ = lobby.seats[s];
+    if (occ.kind === "HUMAN" && !occ.connected) {
+      if (firstDisconnected === null) firstDisconnected = s;
+      const occBase = normalizeBasePlayerName(
+        occ.baseName ?? occ.displayName
+      ).toLowerCase();
+      if (
+        normalizedTarget &&
+        (occBase === normalizedTarget ||
+          occ.displayName.toLowerCase() === normalizedTarget)
+      ) {
+        return s;
+      }
+    }
+  }
+  return firstDisconnected;
+}
+
 export function isLobbyReadyToStart(lobby: LobbyState): boolean {
   return SEATS.every((s) => {
     const occ = lobby.seats[s];
@@ -120,6 +145,15 @@ export function hasAnyConnectedHuman(lobby: LobbyState): boolean {
     const occ = lobby.seats[s];
     return occ.kind === "HUMAN" && occ.connected;
   });
+}
+
+export function countHumanSeats(lobby: LobbyState | null | undefined): number {
+  if (!lobby) return 0;
+  let humans = 0;
+  for (const s of SEATS) {
+    if (lobby.seats[s].kind === "HUMAN") humans += 1;
+  }
+  return humans;
 }
 
 export function isSingleHumanWithThreeCpus(lobby: LobbyState): boolean {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { CardId } from "@musete/mus-engine";
 import { soundEffects } from "../audio/sound-effects.js";
+import { countHumanSeats } from "../host/index.js";
 import { useResponsiveTable } from "../hooks/useResponsiveTable.js";
 import { preloadAllCardAssets } from "../presentation/card-asset-preloader.js";
 import { useTablePresentation } from "../presentation/useTablePresentation.js";
@@ -9,10 +10,12 @@ import {
   useSessionStore,
   useUiPreferencesStore,
 } from "../store/index.js";
+import { HotspotGuideModal } from "./HotspotGuideModal.js";
 import { RulesManualModal } from "./rules/RulesManualModal.js";
 import { DesktopTableLayout } from "./table/DesktopTableLayout.js";
 import { HandShowdownModal } from "./table/HandShowdownModal.js";
 import { PortraitTableLayout } from "./table/PortraitTableLayout.js";
+import { TableQrInviteModal } from "./table/TableQrInviteModal.js";
 import { TactileSignalsDrawer } from "./table/TactileSignalsDrawer.js";
 
 /**
@@ -22,8 +25,16 @@ import { TactileSignalsDrawer } from "./table/TactileSignalsDrawer.js";
  * presentación física de mazo, voces y pausas explicativas.
  */
 export function GameTableScreen() {
-  const { playerView, lobby, recentEvents, dispatchGameAction, leaveSession } =
-    useSessionStore();
+  const {
+    playerView,
+    lobby,
+    recentEvents,
+    hostServerInfo,
+    selectedQrUrl,
+    selectQrUrl,
+    dispatchGameAction,
+    leaveSession,
+  } = useSessionStore();
   const animationSpeed = useUiPreferencesStore((s) => s.animationSpeed);
   const presentation = useTablePresentation(
     playerView,
@@ -34,6 +45,8 @@ export function GameTableScreen() {
   const [selectedDiscards, setSelectedDiscards] = useState<CardId[]>([]);
   const [muted, setMuted] = useState<boolean>(() => soundEffects.isMuted());
   const [showRulesManual, setShowRulesManual] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [showHotspotGuide, setShowHotspotGuide] = useState(false);
   const [signalsSheetOpen, setSignalsSheetOpen] = useState(false);
 
   useEffect(() => {
@@ -60,6 +73,7 @@ export function GameTableScreen() {
 
   const { hand } = playerView;
   const viewerSeat = playerView.viewerSeat;
+  const hasMultipleHumans = countHumanSeats(lobby) >= 2;
   const canLeaveRoom = resolveQrWebGuestParams() === null;
   const handleLeave = canLeaveRoom
     ? () => {
@@ -92,6 +106,7 @@ export function GameTableScreen() {
     onOpenSignals: () => setSignalsSheetOpen(true),
     onToggleMute: () => setMuted(soundEffects.toggleMuted()),
     onOpenRules: () => setShowRulesManual(true),
+    onOpenQrInvite: hasMultipleHumans ? () => setShowQrModal(true) : undefined,
     onToggleDiscardCard: toggleDiscardCard,
     onClearDiscards: () => setSelectedDiscards([]),
     onDispatchAction: (action: Parameters<typeof dispatchGameAction>[0]) => {
@@ -158,6 +173,23 @@ export function GameTableScreen() {
           onLeaveMatch={handleLeave}
         />
       )}
+
+      {hasMultipleHumans && lobby && (
+        <TableQrInviteModal
+          isOpen={showQrModal}
+          pin={lobby.pin}
+          serverInfo={hostServerInfo}
+          selectedUrl={selectedQrUrl}
+          onSelectUrl={selectQrUrl}
+          onOpenHotspotGuide={() => setShowHotspotGuide(true)}
+          onClose={() => setShowQrModal(false)}
+        />
+      )}
+
+      <HotspotGuideModal
+        isOpen={showHotspotGuide}
+        onClose={() => setShowHotspotGuide(false)}
+      />
 
       <RulesManualModal
         isOpen={showRulesManual}

@@ -25,30 +25,18 @@ export function formatAnimationSpeedShort(speed: AnimationSpeed): string {
 }
 
 export function getNextAnimationSpeed(current: AnimationSpeed): AnimationSpeed {
-  if (current === "NORMAL") return "FAST";
-  return current === "FAST" ? "OFF" : "NORMAL";
+  return current === "NORMAL" ? "FAST" : "NORMAL";
 }
 
 export function resolveInitialAnimationSpeed(): AnimationSpeed {
   try {
     if (typeof localStorage !== "undefined") {
       const stored = localStorage.getItem(ANIMATION_SPEED_STORAGE_KEY);
-      if (isAnimationSpeed(stored)) return stored;
+      if (stored === "NORMAL" || stored === "FAST") return stored;
+      if (stored === "OFF") return "NORMAL";
     }
   } catch {
     // Ignore storage read restrictions in sandboxed webviews
-  }
-
-  try {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return "OFF";
-    }
-  } catch {
-    // Ignore matchMedia errors in synthetic test environments
   }
 
   return "NORMAL";

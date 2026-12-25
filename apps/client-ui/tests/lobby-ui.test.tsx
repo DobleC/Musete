@@ -2,12 +2,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App } from "../src/App.js";
-import { WebPlatformAdapter, setPlatformAdapterForTesting } from "../src/adapters/index.js";
+import { WebPlatformAdapter, setPlatformAdapterForTesting, type HostInboundEvent, type HostServerInfo, type PlatformAdapter, type StartLanHostConfig } from "../src/adapters/index.js";
 import { RULES_CHAPTERS } from "../src/components/rules/rules-manual-content.js";
 import { useSessionStore } from "../src/store/index.js";
 
 const BANNED_UI_TERMS =
   /\b(?:Bots?|Autómatas?|Ases|Adentro)\b|Mus corrido inicial|8 Reyes y 8 Pitos|\bAs de (?:Oros|Copas|Espadas|Bastos)\b/i;
+
+class MockNativeHostAdapter extends WebPlatformAdapter implements PlatformAdapter {
+  public override canHostLanServer(): boolean { return true; }
+  public override async startLanHost(config: StartLanHostConfig, _onInbound: (event: HostInboundEvent) => void): Promise<HostServerInfo> {
+    const url = `http://192.168.10.243:6498/?pin=${config.pin}`;
+    return { port: 6498, pin: config.pin, roomName: config.roomName, interfaces: [{ name: "wlan0", ip: "192.168.10.243", priority: 100, kind: "wifi" }], primaryUrl: url, allUrls: [url] };
+  }
+}
 
 function setWindowViewport(width: number, height: number): void {
   Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: width });
@@ -24,8 +32,31 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     cleanup();
   });
 
-  it("renders HomeScreen, toggles optional castizo variants in LobbyScreen, and starts Solo mode", async () => {
+  it("enters a created CPU room directly on standalone Web without HomeScreen, QR pass, or leave button", async () => {
     setPlatformAdapterForTesting(new WebPlatformAdapter());
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("lobby-seat-card-0")).toBeTruthy();
+    });
+    expect(screen.queryByText("Crear sala")).toBeNull();
+    expect(screen.queryByText("Pase de entrada a la mesa")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Salir de la sala/i })).toBeNull();
+    expect(screen.queryByText(/PIN:\s*\d{4}/i)).toBeNull();
+
+    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({ kind: "BOT", botProfile: "OPTIMA" });
+    expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", botProfile: "EXTREMA" });
+    expect(useSessionStore.getState().lobby?.seats[3]).toMatchObject({ kind: "BOT", botProfile: "OPTIMA" });
+
+    for (const seatIdx of [2, 3, 4]) {
+      const selectEl = screen.getByLabelText(`Configurar asiento ${seatIdx}`) as HTMLSelectElement;
+      const values = Array.from(selectEl.options).map((o) => o.value);
+      expect(values).toEqual(["EXTREMA", "OPTIMA", "ESTANDAR", "PRUDENTE", "FAROLERO"]);
+    }
+  });
+
+  it("renders HomeScreen in native host mode, toggles optional castizo variants in LobbyScreen, and starts match", async () => {
+    setPlatformAdapterForTesting(new MockNativeHostAdapter());
     render(<App />);
 
     expect(screen.getByText("Musete")).toBeTruthy();
@@ -39,6 +70,7 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     await waitFor(() => {
       expect(screen.getByText("Pase de entrada a la mesa")).toBeTruthy();
     });
+    expect(screen.queryByText(/PIN:\s*\d{4}/i)).toBeNull();
 
     expect(document.body.textContent ?? "").toContain(
       "En 8 Reyes (Cerdos), los 3 valen como reyes y los 2 como pitos."
@@ -97,7 +129,7 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
   });
 
   it("allows Host in LAN Lobby with empty seats to deal immediately, removes bulk CPU button, and supports disambiguation, rename, kick & swap", async () => {
-    setPlatformAdapterForTesting(new WebPlatformAdapter());
+    setPlatformAdapterForTesting(new MockNativeHostAdapter());
     localStorage.clear();
     useSessionStore.setState({ displayName: "Jugador" });
     await useSessionStore.getState().startHostLanRoom("Mesa Amigos");
@@ -164,7 +196,7 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
   });
 
   it("renders all 8 visible RulesManualModal chapters (with chapter 9 Strategy hidden), Tembleque glossary, '¡Fuera!', and zero 'Adentro'", async () => {
-    setPlatformAdapterForTesting(new WebPlatformAdapter());
+    setPlatformAdapterForTesting(new MockNativeHostAdapter());
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Reglamento$/i }));
@@ -182,20 +214,9 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     }
 
     const fullManualText = visitedTexts.join("\n");
-    expect(fullManualText).toContain("Cerdos");
-    expect(fullManualText).toContain("Mus corrido y sin señas");
-    expect(fullManualText).toContain("Para salirse");
-    expect(fullManualText).toContain("¡Fuera!");
-    expect(fullManualText).toContain("Solomillo");
-    expect(fullManualText).toContain("Barco");
-    expect(fullManualText).toContain("Besugo");
-    expect(fullManualText).toContain("Duples Gallegos");
-    expect(fullManualText).toContain("La Ley del Mus");
-    expect(fullManualText).toContain("La Rebonita");
-    expect(fullManualText).toContain("El Perete");
-    expect(fullManualText).toContain("Mus Negro");
-    expect(fullManualText).toContain("Equidistante");
-    expect(fullManualText).toContain("Las de Madrid");
+    for (const term of ["Cerdos", "Mus corrido y sin señas", "Para salirse", "¡Fuera!", "Solomillo", "Barco", "Besugo", "Duples Gallegos", "La Ley del Mus", "La Rebonita", "El Perete", "Mus Negro", "Equidistante", "Las de Madrid"]) {
+      expect(fullManualText).toContain(term);
+    }
     expect(fullManualText).not.toMatch(BANNED_UI_TERMS);
 
     // Jump directly to Tembleque glossary tab and verify La Rebonita card SVGs
@@ -223,7 +244,7 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
   });
 
   it("hides QR network selector when only Wi-Fi or Hotspot is active, and shows it defaulting to Wi-Fi when both coexist", async () => {
-    setPlatformAdapterForTesting(new WebPlatformAdapter());
+    setPlatformAdapterForTesting(new MockNativeHostAdapter());
     await useSessionStore.getState().startHostLanRoom("Mesa Red");
 
     // 1. Only Wi-Fi active -> no selector, uses Wi-Fi URL
@@ -259,18 +280,13 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     act(() => {
       useSessionStore.setState({
         hostServerInfo: {
-          port: 6498,
-          pin: "4821",
-          roomName: "Mesa Red",
+          port: 6498, pin: "4821", roomName: "Mesa Red",
           interfaces: [
             { name: "wlan0", ip: "192.168.10.243", priority: 100, kind: "wifi" },
             { name: "swlan0", ip: "192.168.43.1", priority: 92, kind: "hotspot" },
           ],
           primaryUrl: "http://192.168.10.243:6498/?pin=4821",
-          allUrls: [
-            "http://192.168.10.243:6498/?pin=4821",
-            "http://192.168.43.1:6498/?pin=4821",
-          ],
+          allUrls: ["http://192.168.10.243:6498/?pin=4821", "http://192.168.43.1:6498/?pin=4821"],
         },
         selectedQrUrl: null,
       });

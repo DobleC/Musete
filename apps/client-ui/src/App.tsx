@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { getPlatformAdapter } from "./adapters/index.js";
 import { preloadAllCardAssets } from "./presentation/card-asset-preloader.js";
 import { resolveQrWebGuestParams, useSessionStore } from "./store/index.js";
 import { HomeScreen } from "./components/HomeScreen.js";
@@ -17,17 +18,27 @@ export function App() {
     connectionState,
     errorBanner,
     clearError,
+    startSoloMatchWithBots,
     joinRemoteLanRoom,
   } = useSessionStore();
 
+  const canHostLan = getPlatformAdapter().canHostLanServer();
   const qrGuestParams = resolveQrWebGuestParams();
   const qrWsUrl = qrGuestParams?.wsUrl ?? null;
   const qrPin = qrGuestParams?.pin ?? null;
   const autoJoinedQrKeyRef = useRef<string | null>(null);
+  const isStandaloneWeb = !canHostLan && qrGuestParams === null;
 
   useEffect(() => {
     void preloadAllCardAssets();
   }, []);
+
+  useEffect(() => {
+    if (!isStandaloneWeb) return;
+    if (role === "NONE" || !lobby) {
+      void startSoloMatchWithBots();
+    }
+  }, [isStandaloneWeb, role, lobby, startSoloMatchWithBots]);
 
   useEffect(() => {
     if (!qrWsUrl || !qrPin) {
@@ -101,7 +112,7 @@ export function App() {
           }}
         />
       ) : role === "NONE" || !lobby ? (
-        <HomeScreen />
+        isStandaloneWeb ? null : <HomeScreen />
       ) : isMatchActive ? (
         <GameTableScreen />
       ) : (
