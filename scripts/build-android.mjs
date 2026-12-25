@@ -107,9 +107,32 @@ const jniDest = path.join(
 );
 fs.mkdirSync(path.dirname(jniDest), { recursive: true });
 fs.copyFileSync(builtSo, jniDest);
-console.log("[android-build] 2/3 Copied libmusete_lib.so into jniLibs/arm64-v8a.");
+
+if (ndkHome && fs.existsSync(ndkHome)) {
+  const stripBinName = process.platform === "win32" ? "llvm-strip.exe" : "llvm-strip";
+  const prebuiltRoot = path.join(ndkHome, "toolchains", "llvm", "prebuilt");
+  if (fs.existsSync(prebuiltRoot)) {
+    const hostDirs = fs.readdirSync(prebuiltRoot);
+    for (const host of hostDirs) {
+      const candidate = path.join(prebuiltRoot, host, "bin", stripBinName);
+      if (fs.existsSync(candidate)) {
+        spawnSync(candidate, ["--strip-debug", jniDest], { stdio: "inherit" });
+        break;
+      }
+    }
+  }
+}
+console.log("[android-build] 2/3 Copied & stripped libmusete_lib.so into jniLibs/arm64-v8a.");
 
 const androidProjectDir = path.join(rootDir, "src-tauri", "gen", "android");
+if (androidHome && fs.existsSync(androidHome)) {
+  const escapedSdk = androidHome.replace(/\\/g, "\\\\").replace(/:/g, "\\:");
+  fs.writeFileSync(
+    path.join(androidProjectDir, "local.properties"),
+    `sdk.dir=${escapedSdk}\n`,
+    "utf8"
+  );
+}
 const keystorePropsPath = path.join(androidProjectDir, "keystore.properties");
 if (fs.existsSync(keystorePropsPath)) {
   console.log("[android-build] Signing mode: UPLOAD KEYSTORE (keystore.properties detected)");

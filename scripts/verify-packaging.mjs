@@ -77,8 +77,8 @@ if (androidManifest.includes("LEANBACK_LAUNCHER")) {
 const androidBuildGradle = assertFileExists(
   "src-tauri/gen/android/app/build.gradle.kts"
 );
-if (!androidBuildGradle.includes("targetSdk = 35")) {
-  throw new Error("build.gradle.kts must target Android API 35+ for Google Play Store");
+if (!androidBuildGradle.includes("targetSdk = 36")) {
+  throw new Error("build.gradle.kts must target Android API 36+ for Google Play Store");
 }
 
 const androidMainActivity = assertFileExists(

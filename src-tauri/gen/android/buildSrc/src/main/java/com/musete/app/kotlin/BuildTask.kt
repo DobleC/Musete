@@ -61,6 +61,16 @@ open class BuildTask : DefaultTask() {
         val destSo = File(project.projectDir, "src/main/jniLibs/$abiFolder/libmusete_lib.so")
         destSo.parentFile.mkdirs()
         builtSo.copyTo(destSo, overwrite = true)
+        if (release) {
+            val stripName = if (Os.isFamily(Os.FAMILY_WINDOWS)) "llvm-strip.exe" else "llvm-strip"
+            val ndkHome = System.getenv("NDK_HOME") ?: System.getenv("ANDROID_HOME")?.let { "$it/ndk" }
+            val stripBin = ndkHome?.let { File(it) }?.takeIf { it.exists() }?.walkTopDown()?.firstOrNull { it.name == stripName }
+            if (stripBin != null) {
+                project.exec {
+                    commandLine(stripBin.absolutePath, "--strip-debug", destSo.absolutePath)
+                }
+            }
+        }
         return destSo.exists()
     }
 

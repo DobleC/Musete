@@ -29,6 +29,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "android": {
+      "versionCode": 1
+    },
     "resources": {
       "../apps/client-ui/dist/index.html": "dist/index.html",
       "../apps/client-ui/dist/manifest.webmanifest": "dist/manifest.webmanifest",
