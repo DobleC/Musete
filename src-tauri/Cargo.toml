@@ -1,8 +1,8 @@
 [package]
 name = "musete"
-version = "0.1.0"
+version = "1.0.0"
 description = "Musete - Juego de Mus local-first multiplataforma (Tauri v2 Host + LAN/Hotspot)"
-authors = ["Musete Team"]
+authors = ["DobleC"]
 edition = "2021"
 
 [lib]
