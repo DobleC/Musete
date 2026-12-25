@@ -51,7 +51,7 @@ export function LandscapeTableLayout({
   const relSeats = getRelativeTableSeats(viewerSeat);
   const effectiveManoSeat = hand.musCorridoActive ? null : hand.manoSeat;
   const amarracos = resolveViewAmarracos(playerView);
-  const revealedHands = presentation.showdownGateOpen
+  const revealedHands = presentation.revealRivalHands
     ? hand.showdown?.revealedHands
     : null;
 

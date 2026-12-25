@@ -58,6 +58,7 @@ export interface ChoreographyStep {
   readonly speechOverrides: Partial<Readonly<Record<SeatIndex, SpeechDescriptor>>> | null;
   readonly suppressEventSpeech: boolean;
   readonly holdShowdown: boolean;
+  readonly revealRivalHands?: boolean | undefined;
   readonly presentedPhase?: MatchPhase | undefined;
   readonly presentedActiveSeat?: SeatIndex | null | undefined;
   readonly hideCurrentBetting?: boolean | undefined;

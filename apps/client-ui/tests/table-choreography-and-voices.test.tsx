@@ -184,6 +184,15 @@ describe("Table Choreography, Cut-Returning Deck & Voices (T-GP-12.1)", () => {
     act(() => syncStoreState(ord0.state, ord0.events));
     expect(screen.getByTestId("seat-speech-0").textContent).toBe("¡Órdago!");
     expect(screen.getByTestId("seat-speech-0").getAttribute("data-voice-tone")).toBe("ceremonial");
+
+    // Accepting Órdago holds modal, then flips rival hands on the table during the last notice before opening HandShowdownModal
+    const quiero1 = runAction(ord0.state, { type: "LANCE_QUIERO", seat: 1 });
+    act(() => syncStoreState(quiero1.state, quiero1.events));
+    expect(screen.queryByTestId("hand-showdown-modal")).toBeNull();
+    expect(screen.queryByTestId("rival-hand-revealed-1")).toBeNull();
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.queryByTestId("hand-showdown-modal")).toBeNull();
+    expect(screen.getByTestId("rival-hand-revealed-1")).toBeTruthy();
   });
 
   it("disables untruthful signal buttons in TactileSignalsDrawer while enabling matching hand signals", () => {

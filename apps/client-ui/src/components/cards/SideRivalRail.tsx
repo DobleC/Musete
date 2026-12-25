@@ -166,6 +166,7 @@ export function SideRivalRail({
           seatAmarracos={seatAmarracos}
           placement="below-seat"
           density={coinDensity}
+          edgeOrigin={side}
         />
       )}
     </div>

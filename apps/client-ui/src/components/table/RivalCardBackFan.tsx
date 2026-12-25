@@ -17,14 +17,16 @@ export function RivalCardBackFan({
   compact = false,
 }: RivalCardBackFanProps) {
   const cardSize = compact ? "2xs" : "xs";
-  const minHeightClass = compact ? "min-h-[34px]" : "min-h-[54px] sm:min-h-[68px]";
+  const minHeightClass = compact
+    ? "min-h-[34px]"
+    : "min-h-[68px] sm:min-h-[84px] lg:min-h-[94px]";
 
   if (revealedCards && revealedCards.length > 0) {
     return (
       <div
         data-testid={`rival-hand-revealed-${seatIndex}`}
         className={`flex items-center justify-center ${minHeightClass} ${
-          compact ? "-space-x-2" : "-space-x-2 sm:-space-x-1.5"
+          compact ? "-space-x-2" : "-space-x-2 sm:-space-x-2"
         }`}
       >
         {revealedCards.map((card, idx) => (
@@ -33,6 +35,7 @@ export function RivalCardBackFan({
             cardId={card.id}
             size={cardSize}
             disabled
+            flipDelaySec={0.04 + idx * 0.045}
             rotationDeg={RIVAL_ROTATIONS[idx] ?? 0}
             testId={`rival-card-${seatIndex}-${idx}`}
           />
@@ -47,7 +50,7 @@ export function RivalCardBackFan({
     <div
       data-testid={`rival-hand-hidden-${seatIndex}`}
       className={`flex items-center justify-center ${minHeightClass} ${
-        compact ? "-space-x-2.5" : "-space-x-3"
+        compact ? "-space-x-2.5" : "-space-x-3 lg:-space-x-3.5"
       }`}
     >
       {Array.from({ length: safeCount }).map((_, idx) => (

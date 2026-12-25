@@ -13,14 +13,12 @@ De conformidad con el titular exclusivo de los derechos de autor del software **
 1. **Obligación de Mantener el Código Abierto (Copyleft Estricto):**
    Cualquier persona o entidad que utilice, copie, modifique o distribuya código perteneciente a este proyecto (o cualquier trabajo derivado del mismo, total o parcialmente, incluyendo la ejecución en red o como servicio) está obligada a publicar y poner a disposición el código fuente completo de dicha versión o derivado bajo estos mismos términos de licencia.
 
-2. **Exclusividad de Publicación en Tiendas de Aplicaciones (App Stores):**
-   Sin perjuicio de los derechos de estudio, modificación y redistribución del código fuente, **queda expresamente prohibido a cualquier tercero compilar, empaquetar, subir, publicar o distribuir versiones binarias o instalables de este software (originales o modificadas, gratuitas o de pago) en tiendas o mercados digitales de aplicaciones**, incluyendo de forma enunciativa pero no limitativa:
-   - *Google Play Store*
-   - *Apple App Store*
-   - *Microsoft Store*
-   - *Amazon Appstore*, *Samsung Galaxy Store*, *Huawei AppGallery*, *F-Droid* o cualquier otra tienda o catálogo de distribución de aplicaciones móviles o de escritorio.
+2. **Exclusividad de Publicación en Tiendas de Aplicaciones y Plataformas de Videojuegos (App & Game Stores):**
+   Sin perjuicio de los derechos de estudio, modificación y redistribución del código fuente, **queda expresamente prohibido a cualquier tercero compilar, empaquetar, subir, publicar o distribuir versiones binarias o instalables de este software (originales o modificadas, gratuitas o de pago) en tiendas digitales de aplicaciones o plataformas de distribución de videojuegos para PC, móvil o consola**, incluyendo de forma enunciativa pero no limitativa:
+   - **Tiendas de PC y Videojuegos:** *Steam*, *Epic Games Store*, *GOG (Good Old Games)*, *itch.io*, *Microsoft Store*, *Mac App Store*, *EA App*, *Ubisoft Connect*, *Humble Store*, *Flathub* o *Snap Store*.
+   - **Tiendas Móviles y Otros Mercados:** *Google Play Store*, *Apple App Store*, *Amazon Appstore*, *Samsung Galaxy Store*, *Huawei AppGallery*, *F-Droid* o cualquier otra tienda, catálogo o plataforma de distribución digital de software o videojuegos.
 
-   El derecho de publicar y distribuir paquetes compilados de este proyecto en tiendas de aplicaciones queda **reservado única y exclusivamente al autor original (Carlos Casado Palomo)**.
+   El derecho de publicar y distribuir paquetes compilados de este proyecto en tiendas de aplicaciones y plataformas de videojuegos queda **reservado única y exclusivamente al autor original (Carlos Casado Palomo)**.
 
 3. **Prohibición de Venta Comercial (Commons Clause):**
    El software se proporciona de forma abierta para su uso, estudio y mejora comunitaria, pero no se concede licencia para la venta comercial del software ni de servicios de alojamiento o distribución basados sustancialmente en la funcionalidad de este software por parte de terceros sin autorización previa y por escrito del autor original.

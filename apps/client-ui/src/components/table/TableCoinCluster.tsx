@@ -5,11 +5,13 @@ import { CopperCoinIcon, SilverCoinIcon, type CoinMotionSpec } from "../icons/Co
 
 export type TableCoinPlacement = "in-front-of-hand" | "below-seat";
 export type TableCoinDensity = "landscape" | "rail" | "pod" | "hand-front" | "desktop";
+export type TableCoinEdgeOrigin = "bottom" | "top" | "left" | "right";
 
 export interface TableCoinClusterProps {
   readonly seatAmarracos: PhysicalSeatAmarracos;
   readonly placement: TableCoinPlacement;
   readonly density?: TableCoinDensity | undefined;
+  readonly edgeOrigin?: TableCoinEdgeOrigin | undefined;
 }
 
 export interface CoinPoint {
@@ -22,6 +24,18 @@ interface CoinTransitionSnapshot {
   readonly prevCount: number;
   readonly nextCount: number;
   readonly exchangedForFive: boolean;
+  readonly enteringWithdrawn: boolean;
+}
+
+export function getEdgeTravelOffsetVb(
+  edgeOrigin: TableCoinEdgeOrigin,
+  coinSize: number
+): CoinPoint {
+  const pxToVb = (px: number): number => Math.round((px * 24) / Math.max(8, coinSize));
+  if (edgeOrigin === "bottom") return { x: 0, y: pxToVb(112) };
+  if (edgeOrigin === "top") return { x: 0, y: -pxToVb(82) };
+  if (edgeOrigin === "left") return { x: -pxToVb(88), y: -pxToVb(12) };
+  return { x: pxToVb(88), y: -pxToVb(12) };
 }
 
 /**
@@ -79,18 +93,39 @@ function renderCoinFormation(
   colGapClass: string,
   colGapPx: number,
   withdrawn: boolean,
+  edgeOrigin: TableCoinEdgeOrigin,
   transition: CoinTransitionSnapshot | null,
-  durationSec: number
+  placeDurationSec: number
 ): React.ReactNode {
   const rows = getCoinRowDistribution(count);
-  const prevOffsets = transition ? getCoinSlotOffsets(transition.prevCount, coinSize, colGapPx) : [];
-  const nextOffsets = transition ? getCoinSlotOffsets(count, coinSize, colGapPx) : [];
-  const fullSweep = Boolean(transition && transition.exchangedForFive && transition.nextCount >= transition.prevCount);
-  const keptCount = transition ? (fullSweep ? 0 : Math.min(transition.prevCount, count)) : count;
-  const removedIndices: number[] = [];
-  if (transition) {
-    for (let i = fullSweep ? 0 : count; i < transition.prevCount; i += 1) removedIndices.push(i);
-  }
+  const enteringWithdrawn = Boolean(kind === "silver" && transition?.enteringWithdrawn);
+  const fullSweep = Boolean(
+    !enteringWithdrawn &&
+      transition &&
+      transition.exchangedForFive &&
+      transition.nextCount >= transition.prevCount
+  );
+  const keptCount = enteringWithdrawn
+    ? count
+    : transition
+      ? fullSweep
+        ? 0
+        : Math.min(transition.prevCount, count)
+      : count;
+
+  const removedIndices = enteringWithdrawn
+    ? Array.from({ length: count }, (_, i) => i)
+    : transition
+      ? Array.from(
+          { length: Math.max(0, transition.prevCount - (fullSweep ? 0 : count)) },
+          (_, i) => (fullSweep ? 0 : count) + i
+        )
+      : [];
+
+  const removeSourceCount = enteringWithdrawn ? count : (transition?.prevCount ?? 0);
+  const removeOffsets = removedIndices.length > 0 ? getCoinSlotOffsets(removeSourceCount, coinSize, colGapPx) : [];
+  const edgeOffset = getEdgeTravelOffsetVb(edgeOrigin, coinSize);
+  const staggerSec = placeDurationSec >= 0.5 ? 0.11 : 0.055;
   const CoinCmp = kind === "silver" ? SilverCoinIcon : CopperCoinIcon;
 
   let coinCursor = 0;
@@ -105,26 +140,20 @@ function renderCoinFormation(
           {Array.from({ length: rowCount }).map(() => {
             const idx = coinCursor++;
             let motionSpec: CoinMotionSpec | undefined;
-            if (transition && durationSec > 0) {
-              const prevPt = prevOffsets[idx];
-              const nextPt = nextOffsets[idx];
-              if (idx < keptCount && prevPt && nextPt) {
-                const dxVb = ((prevPt.x - nextPt.x) / coinSize) * 24;
-                const dyVb = ((prevPt.y - nextPt.y) / coinSize) * 24;
-                if (Math.abs(dxVb) > 0.1 || Math.abs(dyVb) > 0.1) {
-                  motionSpec = { key: `reposition-${transition.id}-${idx}`, initialX: dxVb, initialY: dyVb, durationSec };
-                }
-              } else if (idx >= keptCount) {
-                const baseDelay = kind === "silver" && transition.exchangedForFive ? durationSec * 0.28 : 0;
-                motionSpec = {
-                  key: `place-${transition.id}-${idx}`,
-                  initialY: -15,
-                  initialScale: 1.42,
-                  initialOpacity: 0,
-                  durationSec,
-                  delaySec: baseDelay + (idx - keptCount) * 0.055,
-                };
-              }
+            if (transition && placeDurationSec > 0 && !enteringWithdrawn && idx >= keptCount) {
+              const baseDelay =
+                kind === "silver" && transition.exchangedForFive
+                  ? placeDurationSec * 0.32
+                  : 0;
+              motionSpec = {
+                key: `place-${transition.id}-${idx}`,
+                initialX: edgeOffset.x,
+                initialY: edgeOffset.y,
+                initialScale: 1.45,
+                initialOpacity: 1,
+                durationSec: placeDurationSec,
+                delaySec: baseDelay + (idx - keptCount) * staggerSec,
+              };
             }
             return (
               <CoinCmp
@@ -138,23 +167,24 @@ function renderCoinFormation(
         </div>
       ))}
 
-      {transition && durationSec > 0 && removedIndices.length > 0 && (
+      {transition && placeDurationSec > 0 && removedIndices.length > 0 && (
         <div
           aria-hidden="true"
           data-testid={`seat-amarracos-removing-${seat}`}
           className="pointer-events-none absolute inset-0"
         >
           {removedIndices.map((remIdx, orderIdx) => {
-            const pt = prevOffsets[remIdx] ?? { x: 0, y: 0 };
+            const pt = removeOffsets[remIdx] ?? { x: 0, y: 0 };
             const removeSpec: CoinMotionSpec = {
               key: `remove-${transition.id}-${remIdx}`,
               initialScale: 1,
-              initialOpacity: 0.92,
-              targetY: -12,
-              targetScale: 0.35,
+              initialOpacity: 0.96,
+              targetX: Math.round(edgeOffset.x * 0.85),
+              targetY: Math.round(edgeOffset.y * 0.85),
+              targetScale: 0.65,
               targetOpacity: 0,
-              durationSec: durationSec * 0.9,
-              delaySec: orderIdx * 0.04,
+              durationSec: placeDurationSec * 0.82,
+              delaySec: orderIdx * 0.045,
             };
             return (
               <div
@@ -180,17 +210,13 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
   seatAmarracos,
   placement,
   density = "desktop",
+  edgeOrigin,
 }) => {
   const animationSpeed = useUiPreferencesStore((s) => s.animationSpeed);
-  const {
-    seat,
-    role,
-    count,
-    paraSalirse,
-    amarracosWithdrawn,
-    remainingToWin,
-    targetScore = 40,
-  } = seatAmarracos as PhysicalSeatAmarracos & { readonly targetScore?: number };
+  const resolvedEdgeOrigin: TableCoinEdgeOrigin =
+    edgeOrigin ?? (placement === "in-front-of-hand" ? "bottom" : "top");
+  const { seat, role, count, paraSalirse, amarracosWithdrawn, remainingToWin, targetScore = 40 } =
+    seatAmarracos as PhysicalSeatAmarracos & { readonly targetScore?: number };
 
   const isSilver = role === "AMARRACOS_5";
   const withdrawnSilverCount = Math.max(1, Math.floor((targetScore - 5) / 5));
@@ -207,22 +233,28 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
   ) {
     const prev = prevRef.current;
     const nextSeq = prev.seq + 1;
-    const exchangedForFive = prev.fiveBuckets < fiveBuckets;
+    const isNewGameReset =
+      effectiveCount === 0 && !amarracosWithdrawn && fiveBuckets === 0 &&
+      (prev.count > 0 || prev.withdrawn || prev.fiveBuckets > 0);
+    const enteringWithdrawn = Boolean(isSilver && !prev.withdrawn && amarracosWithdrawn);
+    const exchangedForFive = !enteringWithdrawn && prev.fiveBuckets < fiveBuckets;
     prevRef.current = { count: effectiveCount, withdrawn: amarracosWithdrawn, fiveBuckets, seq: nextSeq };
-    if (animationSpeed !== "OFF") {
-      setTransition({ id: nextSeq, prevCount: prev.count, nextCount: effectiveCount, exchangedForFive });
-    }
+    setTransition(
+      isNewGameReset || animationSpeed === "OFF"
+        ? null
+        : { id: nextSeq, prevCount: prev.count, nextCount: effectiveCount, exchangedForFive, enteringWithdrawn }
+    );
   }
 
-  const durationSec = animationSpeed === "OFF" ? 0 : animationSpeed === "FAST" ? 0.19 : 0.38;
+  const placeDurationSec = animationSpeed === "OFF" ? 0 : animationSpeed === "FAST" ? 0.34 : 0.68;
 
   useEffect(() => {
-    if (!transition || durationSec <= 0) return undefined;
+    if (!transition || placeDurationSec <= 0) return undefined;
     const timer = setTimeout(() => {
       setTransition((curr) => (curr?.id === transition.id ? null : curr));
-    }, Math.round(durationSec * 1450));
+    }, Math.round(placeDurationSec * 1750));
     return () => clearTimeout(timer);
-  }, [transition, durationSec]);
+  }, [transition, placeDurationSec]);
 
   const coinSize = getCoinDiameter(density);
   const minHeightClass = getReservedMinHeightClass(density);
@@ -248,11 +280,12 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
     <div
       data-testid={`seat-amarracos-${seat}`}
       data-coin-placement={placement}
+      data-coin-edge-origin={resolvedEdgeOrigin}
       data-amarracos-withdrawn={isSilver && amarracosWithdrawn ? "true" : undefined}
       data-para-salirse={!isSilver ? (paraSalirse ? "true" : "false") : undefined}
       aria-label={label}
       title={label}
-      className={`flex shrink-0 items-center justify-center ${minHeightClass} ${twoRowBelowOffsetClass}`}
+      className={`relative z-20 flex shrink-0 items-center justify-center ${minHeightClass} ${twoRowBelowOffsetClass}`}
     >
       {renderCoinFormation(
         seat,
@@ -262,8 +295,9 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
         colGapClass,
         colGapPx,
         isSilver && amarracosWithdrawn,
+        resolvedEdgeOrigin,
         transition,
-        durationSec
+        placeDurationSec
       )}
     </div>
   );

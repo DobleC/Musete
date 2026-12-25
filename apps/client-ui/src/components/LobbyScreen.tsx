@@ -50,7 +50,7 @@ export function LobbyScreen() {
         : "Invitado en mesa";
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-4 pt-5 pb-28 sm:py-7">
+    <main className="mx-auto max-w-5xl space-y-5 px-4 pt-5 pb-28 sm:pt-7 sm:pb-28">
       <WoodShellCard
         as="header"
         className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
@@ -123,7 +123,7 @@ export function LobbyScreen() {
 
       <WoodSurfacePanel
         as="section"
-        className="sticky bottom-3 z-20 flex items-center justify-center border-brass-400/35 p-4 sm:static sm:p-5"
+        className="sticky bottom-3 z-20 flex items-center justify-center border-brass-400/35 p-4 sm:p-5"
       >
         {isHost ? (
           <TactileButton

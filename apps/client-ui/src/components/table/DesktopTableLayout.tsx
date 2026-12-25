@@ -60,7 +60,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
   const relSeats = getRelativeTableSeats(viewerSeat);
   const effectiveManoSeat = hand.musCorridoActive ? null : hand.manoSeat;
   const amarracos = resolveViewAmarracos(playerView);
-  const revealedHands = presentation.showdownGateOpen
+  const revealedHands = presentation.revealRivalHands
     ? hand.showdown?.revealedHands
     : null;
 
@@ -108,6 +108,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
           seatAmarracos={amarracos.seats[seat]}
           placement="below-seat"
           density="desktop"
+          edgeOrigin={slot}
         />
       </div>
     );
@@ -183,9 +184,9 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
 
         <div
           data-testid="seat-slot-bottom"
-          className="flex shrink-0 flex-wrap items-end justify-center gap-4"
+          className="relative flex w-full shrink-0 items-end justify-end gap-4"
         >
-          <div className="flex flex-col items-center gap-1">
+          <div className="flex flex-1 flex-col items-center gap-1 pl-14">
             <TableCoinCluster
               seatAmarracos={amarracos.seats[viewerSeat]}
               placement="in-front-of-hand"
@@ -206,7 +207,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
             />
           </div>
 
-          <div className="flex items-end gap-2.5">
+          <div className="flex shrink-0 items-end gap-2.5 pb-1">
             <TableSeatAvatar
               seat={viewerSeat}
               occupant={lobby?.seats[viewerSeat]}

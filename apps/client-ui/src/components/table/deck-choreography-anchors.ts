@@ -87,9 +87,9 @@ export function getDeckLeftOfSeatAnchor(
 
   switch (slot) {
     case "bottom":
-      return { left: "8.2%", top: "77%" };
+      return { left: "8.2%", top: "63%" };
     case "right":
-      return { left: "88.5%", top: "77%" };
+      return { left: "88.5%", top: "63%" };
     case "top":
       return { left: "77%", top: "20%" };
     case "left":
@@ -133,13 +133,13 @@ export function getDeckDealerOrCutterAnchor(
 
   switch (slot) {
     case "bottom":
-      return { left: "88.5%", top: "76%" };
+      return { left: "88.5%", top: "63%" };
     case "right":
       return { left: "77%", top: "21%" };
     case "top":
       return { left: "23%", top: "21%" };
     case "left":
-      return { left: "8.2%", top: "76%" };
+      return { left: "8.2%", top: "63%" };
   }
 }
 

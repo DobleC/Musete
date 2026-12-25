@@ -59,6 +59,7 @@ export interface TablePresentationState {
   readonly centerTransitionNotice: CenterTransitionNotice | null;
   readonly seatSpeeches: Readonly<Record<SeatIndex, SpeechDescriptor | null>>;
   readonly showdownGateOpen: boolean;
+  readonly revealRivalHands: boolean;
   readonly isChoreographyActive: boolean;
   readonly presentedPhase: MatchPhase;
   readonly presentedActiveSeat: SeatIndex | null;
@@ -172,6 +173,7 @@ export function useTablePresentation(
       centerTransitionNotice: null,
       seatSpeeches: { 0: null, 1: null, 2: null, 3: null },
       showdownGateOpen: false,
+      revealRivalHands: false,
       isChoreographyActive: false,
       presentedPhase: playerView?.phase ?? "LOBBY",
       presentedActiveSeat: null,
@@ -213,6 +215,8 @@ export function useTablePresentation(
 
   const hasShowdownReady = isShowdownPhase(playerView.phase) && hand.showdown !== null;
   const showdownGateOpen = hasShowdownReady && !(currentStep?.holdShowdown ?? false);
+  const revealRivalHands =
+    showdownGateOpen || (hasShowdownReady && Boolean(currentStep?.revealRivalHands));
   const isChoreographyActive = currentStep !== null && currentStep.deckStage !== "PASSING_CORRIDO";
 
   const presentedPhase = currentStep?.presentedPhase ?? playerView.phase;
@@ -239,6 +243,7 @@ export function useTablePresentation(
     centerTransitionNotice: currentStep?.centerNotice ?? null,
     seatSpeeches,
     showdownGateOpen,
+    revealRivalHands,
     isChoreographyActive,
     presentedPhase,
     presentedActiveSeat,

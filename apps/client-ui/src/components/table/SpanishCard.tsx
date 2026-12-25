@@ -32,14 +32,14 @@ export interface SpanishCardProps {
 
 const SIZE_CLASSES: Record<SpanishCardSize, string> = {
   "2xs": "w-[22px] rounded-[3px]",
-  xs: "w-9 sm:w-11 rounded-[5px]",
+  xs: "w-11 sm:w-[54px] lg:w-[60px] rounded-[6px]",
   sm: "w-16 rounded-[6px]",
   showdown: "w-16 sm:w-20 lg:w-24 rounded-[var(--radius-control)]",
   md: "w-20 sm:w-24 rounded-[var(--radius-control)]",
   "hand-landscape": "w-[68px] rounded-[6px]",
   "hand-mobile":
     "w-[clamp(72px,min(22.5vw,11.8dvh),98px)] rounded-[var(--radius-control)]",
-  lg: "w-[102px] lg:w-[110px] rounded-[var(--radius-control)]",
+  lg: "w-[clamp(116px,min(11.4vw,18.2dvh),146px)] rounded-[var(--radius-control)]",
 };
 
 export function SpanishCard({
@@ -81,8 +81,11 @@ export function SpanishCard({
     displayedCardId !== "reverso" &&
     (imgLoaded || isCardAssetDecoded(displayedCardId));
   const innerSurfaceClass = faceReady ? "bg-ivory-100" : "bg-wood-800";
+  const isOff = animationSpeed === "OFF";
+  const flipSec = animationSpeed === "FAST" ? 0.17 : 0.34;
 
   if (!onSelect) {
+    const animateFlipOnMount = !isOff && !faceDown && flipDelaySec > 0;
     return (
       <div
         data-testid={resolvedTestId}
@@ -95,7 +98,21 @@ export function SpanishCard({
             : "shadow-[var(--shadow-card)]"
         }`}
       >
-        <span className={`block h-full w-full rounded-[inherit] ${innerSurfaceClass}`}>
+        <motion.span
+          key={faceDown ? "back" : "face"}
+          initial={animateFlipOnMount ? { scaleX: 0.08, y: -3 } : false}
+          animate={{ scaleX: 1, y: 0 }}
+          transition={
+            animateFlipOnMount
+              ? {
+                  duration: flipSec,
+                  delay: flipDelaySec,
+                  ease: [0.16, 1, 0.3, 1],
+                }
+              : { duration: 0 }
+          }
+          className={`block h-full w-full origin-center rounded-[inherit] ${innerSurfaceClass}`}
+        >
           <img
             src={cardImageUrl}
             alt={altText}
@@ -103,15 +120,13 @@ export function SpanishCard({
             onLoad={() => setImgLoaded(true)}
             className="pointer-events-none block h-full w-full rounded-[inherit] object-contain"
           />
-        </span>
+        </motion.span>
       </div>
     );
   }
 
   const liftOffset = size === "hand-landscape" ? -9 : -13;
-  const isOff = animationSpeed === "OFF";
   const isInteractive = !disabled && !concealed && !faceDown;
-  const flipSec = animationSpeed === "FAST" ? 0.17 : 0.34;
 
   return (
     <motion.button

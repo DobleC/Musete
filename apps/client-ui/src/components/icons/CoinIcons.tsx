@@ -56,7 +56,7 @@ function wrapCoinMotion(
       transition={{
         duration: motionSpec.durationSec,
         delay: motionSpec.delaySec ?? 0,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.22, 0.88, 0.28, 1],
       }}
       style={{ transformOrigin: "12px 12px" }}
     >

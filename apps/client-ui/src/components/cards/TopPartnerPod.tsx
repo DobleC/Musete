@@ -165,6 +165,7 @@ export function TopPartnerPod({
           seatAmarracos={seatAmarracos}
           placement="below-seat"
           density={coinDensity}
+          edgeOrigin="top"
         />
       )}
     </div>

@@ -165,6 +165,9 @@ class SoundEffectsController {
       }
       if (ev.type === "BET_RESPONSE") {
         this.playCue(ev.response === "QUIERO" ? "VOICE_BET_COINS" : "VOICE_NO_QUIERO");
+        if (ev.response === "NO_QUIERO" && events.some((e) => e.type === "DEJADA_AWARDED")) {
+          this.playCue("VOICE_BET_COINS", speed === "FAST" ? 0.14 : 0.24);
+        }
         playedVoice = true;
         break;
       }

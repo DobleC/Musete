@@ -231,7 +231,14 @@ export function appendTransitionBeats(
               tone: "brass",
             },
         holdShowdown: true,
+        revealRivalHands: true,
       })
     );
+  } else if (enteredShowdownNow && steps.length > 0) {
+    const lastIdx = steps.length - 1;
+    const lastStep = steps[lastIdx];
+    if (lastStep) {
+      steps[lastIdx] = { ...lastStep, revealRivalHands: true };
+    }
   }
 }
