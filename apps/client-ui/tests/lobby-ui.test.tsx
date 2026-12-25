@@ -183,8 +183,8 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     await waitFor(() => {
       expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
     });
-    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("CPU Profesional");
-    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("Asiento CPU · Profesional");
+    expect(screen.getByTestId("lobby-seat-card-2").textContent).toContain("Asiento CPU");
+    expect(screen.getByTestId("lobby-seat-card-2").textContent).not.toContain("Asiento CPU · Profesional");
 
     const startBtn = screen.getByRole("button", { name: /^Empezar$/i }) as HTMLButtonElement;
     expect(startBtn.disabled).toBe(false);

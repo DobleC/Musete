@@ -4,7 +4,6 @@ import { getTeamOfSeat, type BotProfile, type SeatIndex } from "@musete/mus-engi
 import type { SeatOccupant } from "@musete/shared-protocol";
 import { DragSeatGripIcon, EditNameIcon, KickSeatIcon } from "../icons/LobbySeatIcons.js";
 import { AutomataSeatIcon, ManoCrownIcon } from "../icons/MusIcons.js";
-import { formatBotProfileLabel, formatBotStyleName } from "../table/table-helpers.js";
 import { StatusPlate, TactileButton, WoodInsetWell } from "../ui/SurfacePrimitives.js";
 import {
   LobbySeatFooterControls,
@@ -43,7 +42,7 @@ function renderOccupantStatus(occ: SeatOccupant, isDropTarget: boolean) {
     return (
       <StatusPlate tone="brass">
         <AutomataSeatIcon size={14} />
-        <span>{formatBotProfileLabel(occ.botProfile)}</span>
+        <span>CPU</span>
       </StatusPlate>
     );
   }
@@ -169,7 +168,7 @@ export function LobbySeatCard({
             {isSeatHost
               ? "Anfitrión de la mesa"
               : occ.kind === "BOT"
-                ? `Asiento CPU · ${formatBotStyleName(occ.botProfile)}`
+                ? "Asiento CPU"
                 : meta.crossPosition}
           </div>
         </div>
