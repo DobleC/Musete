@@ -72,8 +72,21 @@ export async function registerPwaServiceWorker(
     return false;
   }
 
+  const viteEnv =
+    typeof import.meta !== "undefined"
+      ? (import.meta as unknown as { readonly env?: { readonly BASE_URL?: string } }).env
+      : undefined;
+  const rawBaseUrl =
+    typeof viteEnv?.BASE_URL === "string" && viteEnv.BASE_URL.length > 0
+      ? viteEnv.BASE_URL
+      : "/";
+  const baseScope = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
+
   try {
-    await container.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    await container.register(`${baseScope}sw.js`, {
+      scope: baseScope,
+      updateViaCache: "none",
+    });
     return true;
   } catch {
     return false;

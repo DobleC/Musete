@@ -76,6 +76,7 @@ export const EngineDomainEventSchema: z.ZodType<EngineDomainEvent> = z.discrimin
       lance: LanceIdSchema,
       team: TeamIdSchema,
       points: z.number(),
+      wasOrdago: z.boolean().optional(),
     }),
     z.object({ type: z.literal("SIGNAL_EMITTED"), fromSeat: SeatIndexSchema, signal: SignalCodeSchema }),
     z.object({

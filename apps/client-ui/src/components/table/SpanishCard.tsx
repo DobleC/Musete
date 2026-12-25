@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { isCardAssetDecoded } from "../../presentation/card-asset-preloader.js";
+import {
+  isCardAssetDecoded,
+  resolveCardAssetUrl,
+} from "../../presentation/card-asset-preloader.js";
 import { useUiPreferencesStore } from "../../store/use-ui-preferences-store.js";
 
 export type SpanishCardSize =
@@ -33,7 +36,7 @@ const SIZE_CLASSES: Record<SpanishCardSize, string> = {
   sm: "w-16 rounded-[6px]",
   showdown: "w-16 sm:w-20 lg:w-24 rounded-[var(--radius-control)]",
   md: "w-20 sm:w-24 rounded-[var(--radius-control)]",
-  "hand-landscape": "w-[64px] rounded-[6px]",
+  "hand-landscape": "w-[68px] rounded-[6px]",
   "hand-mobile":
     "w-[clamp(72px,min(22.5vw,11.8dvh),98px)] rounded-[var(--radius-control)]",
   lg: "w-[102px] lg:w-[110px] rounded-[var(--radius-control)]",
@@ -73,6 +76,7 @@ export function SpanishCard({
   const resolvedTestId = testId ?? `spanish-card-${cardId}`;
   const altText =
     displayedCardId === "reverso" ? "Carta oculta" : `Naipe ${displayedCardId}`;
+  const cardImageUrl = resolveCardAssetUrl(displayedCardId);
   const faceReady =
     displayedCardId !== "reverso" &&
     (imgLoaded || isCardAssetDecoded(displayedCardId));
@@ -93,7 +97,7 @@ export function SpanishCard({
       >
         <span className={`block h-full w-full rounded-[inherit] ${innerSurfaceClass}`}>
           <img
-            src={`/cards/${displayedCardId}.svg`}
+            src={cardImageUrl}
             alt={altText}
             draggable={false}
             onLoad={() => setImgLoaded(true)}
@@ -181,7 +185,7 @@ export function SpanishCard({
         className={`block h-full w-full origin-center rounded-[inherit] ${innerSurfaceClass}`}
       >
         <img
-          src={`/cards/${displayedCardId}.svg`}
+          src={cardImageUrl}
           alt={altText}
           draggable={false}
           onLoad={() => setImgLoaded(true)}

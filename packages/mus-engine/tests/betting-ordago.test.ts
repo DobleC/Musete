@@ -237,4 +237,38 @@ describe("Mus Phase, Discard Validation & Betting / Órdago Machine", () => {
     expect(s.gameNumber).toBe(2);
     expect(s.scores).toEqual({ TEAM_A: 0, TEAM_B: 0 });
   });
+
+  it("distinguishes declined Órdago from declined Reenvido in settlement reasons", () => {
+    let s = mustApply(createMatch({ initialManoSeat: 0, rngSeed: 1337 }), { type: "START_MATCH" });
+    s = mustApply(s, { type: "SPEAK_MUS", seat: 0, decision: "CORTAR_MUS" });
+
+    // Grande: Seat 0 envida 4, Seat 1 launches ORDAGO, TEAM_A (0 & 2) decline -> "Órdago no querido (+4)"
+    s = mustApply(s, { type: "LANCE_ENVIDO", seat: 0, amount: 4 });
+    s = mustApply(s, { type: "LANCE_ORDAGO", seat: 1 });
+    s = mustApply(s, { type: "LANCE_NO_QUIERO", seat: 2 });
+    s = mustApply(s, { type: "LANCE_NO_QUIERO", seat: 0 });
+    expect(s.hand?.completedLances.GRANDE).toMatchObject({
+      resolution: "DEJADA",
+      dejadaPointsAwarded: 4,
+      dejadaWasOrdago: true,
+    });
+
+    // Chica: Seat 0 envida 3, Seat 1 raises Reenvido 5, TEAM_A (2 & 0) decline -> "Reenvite no querido (+3)"
+    s = mustApply(s, { type: "LANCE_ENVIDO", seat: 0, amount: 3 });
+    s = mustApply(s, { type: "LANCE_REENVIDO", seat: 1, amount: 5 });
+    s = mustApply(s, { type: "LANCE_NO_QUIERO", seat: 2 });
+    s = mustApply(s, { type: "LANCE_NO_QUIERO", seat: 0 });
+    expect(s.hand?.completedLances.CHICA).toMatchObject({
+      resolution: "DEJADA",
+      dejadaPointsAwarded: 3,
+    });
+
+    while (s.phase !== "HAND_SHOWDOWN" && s.hand?.activeSeat !== null && s.hand?.activeSeat !== undefined) {
+      s = mustApply(s, { type: "LANCE_PASO", seat: s.hand.activeSeat });
+    }
+    const grandeStep = s.hand?.showdown?.steps.find((st) => st.lance === "GRANDE");
+    const chicaStep = s.hand?.showdown?.steps.find((st) => st.lance === "CHICA");
+    expect(grandeStep?.reason).toBe("Órdago no querido (+4)");
+    expect(chicaStep?.reason).toBe("Reenvite no querido (+3)");
+  });
 });

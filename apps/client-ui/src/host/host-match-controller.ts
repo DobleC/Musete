@@ -63,6 +63,8 @@ export class HostMatchController {
         hostDisplayName: options.hostDisplayName,
         ...(options.initialRules ? { rules: options.initialRules } : {}),
         ...(options.fillWithBots !== undefined ? { fillWithBots: options.fillWithBots } : {}),
+        animationSpeed:
+          options.animationSpeed ?? useUiPreferencesStore.getState().animationSpeed,
       });
       this.matchState = createMatch({ config: this.lobby.rules, ...(options.rngSeed !== undefined ? { rngSeed: options.rngSeed } : {}) });
       this.peers = new HostPeerRegistry();
@@ -151,6 +153,14 @@ export class HostMatchController {
         if (this.matchState.phase === "LOBBY") {
           const res = this.peers.trySelectSeat(peerId, this.lobby, message.targetSeat);
           if (res) this.applyPeerTransition(peerId, res);
+        }
+        return;
+      case "UPDATE_ANIMATION_SPEED":
+        if (this.peers.getSeatByPeer(peerId) === this.lobby.hostSeat) {
+          this.inactivityMonitor.recordActivity();
+          this.lobby = { ...this.lobby, animationSpeed: message.animationSpeed };
+          this.messenger.broadcastLobbyUpdate(this.lobby);
+          this.persistSnapshot();
         }
         return;
       case "CONFIGURE_BOT_SEAT":
@@ -268,7 +278,10 @@ export class HostMatchController {
         isDisposed: () => this.disposed,
         getLobby: () => this.lobby,
         getMatchState: () => this.matchState,
-        getAnimationSpeed: () => this.options.animationSpeed ?? useUiPreferencesStore.getState().animationSpeed,
+        getAnimationSpeed: () =>
+          this.options.animationSpeed ??
+          this.lobby.animationSpeed ??
+          useUiPreferencesStore.getState().animationSpeed,
         botThinkDelayMs: this.options.botThinkDelayMs,
         cpuScheduler: this.cpuScheduler,
         onCommitTransition: (nextState, events) => this.commitStateTransition(nextState, events),

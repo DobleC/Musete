@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { GameAction, SignalCode } from "@musete/mus-engine";
 import {
+  AnimationSpeedSchema,
   BotProfileSchema,
   CardIdSchema,
   PartialRoomRulesConfigSchema,
@@ -96,6 +97,10 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("UPDATE_ROOM_RULES"),
     rules: PartialRoomRulesConfigSchema,
+  }),
+  z.object({
+    type: z.literal("UPDATE_ANIMATION_SPEED"),
+    animationSpeed: AnimationSpeedSchema,
   }),
   z.object({
     type: z.literal("GAME_ACTION"),

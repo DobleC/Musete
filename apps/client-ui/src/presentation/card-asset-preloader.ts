@@ -1,25 +1,36 @@
 import { createMusDeck } from "@musete/mus-engine";
 
+const VITE_ENV = (
+  typeof import.meta !== "undefined"
+    ? (import.meta as unknown as { readonly env?: { readonly BASE_URL?: string } }).env
+    : undefined
+);
+
+const RAW_BASE_URL: string =
+  typeof VITE_ENV?.BASE_URL === "string" && VITE_ENV.BASE_URL.length > 0
+    ? VITE_ENV.BASE_URL
+    : "/";
+
+const NORMALIZED_BASE_URL: string = RAW_BASE_URL.endsWith("/")
+  ? RAW_BASE_URL
+  : `${RAW_BASE_URL}/`;
+
+export function resolvePublicAssetUrl(assetPath: string): string {
+  const clean = assetPath.startsWith("/") ? assetPath.slice(1) : assetPath;
+  return `${NORMALIZED_BASE_URL}${clean}`;
+}
+
 const REGLEMENTARY_CARD_KEYS: readonly string[] = [
   "reverso",
   ...createMusDeck().map((card) => card.id),
 ];
 
-export const REGLEMENTARY_CARD_ASSET_PATHS: readonly string[] =
-  REGLEMENTARY_CARD_KEYS.map((key) => `/cards/${key}.svg`);
-
-/**
- * Module-level singleton bitmap cache so Chromium/WebView2 never garbage-collects
- * decoded SVG textures between hands or right before mounting HandShowdownModal (BUG-010).
- */
-const retainedCardBitmaps = new Map<string, HTMLImageElement>();
-const decodedAssetKeys = new Set<string>();
-let inFlightPreload: Promise<void> | null = null;
-
 function normalizeCardAssetKey(cardIdOrReverso: string): string {
   let clean = cardIdOrReverso.trim();
-  if (clean.startsWith("/cards/")) {
-    clean = clean.slice("/cards/".length);
+  const cardsMarker = "/cards/";
+  const markerIdx = clean.lastIndexOf(cardsMarker);
+  if (markerIdx >= 0) {
+    clean = clean.slice(markerIdx + cardsMarker.length);
   } else if (clean.startsWith("cards/")) {
     clean = clean.slice("cards/".length);
   }
@@ -28,6 +39,22 @@ function normalizeCardAssetKey(cardIdOrReverso: string): string {
   }
   return clean;
 }
+
+export function resolveCardAssetUrl(cardIdOrReverso: string): string {
+  const key = normalizeCardAssetKey(cardIdOrReverso);
+  return resolvePublicAssetUrl(`cards/${key}.svg`);
+}
+
+export const REGLEMENTARY_CARD_ASSET_PATHS: readonly string[] =
+  REGLEMENTARY_CARD_KEYS.map((key) => resolveCardAssetUrl(key));
+
+/**
+ * Module-level singleton bitmap cache so Chromium/WebView2 never garbage-collects
+ * decoded SVG textures between hands or right before mounting HandShowdownModal (BUG-010).
+ */
+const retainedCardBitmaps = new Map<string, HTMLImageElement>();
+const decodedAssetKeys = new Set<string>();
+let inFlightPreload: Promise<void> | null = null;
 
 async function decodeSingleCardAsset(key: string): Promise<void> {
   if (decodedAssetKeys.has(key)) return;
@@ -47,7 +74,7 @@ async function decodeSingleCardAsset(key: string): Promise<void> {
     try {
       img = new ImageCtor();
       img.decoding = "async";
-      img.src = `/cards/${key}.svg`;
+      img.src = resolveCardAssetUrl(key);
       retainedCardBitmaps.set(key, img);
     } catch {
       decodedAssetKeys.add(key);

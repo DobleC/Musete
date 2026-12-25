@@ -33,7 +33,13 @@ export function evaluateLanceNaturalWinner(
   }
 }
 
-function formatDejadaReasonPrefix(dejadaPoints: number): string {
+function formatDejadaReasonPrefix(
+  dejadaPoints: number,
+  wasOrdago = false
+): string {
+  if (wasOrdago) {
+    return `Órdago no querido (+${Math.max(1, dejadaPoints)})`;
+  }
   return dejadaPoints >= 2
     ? `Reenvite no querido (+${dejadaPoints})`
     : `No se quiso (+${Math.max(1, dejadaPoints)})`;
@@ -60,7 +66,10 @@ export function computeSingleLanceSettlement(
         winningTeam: record.dejadaWinnerTeam,
         winningSeat: null,
         points: 0,
-        reason: formatDejadaReasonPrefix(record.dejadaPointsAwarded),
+        reason: formatDejadaReasonPrefix(
+          record.dejadaPointsAwarded,
+          record.dejadaWasOrdago
+        ),
       };
     }
     const win = evaluateLanceNaturalWinner(lance, state);
@@ -77,7 +86,7 @@ export function computeSingleLanceSettlement(
         winningTeam: record.dejadaWinnerTeam,
         winningSeat: null,
         points: bonus,
-        reason: `${formatDejadaReasonPrefix(record.dejadaPointsAwarded)} + Pares (${bonus})`,
+        reason: `${formatDejadaReasonPrefix(record.dejadaPointsAwarded, record.dejadaWasOrdago)} + Pares (${bonus})`,
       };
     }
     const win = findParesWinner(hand.hands, hand.manoSeat, state.config.deckMode);
@@ -105,7 +114,7 @@ export function computeSingleLanceSettlement(
         winningTeam: record.dejadaWinnerTeam,
         winningSeat: null,
         points: bonus,
-        reason: `${formatDejadaReasonPrefix(record.dejadaPointsAwarded)} + Juego (${bonus})`,
+        reason: `${formatDejadaReasonPrefix(record.dejadaPointsAwarded, record.dejadaWasOrdago)} + Juego (${bonus})`,
       };
     }
     const win = findJuegoWinner(hand.hands, hand.manoSeat, state.config);
@@ -131,7 +140,7 @@ export function computeSingleLanceSettlement(
       winningTeam: record.dejadaWinnerTeam,
       winningSeat: null,
       points: 1,
-      reason: `${formatDejadaReasonPrefix(record.dejadaPointsAwarded)} + Punto (1)`,
+      reason: `${formatDejadaReasonPrefix(record.dejadaPointsAwarded, record.dejadaWasOrdago)} + Punto (1)`,
     };
   }
   const win = findPuntoWinner(hand.hands, hand.manoSeat, state.config);

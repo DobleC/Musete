@@ -154,6 +154,7 @@ const CompletedLanceRecordSchema: z.ZodType<CompletedLanceRecord> = z.object({
   committedBet: z.number().int().nonnegative(),
   dejadaWinnerTeam: TeamIdSchema.nullable(),
   dejadaPointsAwarded: z.number().int().nonnegative(),
+  dejadaWasOrdago: z.boolean().optional(),
 });
 
 const HandShowdownSummarySchema: z.ZodType<HandShowdownSummary> = z.object({

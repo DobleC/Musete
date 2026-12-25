@@ -307,5 +307,12 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     fireEvent.click(mobileToggle);
     expect(mobileToggle.textContent).toContain("Velocidad: Normal (x1)");
     expect(localStorage.getItem("musete.animationSpeed")).toBe("NORMAL");
+    unmount();
+
+    // Non-host guest viewerSeat = 1 cannot see or change animation speed
+    useSessionStore.setState({ role: "GUEST_LAN", assignedSeat: 1, lobby: createMockLobby(), playerView: projectPlayerView(createActiveMatchState(), 1) });
+    render(<App />);
+    fireEvent.click(screen.getByTestId("table-options-menu-button"));
+    expect(screen.queryByTestId("animation-speed-toggle")).toBeNull();
   });
 });

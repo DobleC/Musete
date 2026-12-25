@@ -32,6 +32,7 @@
 | **BUG-022** | Iteración 4 / UX-4 | Aviso de seña enviada flotando permanentemente en el dispositivo emisor, cartas propias visibles de cara durante el reparto 1 a 1 antes del 4.º naipe, redundancia del texto de mano en centro y recorte de `Pares/Juego` en compañero. | `[x]` Resuelto |
 | **BUG-023** | Pruebas en vivo | Las piedras del recuento de lances aparecían visualmente en la mesa antes de llegar al recuento (durante las pausas de cierre/declaración) en vez de cobrarse en vivo solo las dejadas y mostrarse las del recuento a partir de la siguiente mano. | `[x]` Resuelto |
 | **BUG-024** | Pruebas en vivo | Ajustes de reglamento y UX: Piara (4 cerdos), apertura de Grande por quien corta, vaca al mejor de 3/5 con contadores de juegos y vacas, colores Dorado/Plateado por pareja, aviso de lance en paso, limpieza de texto en dejada y acta en 3 columnas. | `[x]` Resuelto |
+| **BUG-025** | Fase PS-1 / GitHub Pages | Coexistencia de la App Web de Musete (`/Musete/`) y la Política de Privacidad (`/Musete/privacy/`) en GitHub Pages con resolución dinámica de ruta base (`BASE_URL`) para naipes, fuentes y Service Worker. | `[x]` Resuelto |
 
 ---
 
@@ -590,3 +591,23 @@
   - `apps/client-ui/src/presentation/{presentation-timing,table-bet-resolution-beats,table-transition-beats}.ts`
 - **Barrera Anti-Regresión:**
   - Tests actualizados en `castizo-variants-and-names.test.ts`, `punto-betting-and-mus-pairs.test.ts`, `scoring-adentro.test.ts`, `game-table-ui.test.tsx`, `table-declaration-choreography.test.tsx` y `lobby-ui.test.tsx`.
+
+---
+
+### BUG-025 — Despliegue dual en GitHub Pages (`App Web` en `/Musete/` y `Política de Privacidad` en `/Musete/privacy/`) y soporte de subruta `BASE_URL`
+- **Fecha:** 2026-12-25
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. El flujo inicial de `.github/workflows/deploy-pages.yml` invocaba `actions/configure-pages@v5` y solo subía `docs/privacy` en la raíz `/Musete/`, impidiendo que la App Web de Musete y la Política de Privacidad convivieran bajo dos URLs diferenciadas en GitHub Pages.
+  2. Las rutas de cartas (`/cards/*.svg`) y del Service Worker (`/sw.js`) estaban fijadas a la raíz `/` del dominio, lo que en un subdirectorio de GitHub Pages (`/Musete/`) provocaría peticiones `404` hacia `https://doblec.github.io/cards/...`.
+- **Solución Aplicada:**
+  1. Añadido `resolvePublicAssetUrl` y `resolveCardAssetUrl` en `apps/client-ui/src/presentation/card-asset-preloader.ts` basados en `import.meta.env.BASE_URL` (conservando `"/"` por defecto en Tauri Desktop, Android y tests, y resolviendo `"/Musete/..."` al compilar con `vite build --base=/Musete/`).
+  2. Actualizados `HomeHeaderMasthead.tsx`, `DeckDealChoreographyLayer.tsx`, `PhysicalDeckStack.tsx`, `SpanishCard.tsx`, `register-sw.ts` y `apps/client-ui/public/sw.js` (que ahora calcula dinámicamente `BASE_PATH` según su propia ubicación y excluye `/privacy` de la interceptación del Service Worker).
+  3. Actualizado `.github/workflows/deploy-pages.yml` para compilar `@musete/client-ui` con `--base=/Musete/`, empaquetar `docs/privacy/index.html` dentro de `apps/client-ui/dist/privacy/index.html`, ajustar `dist/manifest.webmanifest` a `/Musete/` y desplegar ambos recursos en un único artefacto de GitHub Pages.
+- **Archivos Afectados:**
+  - `.github/workflows/deploy-pages.yml`
+  - `apps/client-ui/public/sw.js`
+  - `apps/client-ui/src/pwa/register-sw.ts`
+  - `apps/client-ui/src/presentation/card-asset-preloader.ts`
+  - `apps/client-ui/src/components/home/HomeHeaderMasthead.tsx`
+  - `apps/client-ui/src/components/table/{DeckDealChoreographyLayer,PhysicalDeckStack,SpanishCard}.tsx`

@@ -38,12 +38,19 @@ export function applyImmediateDejadaPoints(
   lance: LanceId,
   winnerTeam: TeamId,
   points: number,
-  events: EngineDomainEvent[]
+  events: EngineDomainEvent[],
+  wasOrdago = false
 ): MatchState {
   const hand = state.hand;
   if (!hand) return state;
 
-  events.push({ type: "DEJADA_AWARDED", lance, team: winnerTeam, points });
+  events.push({
+    type: "DEJADA_AWARDED",
+    lance,
+    team: winnerTeam,
+    points,
+    ...(wasOrdago ? { wasOrdago: true } : {}),
+  });
 
   const updatedScore = Math.min(
     state.config.targetScore,
@@ -72,7 +79,11 @@ export function applyImmediateDejadaPoints(
         winningTeam: winnerTeam,
         winningSeat: null,
         pointsAwarded: points,
-        reason: points >= 2 ? `Reenvite no querido (+${points})` : "No se quiso (+1)",
+        reason: wasOrdago
+          ? `Órdago no querido (+${Math.max(1, points)})`
+          : points >= 2
+            ? `Reenvite no querido (+${points})`
+            : "No se quiso (+1)",
         gameClosedHere: true,
       },
     ],

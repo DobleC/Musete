@@ -156,6 +156,16 @@ describe("Direct QR Web Guest Entry, Token Hygiene & 10-Min Room Inactivity", ()
     fireEvent.click(screen.getByTestId("table-options-menu-button"));
     expect(screen.queryByRole("menuitem", { name: /Salir de la mesa/i })).toBeNull();
 
+    // Non-host guest cannot see or modify animation speed, but receives host speed updates
+    expect(screen.queryByTestId("animation-speed-toggle")).toBeNull();
+    act(() => {
+      ws.simulateServerFrame({
+        type: "LOBBY_UPDATED",
+        lobby: { ...lobby, animationSpeed: "FAST" },
+      });
+    });
+    expect(localStorage.getItem("musete.animationSpeed")).toBe("FAST");
+
     // Match finishes -> HandShowdownModal shows "Vaca finalizada" without "Volver al inicio"
     const finishedState = {
       ...started.state,

@@ -61,3 +61,5 @@ Este documento define las reglas inquebrantables de ingeniería para cualquier a
      - `pnpm run typecheck`
      - `pnpm test` / `cargo test` / `pnpm run test:visual` (según alcance solicitado)
    - Actualiza `docs/tasks/TASKS_PROGRESS.md` al finalizar tu tarea dejando notas de *handoff* claras para el siguiente agente, y registra cualquier corrección de errores en `docs/tasks/BUGFIX_LOG.md`.
+4. **Prohibición de Commits Automáticos (`git commit` / `git push`):**
+   - **PROHIBIDO ejecutar `git commit` o `git push` por iniciativa propia.** Solo se debe hacer commit o push cuando el usuario lo ordene explícitamente en ese turno concreto.

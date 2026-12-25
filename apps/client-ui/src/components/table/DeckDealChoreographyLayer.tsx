@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { SeatIndex } from "@musete/mus-engine";
+import { resolveCardAssetUrl } from "../../presentation/card-asset-preloader.js";
 import type { TablePresentationState } from "../../presentation/useTablePresentation.js";
 import type { AnimationSpeed } from "../../store/use-ui-preferences-store.js";
 import {
@@ -105,7 +106,7 @@ export function DeckDealChoreographyLayer({
             className={`absolute -translate-x-1/2 -translate-y-1/2 aspect-[207/318] ${flyingSizeClass} overflow-hidden rounded-[4px] bg-wood-800 shadow-[var(--shadow-card)]`}
           >
             <img
-              src="/cards/reverso.svg"
+              src={resolveCardAssetUrl("reverso")}
               alt=""
               aria-hidden="true"
               className="block h-full w-full object-contain"
@@ -143,7 +144,7 @@ export function DeckDealChoreographyLayer({
                 className={`absolute -translate-x-1/2 -translate-y-1/2 aspect-[207/318] ${flyingSizeClass} overflow-hidden rounded-[4px] bg-wood-800 shadow-[var(--shadow-card)]`}
               >
                 <img
-                  src="/cards/reverso.svg"
+                  src={resolveCardAssetUrl("reverso")}
                   alt=""
                   aria-hidden="true"
                   className="block h-full w-full object-contain"

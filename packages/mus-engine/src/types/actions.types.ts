@@ -52,7 +52,13 @@ export type EngineDomainEvent =
     }
   | { readonly type: "BET_PLACED"; readonly lance: LanceId; readonly seat: SeatIndex; readonly offer: number | "ORDAGO" }
   | { readonly type: "BET_RESPONSE"; readonly lance: LanceId; readonly seat: SeatIndex; readonly response: "QUIERO" | "NO_QUIERO" }
-  | { readonly type: "DEJADA_AWARDED"; readonly lance: LanceId; readonly team: TeamId; readonly points: number }
+  | {
+      readonly type: "DEJADA_AWARDED";
+      readonly lance: LanceId;
+      readonly team: TeamId;
+      readonly points: number;
+      readonly wasOrdago?: boolean | undefined;
+    }
   | { readonly type: "SIGNAL_EMITTED"; readonly fromSeat: SeatIndex; readonly signal: SignalCode }
   | { readonly type: "SIGNAL_INTERCEPTED"; readonly bySeat: SeatIndex; readonly fromSeat: SeatIndex; readonly signal: SignalCode }
   | { readonly type: "PHASE_CHANGED"; readonly from: MatchPhase; readonly to: MatchPhase }

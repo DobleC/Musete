@@ -135,6 +135,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
           targetScore={playerView.config.targetScore}
           gamesWon={playerView.gamesWon}
           viewerTeam={viewerTeam}
+          canControlSpeed={!lobby || lobby.hostSeat === viewerSeat}
           muted={muted}
           onToggleMute={onToggleMute}
           onOpenRules={onOpenRules}
@@ -205,7 +206,7 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
             />
           </div>
 
-          <div className="flex items-center gap-2.5 pb-2">
+          <div className="flex items-end gap-2.5">
             <TableSeatAvatar
               seat={viewerSeat}
               occupant={lobby?.seats[viewerSeat]}
@@ -219,21 +220,19 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
               compact
             />
 
-            <div className="flex flex-col items-center gap-1">
-              <HandTurnCounterBadge
-                vacaNumber={resolveVacaNumber(playerView)}
-                gameNumber={playerView.gameNumber}
-                handNumber={hand.handNumber}
-              />
+            <LanceProgressStrip
+              phase={presentation.presentedPhase}
+              currentBetting={presentation.presentedCurrentBetting}
+              completedLances={presentation.presentedCompletedLances}
+              heraldLance={presentation.centerTransitionNotice?.heraldLance}
+              animationSpeed={animationSpeed}
+            />
 
-              <LanceProgressStrip
-                phase={presentation.presentedPhase}
-                currentBetting={presentation.presentedCurrentBetting}
-                completedLances={presentation.presentedCompletedLances}
-                heraldLance={presentation.centerTransitionNotice?.heraldLance}
-                animationSpeed={animationSpeed}
-              />
-            </div>
+            <HandTurnCounterBadge
+              vacaNumber={resolveVacaNumber(playerView)}
+              gameNumber={playerView.gameNumber}
+              handNumber={hand.handNumber}
+            />
           </div>
         </div>
       </main>

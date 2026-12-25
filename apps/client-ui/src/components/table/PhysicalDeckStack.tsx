@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import type { SeatIndex } from "@musete/mus-engine";
+import { resolveCardAssetUrl } from "../../presentation/card-asset-preloader.js";
 import {
   CORRIDO_DECK_SLIDE_MS,
   CUT_AT_CUTTER_MS,
@@ -21,7 +22,7 @@ export interface PhysicalDeckStackProps {
 }
 
 const DeckBackImg = () => (
-  <img src="/cards/reverso.svg" alt="" aria-hidden="true" className="block h-full w-full object-contain" />
+  <img src={resolveCardAssetUrl("reverso")} alt="" aria-hidden="true" className="block h-full w-full object-contain" />
 );
 
 /**

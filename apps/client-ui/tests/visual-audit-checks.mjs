@@ -208,8 +208,8 @@ export async function auditPageScreen(
               return spans[0] ? toPlainRect(spans[0].getBoundingClientRect()) : null;
             })()
           : null,
-        viewerDeclarations: tableCheck ? getRect('[data-testid="seat-slot-bottom"] [data-testid^="seat-declarations-"]') : null,
-        viewerNameLine: tableCheck ? getRect('[data-testid="seat-slot-bottom"] [data-testid^="table-seat-"] > div:first-of-type') : null,
+        viewerDeclarations: tableCheck ? getRect('[data-testid^="table-seat-"]:not([data-testid="seat-slot-top"] *):not([data-testid="seat-slot-left"] *):not([data-testid="seat-slot-right"] *) [data-testid^="seat-declarations-"]') : null,
+        viewerNameLine: tableCheck ? getRect('[data-testid^="table-seat-"]:not([data-testid="seat-slot-top"] *):not([data-testid="seat-slot-left"] *):not([data-testid="seat-slot-right"] *) > div:first-of-type') : null,
       };
     },
     { mobileCheck: viewport.isMobile, tableCheck: checkTableCollisions }

@@ -8,11 +8,8 @@ import {
   createMockTauriHostContext,
   findSystemBrowserExecutable,
 } from "../apps/client-ui/tests/visual-audit-bridge.mjs";
-import {
-  buildAppIconHtml,
-  buildFeatureGraphicHtml,
-  buildPlayStoreListingMarkdown,
-} from "./play-store-branding-templates.mjs";
+import { buildPlayStoreListingMarkdown } from "./play-store-branding-templates.mjs";
+import { generateAllPlatformIconsAndFeatureGraphic } from "./play-store-icon-exporter.mjs";
 import {
   buildScenario04MusSpeakSnapshot,
   buildScenario05EnviteGrandeSnapshot,
@@ -22,6 +19,9 @@ import {
 } from "./play-store-match-scenarios.mjs";
 
 const rootDir = process.cwd();
+const args = new Set(process.argv.slice(2));
+const onlyTable = args.has("--only-table");
+const onlyBrand = args.has("--only-brand");
 const distDir = path.join(rootDir, "apps/client-ui/dist");
 const outDir = path.join(rootDir, ".artifacts/play-store");
 const phoneDir = path.join(outDir, "phone-screenshots");
@@ -34,7 +34,9 @@ if (!fs.existsSync(path.join(distDir, "index.html"))) {
   process.exit(1);
 }
 
-fs.rmSync(outDir, { recursive: true, force: true });
+if (!onlyTable && !onlyBrand) {
+  fs.rmSync(outDir, { recursive: true, force: true });
+}
 fs.mkdirSync(phoneDir, { recursive: true });
 fs.mkdirSync(tabletDir, { recursive: true });
 
@@ -66,7 +68,7 @@ async function capturePhoneAndTablet(hostPage, slug) {
   console.log(`  OK Captura Play Store [${slug}] -> 1080x1920 (Phone) + 2560x1600 (Tablet)`);
 }
 
-async function loadSnapshotScenarioOnHost(hostPage, baseUrl, snapshot) {
+async function loadSnapshotScenarioOnHost(hostPage, baseUrl, snapshot, deliverToHost) {
   await hostPage.evaluate(
     ({ key, snap }) => {
       globalThis.localStorage.setItem("musete.animationSpeed", "OFF");
@@ -81,6 +83,17 @@ async function loadSnapshotScenarioOnHost(hostPage, baseUrl, snapshot) {
   await resumeBtn.waitFor({ state: "visible" });
   await resumeBtn.click();
   await hostPage.waitForSelector('[data-testid="game-table-screen"]', { timeout: 8000 });
+  for (const seat of [1, 2, 3]) {
+    await deliverToHost({
+      kind: "peerMessage",
+      peerId: `snap-human-${seat}`,
+      rawJson: JSON.stringify({
+        type: "RECONNECT_SESSION",
+        pin: snapshot.lobby.pin,
+        reconnectToken: snapshot.seatTokens[seat],
+      }),
+    });
+  }
   await hostPage.waitForFunction(() => {
     const imgs = Array.from(globalThis.document.querySelectorAll("img"));
     return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0);
@@ -102,29 +115,19 @@ const browser = await chromium.launch({
 try {
   const baseUrl = "http://127.0.0.1:41730";
 
-  console.log("1/8 Generando icono 512x512 px y Feature Graphic 1024x500 px...");
-  const brandCtx = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: "block" });
-  await attachDistStaticRoute(brandCtx, distDir);
-  const brandPage = await brandCtx.newPage();
-
-  await brandPage.setViewportSize({ width: 512, height: 512 });
-  await brandPage.goto(baseUrl);
-  await brandPage.setContent(buildAppIconHtml(), { waitUntil: "networkidle" });
-  await brandPage.evaluate(() => globalThis.document.fonts.ready);
-  await brandPage.screenshot({
-    path: path.join(outDir, "icon-512x512.png"),
-    omitBackground: false,
-  });
-
-  await brandPage.setViewportSize({ width: 1024, height: 500 });
-  await brandPage.setContent(buildFeatureGraphicHtml(), { waitUntil: "networkidle" });
-  await brandPage.evaluate(() => globalThis.document.fonts.ready);
-  await brandPage.screenshot({
-    path: path.join(outDir, "feature-graphic-1024x500.png"),
-    omitBackground: false,
-  });
-  await brandCtx.close();
-  console.log("  OK icon-512x512.png + feature-graphic-1024x500.png");
+  if (!onlyTable) {
+    console.log("1/8 Generando iconos Multiplataforma (Play Store, Android, iOS, Desktop y Web) + Feature Graphic...");
+    const brandCtx = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: "block" });
+    await attachDistStaticRoute(brandCtx, distDir);
+    const brandPage = await brandCtx.newPage();
+    await brandPage.goto(baseUrl);
+    await generateAllPlatformIconsAndFeatureGraphic({ brandPage, rootDir, distDir, outDir });
+    await brandCtx.close();
+    console.log("  OK Iconos Play Store + Android + iOS + Desktop (.ico/.png) + Web + Feature Graphic");
+    if (onlyBrand) {
+      process.exit(0);
+    }
+  }
 
   const { hostContext, hostPage, guestReceivers, deliverToHost } =
     await createMockTauriHostContext(browser, distDir, { deviceScaleFactor: 3 });
@@ -132,64 +135,67 @@ try {
   await hostPage.setViewportSize({ width: PHONE_VP.width, height: PHONE_VP.height });
   await hostPage.goto(baseUrl);
   await hostPage.evaluate(() => globalThis.document.fonts.ready);
-  await hostPage.fill("#player-name-input", "Carlos");
 
-  console.log("2/8 Capturando 01-home (Pantalla de inicio)...");
-  await capturePhoneAndTablet(hostPage, "01-inicio-modos");
+  if (!onlyTable) {
+    await hostPage.fill("#player-name-input", "Carlos");
 
-  console.log("3/8 Capturando 02-manual (Reglamento y Glosario de Tembleque)...");
-  await hostPage.getByRole("button", { name: /^Reglamento$/i }).click();
-  const rulesModal = hostPage.getByTestId("rules-manual-modal");
-  await rulesModal.waitFor({ state: "visible" });
-  await hostPage.getByTestId("rules-chapter-tab-vocabulario-castizo").click();
-  await hostPage.waitForTimeout(150);
-  await capturePhoneAndTablet(hostPage, "02-reglamento-glosario");
-  await hostPage.getByRole("button", { name: /Cerrar reglamento/i }).click();
-  await rulesModal.waitFor({ state: "hidden" });
+    console.log("2/8 Capturando 01-home (Pantalla de inicio)...");
+    await capturePhoneAndTablet(hostPage, "01-inicio-modos");
 
-  console.log("4/8 Capturando 03-lobby (Sala de espera con QR, parejas y variantes)...");
-  await hostPage.getByRole("button", { name: /Abrir mesa local/i }).click();
-  await hostPage.waitForSelector('[data-testid="room-pin-badge"]');
-  await hostPage.getByRole("button", { name: /^Táctiles$/i }).click();
-  const pin = (await hostPage.getByTestId("room-pin-badge").textContent())?.trim() ?? "4821";
-  const guestNames = ["Lucía", "Mateo", "Elena"];
-  const guests = [];
-  for (let i = 0; i < 3; i += 1) {
-    guests.push(
-      await connectMockGuestPage({
-        browser,
-        baseUrl,
-        distDir,
-        pin,
-        peerId: `store-guest-${i + 1}`,
-        displayName: guestNames[i],
-        guestReceivers,
-        deliverToHost,
-      })
-    );
-  }
-  await hostPage.evaluate(() => globalThis.window.scrollTo(0, 0));
-  await hostPage.waitForTimeout(200);
-  await capturePhoneAndTablet(hostPage, "03-sala-qr-parejas");
-  for (const g of guests) {
-    await g.ctx.close();
+    console.log("3/8 Capturando 02-manual (Reglamento y Glosario de Tembleque)...");
+    await hostPage.getByRole("button", { name: /^Reglamento$/i }).click();
+    const rulesModal = hostPage.getByTestId("rules-manual-modal");
+    await rulesModal.waitFor({ state: "visible" });
+    await hostPage.getByTestId("rules-chapter-tab-vocabulario-castizo").click();
+    await hostPage.waitForTimeout(150);
+    await capturePhoneAndTablet(hostPage, "02-reglamento-glosario");
+    await hostPage.getByRole("button", { name: /Cerrar reglamento/i }).click();
+    await rulesModal.waitFor({ state: "hidden" });
+
+    console.log("4/8 Capturando 03-lobby (Sala de espera con QR, parejas y variantes)...");
+    await hostPage.getByRole("button", { name: /Abrir mesa local/i }).click();
+    await hostPage.waitForSelector('[data-testid="room-pin-badge"]');
+    await hostPage.getByRole("button", { name: /^Táctiles$/i }).click();
+    const pin = (await hostPage.getByTestId("room-pin-badge").textContent())?.trim() ?? "4821";
+    const guestNames = ["Laura", "Paloma", "Jimena"];
+    const guests = [];
+    for (let i = 0; i < 3; i += 1) {
+      guests.push(
+        await connectMockGuestPage({
+          browser,
+          baseUrl,
+          distDir,
+          pin,
+          peerId: `store-guest-${i + 1}`,
+          displayName: guestNames[i],
+          guestReceivers,
+          deliverToHost,
+        })
+      );
+    }
+    await hostPage.evaluate(() => globalThis.window.scrollTo(0, 0));
+    await hostPage.waitForTimeout(200);
+    await capturePhoneAndTablet(hostPage, "03-sala-qr-parejas");
+    for (const g of guests) {
+      await g.ctx.close();
+    }
   }
 
   console.log("5/8 Capturando 04-mesa-habla-mus (Seed 918273: 3 Reyes + As de Oros, 12-9 piedras)...");
-  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario04MusSpeakSnapshot());
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario04MusSpeakSnapshot(), deliverToHost);
   await capturePhoneAndTablet(hostPage, "04-mesa-habla-mus");
 
   console.log("6/8 Capturando 05-mesa-envite-grande (Seed 445566: Duples de Reyes y Cerdos, 27-23 piedras, Envite 12)...");
-  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario05EnviteGrandeSnapshot());
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario05EnviteGrandeSnapshot(), deliverToHost);
   await capturePhoneAndTablet(hostPage, "05-mesa-envite-grande");
 
   console.log("7/8 Capturando 06-recuento-ordago (Seed 778899: Recuento 4 lances con La Rebonita, Solomillo y Duples)...");
-  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario06ShowdownSnapshot());
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario06ShowdownSnapshot(), deliverToHost);
   await hostPage.getByTestId("hand-showdown-modal").waitFor({ state: "visible" });
   await capturePhoneAndTablet(hostPage, "06-recuento-ordago");
 
   console.log("8/8 Capturando 07-senas-tactiles (Seed 334411: Mano 31 + 2 Reyes con señas activas iluminadas)...");
-  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario07SignalsSnapshot());
+  await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario07SignalsSnapshot(), deliverToHost);
   await hostPage.getByRole("button", { name: /Pasar seña al compañero/i }).click();
   await hostPage.getByTestId("emit-signal-DOS_REYES").waitFor({ state: "visible" });
   await capturePhoneAndTablet(hostPage, "07-senas-tactiles");

@@ -94,6 +94,7 @@ const MatchStateSnapshotSchema: z.ZodType<
           committedBet: z.number().int().nonnegative(),
           dejadaWinnerTeam: TeamIdSchema.nullable(),
           dejadaPointsAwarded: z.number().int().nonnegative(),
+          dejadaWasOrdago: z.boolean().optional(),
         })
         .nullable(),
       completedLances: z.record(
@@ -104,6 +105,7 @@ const MatchStateSnapshotSchema: z.ZodType<
           committedBet: z.number().int().nonnegative(),
           dejadaWinnerTeam: TeamIdSchema.nullable(),
           dejadaPointsAwarded: z.number().int().nonnegative(),
+          dejadaWasOrdago: z.boolean().optional(),
         })
       ),
       showdown: z

@@ -110,6 +110,9 @@ export function handleLanceNoQuiero(
     };
   }
 
+  const wasOrdago =
+    betting.status === "AWAITING_ORDAGO_DEFENSE" ||
+    betting.currentOffer === "ORDAGO";
   const dejadaPoints =
     betting.previousCommittedBet === 0 ? 1 : betting.previousCommittedBet;
   const stateAfterPoints = applyImmediateDejadaPoints(
@@ -117,7 +120,8 @@ export function handleLanceNoQuiero(
     betting.lance,
     betting.attackingTeam,
     dejadaPoints,
-    events
+    events,
+    wasOrdago
   );
 
   if (stateAfterPoints.phase === "GAME_FINISHED") {
@@ -132,6 +136,7 @@ export function handleLanceNoQuiero(
       committedBet: 0,
       dejadaWinnerTeam: betting.attackingTeam,
       dejadaPointsAwarded: dejadaPoints,
+      ...(wasOrdago ? { dejadaWasOrdago: true } : {}),
     },
     events
   );

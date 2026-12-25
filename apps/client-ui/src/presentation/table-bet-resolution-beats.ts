@@ -126,15 +126,20 @@ export function appendBetResolutionBeats(
             e.type === "BET_RESPONSE" && e.response === "NO_QUIERO"
         );
       const lanceLabel = formatLanceName(dejadaEv.lance);
+      const isOrdago =
+        dejadaEv.wasOrdago === true ||
+        hand.completedLances[dejadaEv.lance]?.dejadaWasOrdago === true;
       const isReenvite = dejadaEv.points >= 2;
       steps.push(
         makeStep(base, {
           durationMs: noQuieroHoldMs,
           centerNotice: {
             key: `dejada-${epoch}-${dejadaEv.lance}`,
-            title: isReenvite
-              ? `Reenvite a ${lanceLabel} no querido`
-              : `Envite a ${lanceLabel} no querido`,
+            title: isOrdago
+              ? `Órdago a ${lanceLabel} no querido`
+              : isReenvite
+                ? `Reenvite a ${lanceLabel} no querido`
+                : `Envite a ${lanceLabel} no querido`,
             subtitle: isReenvite
               ? `Cobran ${dejadaEv.points} piedras de la apuesta anterior`
               : "Cobran una piedra de dejada",

@@ -98,7 +98,7 @@ export function BetStepper({
         size="md"
         aria-live="polite"
         onClick={() => onConfirm(amount)}
-        className="w-full whitespace-nowrap px-2 text-xs font-extrabold sm:px-3.5 sm:text-sm"
+        className="w-full min-w-[96px] whitespace-nowrap px-2.5 text-xs font-extrabold sm:px-3.5 sm:text-sm"
       >
         {kind === "REENVIDO" ? `Subir +${amount}` : `Envidar ${amount}`}
       </TactileButton>

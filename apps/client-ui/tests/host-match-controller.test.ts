@@ -72,25 +72,17 @@ describe("HostMatchController, Auto-Fill CPUs & Human Cadence (T3.2 / T-GP-2.1)"
     controller.getLocalLoopbackTransport().onMessage((m) => hostMessages.push(m));
     controller.connectLocalHostSession();
 
-    controller.handleInboundEvent({
-      kind: "peerMessage",
-      peerId: "peer-1",
-      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "0000", displayName: "Ana" }),
-    });
+    controller.handleInboundEvent({ kind: "peerMessage", peerId: "peer-1", rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "0000", displayName: "Ana" }) });
     expect(adapter.sentByPeer.get("peer-1")?.[0]?.type).toBe("ACTION_REJECTED");
 
-    controller.handleInboundEvent({
-      kind: "peerMessage",
-      peerId: "peer-1",
-      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "4821", displayName: "Ana" }),
-    });
-    controller.handleInboundEvent({
-      kind: "peerMessage",
-      peerId: "peer-2",
-      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "4821", displayName: "Luis" }),
-    });
+    controller.handleInboundEvent({ kind: "peerMessage", peerId: "peer-1", rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "4821", displayName: "Ana" }) });
+    controller.handleInboundEvent({ kind: "peerMessage", peerId: "peer-2", rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "4821", displayName: "Luis" }) });
 
     await controller.getLocalLoopbackTransport().send({ type: "CONFIGURE_BOT_SEAT", seat: 3, botProfile: "ESTANDAR" });
+    await controller.getLocalLoopbackTransport().send({ type: "UPDATE_ANIMATION_SPEED", animationSpeed: "FAST" });
+    expect(controller.getLobbyState().animationSpeed).toBe("FAST");
+    controller.handleInboundEvent({ kind: "peerMessage", peerId: "peer-1", rawJson: JSON.stringify({ type: "UPDATE_ANIMATION_SPEED", animationSpeed: "OFF" }) });
+    expect(controller.getLobbyState().animationSpeed).toBe("FAST");
     expect(controller.getLobbyState().seats[1].kind).toBe("HUMAN");
     expect(controller.getLobbyState().seats[2].kind).toBe("HUMAN");
     expect(controller.getLobbyState().seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4" });

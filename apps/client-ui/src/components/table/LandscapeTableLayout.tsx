@@ -77,6 +77,7 @@ export function LandscapeTableLayout({
           targetScore={playerView.config.targetScore}
           gamesWon={playerView.gamesWon}
           viewerTeam={viewerTeam}
+          canControlSpeed={!lobby || lobby.hostSeat === viewerSeat}
           muted={muted}
           onToggleMute={onToggleMute}
           onOpenRules={onOpenRules}
@@ -159,49 +160,48 @@ export function LandscapeTableLayout({
           />
         </div>
 
-        <div className="grid shrink-0 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-end gap-2.5">
+        <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-end gap-3">
           <div
             data-testid="seat-slot-bottom"
-            className="flex min-w-0 items-end justify-center gap-2"
+            className="flex min-w-0 shrink-0 flex-col items-center gap-0.5 pl-1"
           >
-            <div className="flex min-w-0 flex-col items-center gap-0.5">
-              <TableCoinCluster
-                seatAmarracos={amarracos.seats[viewerSeat]}
-                placement="in-front-of-hand"
-                density="landscape"
-              />
-              <PlayerHandFan
-                cards={hand.myHand}
-                handNumber={hand.handNumber}
-                canSelectDiscards={canSelectDiscards}
-                allowZeroDiscard={hand.pereteForcedMus === true}
-                selectedCardIds={selectedDiscards}
-                pendingSubmittedCardIds={hand.myPendingDiscardIds}
-                concealedSlots={presentation.viewerConcealedSlots}
-                faceDownSlots={presentation.viewerFaceDownSlots}
-                isDiscardPhase={playerView.phase === "DISCARD"}
-                onToggleCard={onToggleDiscardCard}
-                density="landscape"
-              />
-            </div>
-            <ViewerStatusStrip
-              viewerSeat={viewerSeat}
-              displayName={getSeatDisplayName(lobby, viewerSeat)}
-              isMano={effectiveManoSeat === viewerSeat}
-              isPostre={
-                effectiveManoSeat !== null &&
-                getPostreSeat(effectiveManoSeat) === viewerSeat
-              }
-              musCorridoActive={hand.musCorridoActive}
-              paresDeclared={presentation.presentedParesDeclarations[viewerSeat]}
-              juegoDeclared={presentation.presentedJuegoDeclarations[viewerSeat]}
-              speech={presentation.seatSpeeches[viewerSeat]}
-              compact
+            <TableCoinCluster
+              seatAmarracos={amarracos.seats[viewerSeat]}
+              placement="in-front-of-hand"
+              density="landscape"
+            />
+            <PlayerHandFan
+              cards={hand.myHand}
+              handNumber={hand.handNumber}
+              canSelectDiscards={canSelectDiscards}
+              allowZeroDiscard={hand.pereteForcedMus === true}
+              selectedCardIds={selectedDiscards}
+              pendingSubmittedCardIds={hand.myPendingDiscardIds}
+              concealedSlots={presentation.viewerConcealedSlots}
+              faceDownSlots={presentation.viewerFaceDownSlots}
+              isDiscardPhase={playerView.phase === "DISCARD"}
+              onToggleCard={onToggleDiscardCard}
+              density="landscape"
             />
           </div>
 
-          <div className="flex min-w-0 flex-col items-center gap-1">
-            <div className="flex items-center justify-center gap-1.5">
+          <div className="flex min-w-0 w-full flex-col items-stretch gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <ViewerStatusStrip
+                viewerSeat={viewerSeat}
+                displayName={getSeatDisplayName(lobby, viewerSeat)}
+                isMano={effectiveManoSeat === viewerSeat}
+                isPostre={
+                  effectiveManoSeat !== null &&
+                  getPostreSeat(effectiveManoSeat) === viewerSeat
+                }
+                musCorridoActive={hand.musCorridoActive}
+                paresDeclared={presentation.presentedParesDeclarations[viewerSeat]}
+                juegoDeclared={presentation.presentedJuegoDeclarations[viewerSeat]}
+                speech={presentation.seatSpeeches[viewerSeat]}
+                compact
+              />
+
               <LanceProgressStrip
                 phase={presentation.presentedPhase}
                 currentBetting={presentation.presentedCurrentBetting}

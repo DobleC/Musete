@@ -22,9 +22,9 @@ function createBaseLobby(pin = "6385") {
     },
     seats: {
       0: { kind: "HUMAN", seat: 0, displayName: "Carlos", connected: true, isHost: true },
-      1: { kind: "BOT", seat: 1, displayName: "Lucía", botProfile: "OPTIMA" },
-      2: { kind: "BOT", seat: 2, displayName: "Mateo", botProfile: "EXTREMA" },
-      3: { kind: "BOT", seat: 3, displayName: "Elena", botProfile: "FAROLERO" },
+      1: { kind: "HUMAN", seat: 1, displayName: "Laura", connected: true, isHost: false },
+      2: { kind: "HUMAN", seat: 2, displayName: "Paloma", connected: true, isHost: false },
+      3: { kind: "HUMAN", seat: 3, displayName: "Jimena", connected: true, isHost: false },
     },
   };
 }
@@ -209,6 +209,11 @@ export function buildScenario07SignalsSnapshot() {
         2: [card("oros", 12), card("espadas", 3), card("copas", 10), card("espadas", 1)],
         3: [card("bastos", 11), card("copas", 7), card("espadas", 5), card("oros", 4)],
       },
+    },
+    lastSignal: {
+      fromSeat: 2,
+      signal: "TREINTA_Y_UNA",
+      interceptedBySeat: null,
     },
   });
   return wrapSnapshot(state, 52);

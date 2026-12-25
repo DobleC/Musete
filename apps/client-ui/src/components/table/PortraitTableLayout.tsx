@@ -108,6 +108,7 @@ export function PortraitTableLayout({
           targetScore={playerView.config.targetScore}
           gamesWon={playerView.gamesWon}
           viewerTeam={viewerTeam}
+          canControlSpeed={!lobby || lobby.hostSeat === viewerSeat}
           muted={muted}
           onToggleMute={onToggleMute}
           onOpenRules={onOpenRules}

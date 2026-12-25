@@ -77,22 +77,22 @@ export async function placeCustomEnvido(page, targetAmount) {
 }
 
 export async function setAnimationSpeedOnAllPages(allPages, targetLabel) {
-  for (const page of allPages) {
-    const menuBtn = page.getByTestId("table-options-menu-button");
-    await menuBtn.waitFor({ state: "visible" });
-    if ((await menuBtn.getAttribute("aria-expanded")) !== "true") {
-      await menuBtn.click();
-    }
-    const toggle = page.getByTestId("animation-speed-toggle");
-    await toggle.waitFor({ state: "visible" });
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      const txt = (await toggle.textContent()) ?? "";
-      if (txt.includes(targetLabel)) break;
-      await toggle.click();
-    }
+  const hostPage = allPages[0];
+  if (!hostPage) return;
+  const menuBtn = hostPage.getByTestId("table-options-menu-button");
+  await menuBtn.waitFor({ state: "visible" });
+  if ((await menuBtn.getAttribute("aria-expanded")) !== "true") {
     await menuBtn.click();
-    await page.getByRole("menu").waitFor({ state: "hidden" });
   }
+  const toggle = hostPage.getByTestId("animation-speed-toggle");
+  await toggle.waitFor({ state: "visible" });
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const txt = (await toggle.textContent()) ?? "";
+    if (txt.includes(targetLabel)) break;
+    await toggle.click();
+  }
+  await menuBtn.click();
+  await hostPage.getByRole("menu").waitFor({ state: "hidden" });
 }
 
 export async function auditRulesManualScenario(hostPage, auditAcrossAllViewports) {
@@ -264,5 +264,21 @@ export async function verifyAnimationSpeedControls(hostPage, screenshotsDir) {
     await hostPage.getByTestId("bet-stepper").waitFor({ state: "hidden" });
   }
 
-  console.log("  OK [GameTable-FloatingMenu + BetStepper] 1280x800 + 360x780 + 360x670");
+  await hostPage.setViewportSize({ width: 844, height: 390 });
+  await hostPage.evaluate(() => {
+    globalThis.window.dispatchEvent(new globalThis.Event("resize"));
+  });
+  await hostPage.waitForTimeout(90);
+  await hostPage.getByRole("button", { name: /^Subir$/i }).click();
+  await hostPage.getByTestId("bet-stepper").waitFor({ state: "visible" });
+  await auditPageScreen(hostPage, {
+    screenName: "GameTable-BetStepper-Landscape",
+    viewport: REQUIRED_VIEWPORTS[3],
+    requireNoVerticalScroll: true,
+    checkTableCollisions: true,
+  });
+  await hostPage.getByRole("button", { name: /^Volver$/i }).click();
+  await hostPage.getByTestId("bet-stepper").waitFor({ state: "hidden" });
+
+  console.log("  OK [GameTable-FloatingMenu + BetStepper] 1280x800 + 360x780 + 360x670 + 844x390");
 }

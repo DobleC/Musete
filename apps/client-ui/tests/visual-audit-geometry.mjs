@@ -78,13 +78,16 @@ export function evaluateTableGeometryFailures(snapshot) {
       if (viewerBox && (hc.left < viewerBox.rect.right - 1.5 || ls.right > viewerBox.rect.left + 1.5)) {
         failures.push(`En portrait-mobile hand-turn-counter debe ir a la derecha del jugador y lance-progress-strip a su izquierda`);
       }
-    } else if (snapshot.layoutMode === "desktop-table") {
-      if (hc.bottom > ls.top + 1.5) {
-        failures.push(`En desktop-table hand-turn-counter debe ir encima de lance-progress-strip ${formatRect(hc)} vs ${formatRect(ls)}`);
-      }
-    } else if (snapshot.layoutMode === "landscape-compact") {
+    } else if (snapshot.layoutMode === "desktop-table" || snapshot.layoutMode === "landscape-compact") {
       if (hc.left < ls.right - 1.5) {
-        failures.push(`En landscape-compact hand-turn-counter debe ir a la derecha de lance-progress-strip ${formatRect(hc)} vs ${formatRect(ls)}`);
+        failures.push(`En ${snapshot.layoutMode} hand-turn-counter debe ir a la derecha de lance-progress-strip ${formatRect(hc)} vs ${formatRect(ls)}`);
+      }
+      const viewerBox = snapshot.seatBoxes.find((s) => s.rect.top > snapshot.innerHeight * 0.5);
+      if (viewerBox && viewerBox.rect.right > ls.left + 1.5) {
+        failures.push(`En ${snapshot.layoutMode} el nombre del jugador debe ir a la izquierda de lance-progress-strip ${formatRect(viewerBox.rect)} vs ${formatRect(ls)}`);
+      }
+      if (viewerBox && snapshot.actionBar && viewerBox.rect.bottom > snapshot.actionBar.top + 1.5) {
+        failures.push(`En ${snapshot.layoutMode} el nombre del jugador debe ir encima de betting-action-bar ${formatRect(viewerBox.rect)} vs ${formatRect(snapshot.actionBar)}`);
       }
     }
   }

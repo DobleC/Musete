@@ -10,7 +10,7 @@ import {
   type RoomRulesConfig,
   type SeatIndex,
 } from "@musete/mus-engine";
-import type { LobbyState, SeatOccupant } from "@musete/shared-protocol";
+import type { AnimationSpeed, LobbyState, SeatOccupant } from "@musete/shared-protocol";
 import {
   DEFAULT_PLAYER_NAME,
   getDefaultCpuSeatName,
@@ -32,6 +32,7 @@ export function createInitialLobbyState(options: {
   rules?: Partial<RoomRulesConfig>;
   fillWithBots?: boolean;
   defaultBotProfile?: BotProfile;
+  animationSpeed?: AnimationSpeed;
 }): LobbyState {
   const rules: RoomRulesConfig = {
     ...DEFAULT_ROOM_RULES,
@@ -72,6 +73,7 @@ export function createInitialLobbyState(options: {
     pin: options.pin,
     hostSeat: 0,
     rules,
+    animationSpeed: options.animationSpeed ?? "NORMAL",
     seats: {
       0: makeSeat(0),
       1: makeSeat(1),

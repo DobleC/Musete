@@ -1,9 +1,10 @@
 import { create } from "zustand";
-import { formatRoomPin, type ClientMessage, type LobbyState, type PublicPlayerView, type ServerMessage, type TransportConnectionState } from "@musete/shared-protocol";
+import { formatRoomPin, type AnimationSpeed, type ClientMessage, type LobbyState, type PublicPlayerView, type ServerMessage, type TransportConnectionState } from "@musete/shared-protocol";
 import type { BotProfile, EngineDomainEvent, GameAction, RoomRulesConfig, SeatIndex } from "@musete/mus-engine";
 import { getPlatformAdapter, WsClientTransport, type DiscoveredLanRoom, type HostServerInfo } from "../adapters/index.js";
 import { DEFAULT_PLAYER_NAME, HostMatchController, clearHostMatchSnapshot, loadHostMatchSnapshot, type HostMatchSnapshot } from "../host/index.js";
 import { sessionRuntime } from "./session-runtime.js";
+import { useUiPreferencesStore } from "./use-ui-preferences-store.js";
 import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, getSavedDisplayName, getSavedGuestReconnectToken, parseQrRoomParamsFromLocation, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
 
 export type SessionRole = "NONE" | "HOST_LAN" | "SOLO_LOCAL" | "GUEST_LAN";
@@ -44,6 +45,7 @@ export interface SessionStoreState {
   renamePlayer: (targetSeat: SeatIndex, displayName: string) => Promise<void>;
   configureBotSeat: (seat: SeatIndex, profile: BotProfile | null) => Promise<void>;
   updateRoomRules: (rules: Partial<RoomRulesConfig>) => Promise<void>;
+  updateAnimationSpeed: (speed: AnimationSpeed) => Promise<void>;
   dispatchGameAction: (action: GameAction) => Promise<void>;
 }
 
@@ -75,9 +77,15 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
   const handleServerMessage = (msg: ServerMessage): void => {
     switch (msg.type) {
       case "WELCOME_SESSION":
+        if (msg.lobby.animationSpeed) {
+          useUiPreferencesStore.getState().setAnimationSpeed(msg.lobby.animationSpeed);
+        }
         set({ assignedSeat: msg.assignedSeat, lobby: msg.lobby, playerView: msg.playerView, errorBanner: null });
         break;
       case "LOBBY_UPDATED":
+        if (msg.lobby.animationSpeed) {
+          useUiPreferencesStore.getState().setAnimationSpeed(msg.lobby.animationSpeed);
+        }
         set({ lobby: msg.lobby });
         break;
       case "PLAYER_VIEW_SYNC":
@@ -283,6 +291,10 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     renamePlayer: async (targetSeat, displayName) => sendSafe({ type: "RENAME_PLAYER", targetSeat, displayName }),
     configureBotSeat: async (seat, botProfile) => sendSafe({ type: "CONFIGURE_BOT_SEAT", seat, botProfile }),
     updateRoomRules: async (rules) => sendSafe({ type: "UPDATE_ROOM_RULES", rules }),
+    updateAnimationSpeed: async (animationSpeed) => {
+      useUiPreferencesStore.getState().setAnimationSpeed(animationSpeed);
+      await sendSafe({ type: "UPDATE_ANIMATION_SPEED", animationSpeed });
+    },
     dispatchGameAction: async (action) => sendSafe({ type: "GAME_ACTION", seq: sessionRuntime.nextSeq(), action }),
   };
 });

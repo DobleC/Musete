@@ -163,7 +163,8 @@ export function BettingActionBar({
         <span>{turnCaption}</span>
         {currentBetting?.currentOffer && currentBetting.currentOffer !== "ORDAGO" && (
           <span className="text-ivory-200">
-            Envite: {currentBetting.currentOffer} p.
+            Envite: {currentBetting.currentOffer}{" "}
+            {currentBetting.currentOffer === 1 ? "piedra" : "piedras"}
           </span>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { ReglamentoBookIcon } from "../icons/MusIcons.js";
+import { resolveCardAssetUrl } from "../../presentation/card-asset-preloader.js";
 import { TactileButton, WoodShellCard } from "../ui/SurfacePrimitives.js";
 
 export interface HomeHeaderMastheadProps {
@@ -15,7 +16,7 @@ export function HomeHeaderMasthead({
     >
       <div className="relative shrink-0 rounded-[var(--radius-control)] border border-brass-400/35 bg-felt-800 p-1 shadow-[var(--shadow-card)]">
         <img
-          src="/cards/oros_1.svg"
+          src={resolveCardAssetUrl("oros_1")}
           alt="Pito de Oros de la baraja española"
           className="block h-20 w-auto rounded-[var(--radius-tight)]"
         />

@@ -5,6 +5,12 @@ const IS_TAURI_WEBVIEW =
   self.location.protocol === "tauri:" ||
   self.location.protocol === "asset:";
 
+const BASE_PATH = new URL("./", self.location.href).pathname.replace(/\/$/, "");
+
+function withBase(assetPath) {
+  return `${BASE_PATH}${assetPath}`;
+}
+
 const SUITS = ["oros", "copas", "espadas", "bastos"];
 const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -23,9 +29,12 @@ const CORE_ASSETS = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/favicon.ico",
   ...FONT_ASSETS,
   ...CARD_ASSETS,
-];
+].map(withBase);
 
 self.addEventListener("install", (event) => {
   if (IS_TAURI_WEBVIEW) {
@@ -87,9 +96,10 @@ if (!IS_TAURI_WEBVIEW) {
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) return;
     if (
-      url.pathname.startsWith("/ws") ||
-      url.pathname.startsWith("/api/") ||
-      url.pathname === "/sw.js"
+      url.pathname.startsWith(withBase("/ws")) ||
+      url.pathname.startsWith(withBase("/api/")) ||
+      url.pathname.startsWith(withBase("/privacy")) ||
+      url.pathname === withBase("/sw.js")
     ) {
       return;
     }
@@ -114,7 +124,9 @@ if (!IS_TAURI_WEBVIEW) {
           caches.match(request).then((cached) => {
             if (cached) return cached;
             if (isNavigation) {
-              return caches.match("/index.html").then((idx) => idx || Response.error());
+              return caches
+                .match(withBase("/index.html"))
+                .then((idx) => idx || Response.error());
             }
             return Response.error();
           })

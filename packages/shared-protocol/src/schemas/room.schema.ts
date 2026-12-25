@@ -49,6 +49,8 @@ export const BotProfileSchema = z.enum([
   "OPTIMA",
   "EXTREMA",
 ]);
+export const AnimationSpeedSchema = z.enum(["NORMAL", "FAST", "OFF"]);
+export type AnimationSpeed = z.infer<typeof AnimationSpeedSchema>;
 
 export const RoomRulesConfigSchema: z.ZodType<
   RoomRulesConfig,
@@ -103,6 +105,7 @@ export const LobbyStateSchema = z.object({
   pin: RoomPinSchema,
   hostSeat: SeatIndexSchema,
   rules: RoomRulesConfigSchema,
+  animationSpeed: AnimationSpeedSchema.optional(),
   seats: z.object({
     0: SeatOccupantSchema,
     1: SeatOccupantSchema,

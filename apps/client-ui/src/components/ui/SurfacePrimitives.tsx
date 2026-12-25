@@ -31,7 +31,7 @@ const VARIANT_CLASSES: Record<TactileButtonVariant, string> = {
 const SIZE_CLASSES: Record<TactileButtonSize, string> = {
   md: "min-h-[44px] min-w-[44px] px-3.5 py-2 text-[15px] font-bold leading-tight",
   lg: "min-h-[48px] min-w-[48px] px-4 py-2.5 text-[15px] font-bold leading-tight",
-  icon: "min-h-[44px] min-w-[44px] p-2 text-sm font-semibold",
+  icon: "h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 p-2 text-sm font-semibold",
 };
 
 /**

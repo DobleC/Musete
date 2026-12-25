@@ -3,8 +3,10 @@ import type { TargetScore, TeamId, TeamMap } from "@musete/mus-engine";
 import { LogOut, MoreVertical, Volume2, VolumeX } from "lucide-react";
 import {
   formatAnimationSpeedLabel,
+  getNextAnimationSpeed,
   useUiPreferencesStore,
 } from "../../store/use-ui-preferences-store.js";
+import { useSessionStore } from "../../store/use-session-store.js";
 import { SpeedGaugeIcon } from "../icons/CoinIcons.js";
 import {
   BarajaIcon,
@@ -17,6 +19,7 @@ export interface FloatingTableMenuProps {
   readonly targetScore: TargetScore;
   readonly gamesWon: TeamMap<number>;
   readonly viewerTeam: TeamId;
+  readonly canControlSpeed?: boolean | undefined;
   readonly muted: boolean;
   readonly onToggleMute: () => void;
   readonly onOpenRules: () => void;
@@ -36,6 +39,7 @@ export function FloatingTableMenu({
   targetScore,
   gamesWon,
   viewerTeam,
+  canControlSpeed = true,
   muted,
   onToggleMute,
   onOpenRules,
@@ -43,10 +47,10 @@ export function FloatingTableMenu({
 }: FloatingTableMenuProps) {
   const {
     animationSpeed,
-    cycleAnimationSpeed,
     showHandPoints,
     toggleShowHandPoints,
   } = useUiPreferencesStore();
+  const updateAnimationSpeed = useSessionStore((s) => s.updateAnimationSpeed);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -148,17 +152,22 @@ export function FloatingTableMenu({
             <span>{muted ? "Activar sonido" : "Silenciar sonido"}</span>
           </button>
 
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="animation-speed-toggle"
-            onClick={() => cycleAnimationSpeed()}
-            aria-label={`Velocidad de animaciones: ${speedLabel}`}
-            className={MENU_ITEM_CLASS}
-          >
-            <SpeedGaugeIcon size={16} className={speedIconClass} />
-            <span>Velocidad: {speedLabel}</span>
-          </button>
+          {canControlSpeed && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="animation-speed-toggle"
+              onClick={() => {
+                const nextSpeed = getNextAnimationSpeed(animationSpeed);
+                void updateAnimationSpeed(nextSpeed);
+              }}
+              aria-label={`Velocidad de animaciones: ${speedLabel}`}
+              className={MENU_ITEM_CLASS}
+            >
+              <SpeedGaugeIcon size={16} className={speedIconClass} />
+              <span>Velocidad: {speedLabel}</span>
+            </button>
+          )}
 
           <button
             type="button"

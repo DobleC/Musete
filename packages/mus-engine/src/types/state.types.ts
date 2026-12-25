@@ -53,6 +53,7 @@ export interface CompletedLanceRecord {
   readonly committedBet: number;
   readonly dejadaWinnerTeam: TeamId | null;
   readonly dejadaPointsAwarded: number;
+  readonly dejadaWasOrdago?: boolean | undefined;
 }
 
 export interface SettlementStep {

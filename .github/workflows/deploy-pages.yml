@@ -1,10 +1,14 @@
-name: Deploy Privacy Policy to GitHub Pages
+name: Deploy Web App & Privacy Policy to GitHub Pages
 
 on:
   push:
     branches: ["main"]
     paths:
+      - "apps/client-ui/**"
+      - "packages/**"
       - "docs/privacy/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -27,13 +31,49 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
 
-      - name: Upload static privacy site artifact
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Musete Web App for /Musete/ base path
+        run: |
+          pnpm --filter @musete/client-ui exec tsc --noEmit
+          pnpm --filter @musete/client-ui exec vite build --base=/Musete/
+
+      - name: Bundle Privacy Policy at /Musete/privacy/ and adjust PWA manifest base
+        run: |
+          mkdir -p apps/client-ui/dist/privacy
+          cp docs/privacy/index.html apps/client-ui/dist/privacy/index.html
+          touch apps/client-ui/dist/.nojekyll
+          node -e '
+            const fs = require("node:fs");
+            const p = "apps/client-ui/dist/manifest.webmanifest";
+            const m = JSON.parse(fs.readFileSync(p, "utf8"));
+            m.start_url = "/Musete/";
+            m.scope = "/Musete/";
+            if (Array.isArray(m.icons)) {
+              m.icons = m.icons.map((icon) => ({
+                ...icon,
+                src: icon.src.startsWith("/") ? "/Musete" + icon.src : icon.src,
+              }));
+            }
+            fs.writeFileSync(p, JSON.stringify(m, null, 2) + "\n");
+          '
+
+      - name: Upload static site artifact (Web App + Privacy Policy)
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "docs/privacy"
+          path: "apps/client-ui/dist"
 
       - name: Deploy to GitHub Pages
         id: deployment
