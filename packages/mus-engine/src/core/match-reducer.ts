@@ -5,11 +5,15 @@ import type {
   GameAction,
 } from "../types/actions.types.js";
 import type { MatchState, SeatIndex } from "../types/state.types.js";
-import { getTeamOfSeat, nextSeat } from "../core/turn-order.js";
-import { generateCryptoSeed } from "../core/deck.js";
-import { isSignalValidForHand } from "../evaluators/signals.js";
+import { nextSeat } from "../core/turn-order.js";
+import {
+  expandSeedToState256,
+  generateCryptoState256,
+  type RngState256,
+} from "../core/prng-256.js";
 import { dealNewHand, handleSpeakMus } from "../phases/mus-phase.js";
 import { handleSubmitDiscard } from "../phases/discard-phase.js";
+import { handleEmitSignal, handleInterceptSignal } from "../phases/signal-phase.js";
 import {
   handleLanceEnvidoOrReenvido,
   handleLanceNoQuiero,
@@ -21,6 +25,7 @@ import {
 export interface CreateMatchOptions {
   readonly config?: Partial<RoomRulesConfig>;
   readonly rngSeed?: number;
+  readonly rngState?: RngState256;
   readonly initialManoSeat?: SeatIndex;
 }
 
@@ -32,13 +37,18 @@ export function createMatch(options: CreateMatchOptions = {}): MatchState {
     ...DEFAULT_ROOM_RULES,
     ...options.config,
   };
-  const initialSeed =
-    options.rngSeed !== undefined ? options.rngSeed | 0 : generateCryptoSeed();
+  const initialRngState: RngState256 =
+    options.rngState !== undefined
+      ? options.rngState
+      : options.rngSeed !== undefined
+        ? expandSeedToState256(options.rngSeed | 0)
+        : generateCryptoState256();
 
   return {
     config,
     phase: "LOBBY",
-    rngSeed: initialSeed,
+    rngSeed: initialRngState[0] | 0,
+    rngState: initialRngState,
     gameNumber: 1,
     scores: { TEAM_A: 0, TEAM_B: 0 },
     gamesWon: { TEAM_A: 0, TEAM_B: 0 },
@@ -151,84 +161,6 @@ function handleContinueAfterShowdown(state: MatchState): EngineResult {
     events
   );
   return { ok: true, state: nextState, events };
-}
-
-function handleEmitSignal(
-  state: MatchState,
-  seat: SeatIndex,
-  signal: Extract<GameAction, { type: "EMIT_SIGNAL" }>["signal"]
-): EngineResult {
-  if (state.config.signalsMode !== "DIGITAL_TACTIL") {
-    return {
-      ok: false,
-      errorCode: "SIGNALS_DISABLED",
-      message: "Digital signals are disabled in PRESENCIAL_FISICO mode",
-    };
-  }
-  if (!state.hand || state.phase === "LOBBY" || state.phase === "MATCH_FINISHED") {
-    return {
-      ok: false,
-      errorCode: "INVALID_PHASE",
-      message: `Cannot emit signal during phase ${state.phase}`,
-    };
-  }
-  if (state.hand.signalsProhibited || state.hand.musCorridoActive) {
-    return {
-      ok: false,
-      errorCode: "SIGNALS_PROHIBITED_MUS_CORRIDO",
-      message: "Sin señas en mano de mus corrido",
-    };
-  }
-  if (!isSignalValidForHand(state.hand.hands[seat], state.config, signal)) {
-    return {
-      ok: false,
-      errorCode: "UNTRUTHFUL_SIGNAL",
-      message: "No se puede mentir en las señas: la seña no corresponde a tus cartas",
-    };
-  }
-
-  return {
-    ok: true,
-    state: {
-      ...state,
-      lastSignal: { fromSeat: seat, signal, interceptedBySeat: null },
-    },
-    events: [{ type: "SIGNAL_EMITTED", fromSeat: seat, signal }],
-  };
-}
-
-function handleInterceptSignal(
-  state: MatchState,
-  seat: SeatIndex
-): EngineResult {
-  if (!state.lastSignal || state.lastSignal.interceptedBySeat !== null) {
-    return {
-      ok: false,
-      errorCode: "NO_SIGNAL_TO_INTERCEPT",
-      message: "No active un-intercepted signal exists",
-    };
-  }
-  if (getTeamOfSeat(seat) === getTeamOfSeat(state.lastSignal.fromSeat)) {
-    return {
-      ok: false,
-      errorCode: "CANNOT_INTERCEPT_OWN_TEAM",
-      message: "Cannot intercept a signal from your own team",
-    };
-  }
-
-  const updatedSignal = { ...state.lastSignal, interceptedBySeat: seat };
-  return {
-    ok: true,
-    state: { ...state, lastSignal: updatedSignal },
-    events: [
-      {
-        type: "SIGNAL_INTERCEPTED",
-        bySeat: seat,
-        fromSeat: updatedSignal.fromSeat,
-        signal: updatedSignal.signal,
-      },
-    ],
-  };
 }
 
 /**

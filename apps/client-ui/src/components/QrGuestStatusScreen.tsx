@@ -41,13 +41,13 @@ export function QrGuestStatusScreen({
               {isConnecting ? "Conectando" : "Sala cerrada"}
             </StatusPlate>
           </div>
-          <span className="font-[var(--font-mono)] text-xs font-semibold text-ivory-300">
+          <span className="font-mono text-xs font-semibold text-ivory-300">
             PIN: {pin}
           </span>
         </div>
 
         <div className="space-y-2">
-          <h1 className="font-[var(--font-display)] text-2xl font-bold leading-tight text-ivory-100">
+          <h1 className="font-display text-2xl font-bold leading-tight text-ivory-100">
             {isConnecting ? "Entrando en la sala" : "Sala no disponible"}
           </h1>
           <p className="text-sm leading-relaxed text-ivory-200">

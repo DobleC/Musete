@@ -30,22 +30,27 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
+      - name: Enable Corepack pnpm & Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Verify Governance, Strict Typecheck & Unit Tests
+        run: |
+          pnpm run check:governance
+          pnpm run typecheck
+          pnpm test
 
       - name: Build Musete Web App for /Musete/ base path
         run: |
-          pnpm --filter @musete/client-ui exec tsc --noEmit
           pnpm --filter @musete/client-ui exec vite build --base=/Musete/
 
       - name: Bundle Privacy Policy at /Musete/privacy/ and adjust PWA manifest base

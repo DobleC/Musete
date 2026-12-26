@@ -104,7 +104,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("GAME_ACTION"),
-    seq: z.number().int().nonnegative(),
+    seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
     action: GameActionSchema,
   }),
   z.object({

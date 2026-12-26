@@ -146,9 +146,7 @@ function applyCalibratedPartnerBoost(
   }
   if (baseEq <= 0) return soloEq;
 
-  const pProf = view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, pSeat) : DEFAULT_PROFILE;
-  const trust = Math.max(0.55, 1 - pProf.sampleWeight * Math.max(0, pProf.bluffRate - 0.18) * 1.45);
-  const effPartner = baseEq * trust * (partnerAlreadyFolded ? 0.72 : 1);
+  const effPartner = baseEq * (partnerAlreadyFolded ? 0.72 : 1);
   return Math.max(effPartner, 1 - (1 - soloEq) * (1 - effPartner * 0.42));
 }
 
@@ -207,9 +205,8 @@ export function computeExtremeLanceEquity(
 
   const sig = view.interceptedRivalSignal ?? null;
   const sigSeat = view.interceptedRivalSeat ?? null;
-  const senderBluff = sigSeat !== null && view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, sigSeat).bluffRate : avgRivalBluffRate;
-  const falseEps = Math.min(1, Math.max(0.02, 1 - params.cazaExploitConfidence + 0.35 * Math.max(0, senderBluff - 0.16)));
-  const remSpill = buildSpilloverDeck(rem, sig, params.cazaExploitConfidence);
+  const falseEps = 0;
+  const remSpill = buildSpilloverDeck(rem, sig, 1);
 
   const evalFor = (deckRem: readonly number[], prof: PosteriorSeatProfile, pFilt: boolean | null, dSig: SignalCode | null, cacheOk: boolean): RivalBucketProbs =>
     evalExtremeRivalBucket(view, lance, params, betIntensity, discardRounds, grandeSignalMode, myEnc, myKey, deckRem, pFilt, prof, dSig, falseEps, cacheOk);

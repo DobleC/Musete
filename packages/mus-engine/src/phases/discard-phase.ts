@@ -1,7 +1,8 @@
 import type { Card, CardId, PlayerHand } from "../types/cards.types.js";
 import type { EngineDomainEvent, EngineResult } from "../types/actions.types.js";
 import { SEATS, type MatchState, type SeatIndex, type SeatMap } from "../types/state.types.js";
-import { drawCardsWithRecycle, toPlayerHand } from "../core/deck.js";
+import { drawCardsWithRecycle256, toPlayerHand } from "../core/deck.js";
+import { resolveMatchRngState } from "../core/prng-256.js";
 import { getDealerSeat, getSpeakingOrder, nextSeat } from "../core/turn-order.js";
 import { isPereteCards } from "../evaluators/hand-names.js";
 
@@ -84,7 +85,7 @@ export function handleSubmitDiscard(
   const currentRoundDiscards: Card[] = [];
   let workingDrawPile = [...hand.drawPile];
   let workingPrevDiscards = [...hand.previousDiscards];
-  let workingSeed = state.rngSeed;
+  let workingRngState = resolveMatchRngState(state.rngSeed, state.rngState);
   let recycledAny = false;
 
   const updatedHands: Record<SeatIndex, PlayerHand> = { ...hand.hands };
@@ -111,15 +112,15 @@ export function handleSubmitDiscard(
       continue;
     }
 
-    const drawStep = drawCardsWithRecycle(
+    const drawStep = drawCardsWithRecycle256(
       workingDrawPile,
       workingPrevDiscards,
       needed,
-      workingSeed
+      workingRngState
     );
     workingDrawPile = drawStep.nextDrawPile;
     workingPrevDiscards = drawStep.nextPreviousDiscards;
-    workingSeed = drawStep.nextSeed;
+    workingRngState = drawStep.nextState;
     if (drawStep.recycled) recycledAny = true;
 
     updatedHands[s] = toPlayerHand([...keptCards, ...drawStep.drawn]);
@@ -148,7 +149,8 @@ export function handleSubmitDiscard(
     state: {
       ...state,
       phase: "SPEAK_MUS",
-      rngSeed: workingSeed,
+      rngSeed: workingRngState[0] | 0,
+      rngState: workingRngState,
       lastSignal: null,
       hand: {
         ...hand,

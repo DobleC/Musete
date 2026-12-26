@@ -27,11 +27,19 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const onKeyDown = (ev: KeyboardEvent): void => {
       if (ev.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
   }, [isOpen, onClose]);
 
   const selectChapter = (nextIdx: number): void => {
@@ -50,7 +58,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
       aria-labelledby="rules-manual-title"
       data-testid="rules-manual-modal"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-wood-950/88 p-2.5 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-wood-950/88 p-2.5 sm:p-4"
     >
       <div
         onClick={(ev) => ev.stopPropagation()}
@@ -67,7 +75,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
               <div className="min-w-0">
                 <h2
                   id="rules-manual-title"
-                  className="truncate font-[var(--font-display)] text-[clamp(1.1rem,2.8vw,1.35rem)] font-bold leading-tight text-ivory-100"
+                  className="truncate font-display text-[clamp(1.1rem,2.8vw,1.35rem)] font-bold leading-tight text-ivory-100"
                 >
                   Reglamento del Mus
                 </h2>
@@ -105,7 +113,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
                       : "border-wood-700 bg-wood-800 font-semibold text-ivory-200 hover:bg-wood-700/80 hover:text-ivory-100"
                   }`}
                 >
-                  <span className="font-[var(--font-mono)]">{idx + 1}.</span>
+                  <span className="font-mono">{idx + 1}.</span>
                   <span>{item.shortTitle}</span>
                 </button>
               );
@@ -113,13 +121,13 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
           </nav>
 
           {/* Cuerpo editorial desplazable sobre papel naipe */}
-          <div ref={bodyScrollRef} className="min-h-0 flex-1 overflow-y-auto px-3.5 py-3 sm:px-5 sm:py-4">
+          <div ref={bodyScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 py-3 sm:px-5 sm:py-4">
             <IvoryPaperSheet as="article" className="space-y-4 p-4 sm:p-5">
               <div>
-                <div className="font-[var(--font-mono)] text-xs font-semibold text-ink-700 tabular-nums">
+                <div className="font-mono text-xs font-semibold text-ink-700 tabular-nums">
                   Capítulo {chapterIdx + 1} de {RULES_CHAPTERS.length}
                 </div>
-                <h3 className="mt-0.5 font-[var(--font-display)] text-[clamp(1.15rem,2.6vw,1.4rem)] font-bold leading-snug text-ink-950">
+                <h3 className="mt-0.5 font-display text-[clamp(1.15rem,2.6vw,1.4rem)] font-bold leading-snug text-ink-950">
                   {chapter.title}
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-700">{chapter.lead}</p>
@@ -151,7 +159,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
               <div className="divide-y divide-ink-700/15 border-t border-ink-700/15">
                 {chapter.sections.map((section) => (
                   <section key={section.heading} className="py-3.5 last:pb-0">
-                    <h4 className="font-[var(--font-display)] text-[15px] font-bold text-ink-950">
+                    <h4 className="font-display text-[15px] font-bold text-ink-950">
                       {section.heading}
                     </h4>
                     <p className="mt-1 text-sm leading-relaxed text-ink-950/90">{section.body}</p>
@@ -205,7 +213,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
                   {chapter.glossaryTable.map((entry) => (
                     <div key={entry.term} className="space-y-0.5 px-3.5 py-2.5">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                        <span className="font-[var(--font-display)] text-sm font-bold text-ink-950">
+                        <span className="font-display text-sm font-bold text-ink-950">
                           {entry.term}
                         </span>
                         <span className="text-xs font-semibold text-ink-700 tabular-nums">
@@ -221,8 +229,10 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
               )}
 
               {chapter.callout && (
-                <div className="rounded-[var(--radius-inset)] border border-ink-700/25 bg-ivory-200/65 px-3.5 py-2.5 text-xs leading-relaxed font-medium text-ink-950">
-                  {chapter.callout}
+                <div className="border-t border-ink-700/15 pt-3.5">
+                  <div className="rounded-[var(--radius-inset)] border border-ink-700/25 bg-ivory-200/65 px-3.5 py-2.5 text-xs leading-relaxed font-medium text-ink-950">
+                    {chapter.callout}
+                  </div>
                 </div>
               )}
             </IvoryPaperSheet>

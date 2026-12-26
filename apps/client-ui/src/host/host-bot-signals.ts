@@ -5,6 +5,7 @@ import {
   chooseBotSignalForSeat,
   createInitialTableMemory,
   getEligibleMusSpeakers,
+  getPartnerSeat,
   getTeamOfSeat,
   recordPublicMatchTransition,
   shouldAttemptSignalInterception,
@@ -118,6 +119,33 @@ export function resolvePendingBotSignalInterception(
   return null;
 }
 
+export function shouldBotWaitForHumanPartnerInMus(
+  botSeat: SeatIndex,
+  lobby: LobbyState,
+  state: MatchState,
+  eligibleSpeakers: readonly SeatIndex[],
+  seatMemory?: PublicTableMemory | null
+): boolean {
+  const hand = state.hand;
+  if (!hand || state.phase !== "SPEAK_MUS" || hand.musCorridoActive) {
+    return false;
+  }
+  const partnerSeat = getPartnerSeat(botSeat);
+  if (lobby.seats[partnerSeat].kind !== "HUMAN") {
+    return false;
+  }
+  if (
+    !eligibleSpeakers.includes(partnerSeat) ||
+    hand.musResponses[partnerSeat] !== null
+  ) {
+    return false;
+  }
+  const partnerHasSignaled =
+    Boolean(seatMemory?.emittedSignalBySeatInRound[partnerSeat]) ||
+    state.lastSignal?.fromSeat === partnerSeat;
+  return !partnerHasSignaled;
+}
+
 export function resolveNextHostBotAction(
   lobby: LobbyState,
   state: MatchState,
@@ -134,14 +162,32 @@ export function resolveNextHostBotAction(
   );
   if (interceptAction) return interceptAction;
 
-  const targetBotSeat =
-    state.phase === "SPEAK_MUS"
-      ? getEligibleMusSpeakers(
-          hand.manoSeat, hand.musCorridoActive, hand.musResponses, hand.peretePrioritySeats
-        ).find((s) => lobby.seats[s].kind === "BOT") ?? null
-      : hand.activeSeat !== null && lobby.seats[hand.activeSeat].kind === "BOT"
-        ? hand.activeSeat
-        : null;
+  let targetBotSeat: SeatIndex | null = null;
+  if (state.phase === "SPEAK_MUS") {
+    const eligible = getEligibleMusSpeakers(
+      hand.manoSeat,
+      hand.musCorridoActive,
+      hand.musResponses,
+      hand.peretePrioritySeats
+    );
+    targetBotSeat =
+      eligible.find(
+        (s) =>
+          lobby.seats[s].kind === "BOT" &&
+          !shouldBotWaitForHumanPartnerInMus(
+            s,
+            lobby,
+            state,
+            eligible,
+            seatMemories[s]
+          )
+      ) ?? null;
+  } else if (
+    hand.activeSeat !== null &&
+    lobby.seats[hand.activeSeat].kind === "BOT"
+  ) {
+    targetBotSeat = hand.activeSeat;
+  }
 
   if (targetBotSeat === null) return null;
   const occ = lobby.seats[targetBotSeat];

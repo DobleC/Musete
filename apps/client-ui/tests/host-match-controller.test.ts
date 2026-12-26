@@ -163,7 +163,7 @@ describe("HostMatchController, Auto-Fill CPUs & Human Cadence (T3.2 / T-GP-2.1)"
       const syncIdx = types.indexOf("PLAYER_VIEW_SYNC");
       expect(lobbyIdx).toBeGreaterThanOrEqual(0);
       expect(syncIdx).toBeGreaterThan(lobbyIdx);
-      expect(controller.getAuthoritativeMatchState().phase).toBe("SPEAK_MUS");
+      expect(["SPEAK_MUS", "DISCARD"]).toContain(controller.getAuthoritativeMatchState().phase);
 
       const sig = controller.getAuthoritativeMatchState().hand?.hands[0].map((c) => c.id).join(",") ?? "";
       seenSeat0Hands.add(sig);

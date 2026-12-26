@@ -89,21 +89,25 @@ impl MdnsAdvertiser {
         let meta_clone = meta.clone();
         let initial_ips = ips.to_vec();
         let announce_task = tokio::spawn(async move {
+            let mut last_ips = initial_ips.clone();
             let mut interval = tokio::time::interval(Duration::from_secs(3));
             interval.tick().await;
             loop {
                 interval.tick().await;
-                let fresh_ips: Vec<String> = detect_lan_ipv4_candidates()
-                    .into_iter()
-                    .map(|c| c.ip)
-                    .collect();
+                let detected = tokio::task::spawn_blocking(detect_lan_ipv4_candidates)
+                    .await
+                    .unwrap_or_default();
+                let fresh_ips: Vec<String> = detected.into_iter().map(|c| c.ip).collect();
                 let active_ips = if fresh_ips.is_empty() {
                     &initial_ips
                 } else {
                     &fresh_ips
                 };
-                if let Ok(info) = build_mdns_service_info(port, active_ips, &meta_clone) {
-                    let _ = daemon_clone.register(info);
+                if active_ips != &last_ips {
+                    last_ips = active_ips.to_vec();
+                    if let Ok(info) = build_mdns_service_info(port, active_ips, &meta_clone) {
+                        let _ = daemon_clone.register(info);
+                    }
                 }
             }
         });
@@ -116,6 +120,12 @@ impl MdnsAdvertiser {
     }
 
     pub fn shutdown(self) {
+        // Drop implementation performs deterministic abort, unregister, and daemon shutdown.
+    }
+}
+
+impl Drop for MdnsAdvertiser {
+    fn drop(&mut self) {
         self.announce_task.abort();
         let _ = self.daemon.unregister(&self.fullname);
         let _ = self.daemon.shutdown();
@@ -129,6 +139,12 @@ pub struct MdnsBrowserHandle {
 
 impl MdnsBrowserHandle {
     pub fn stop(self) {
+        // Drop implementation aborts background task and stops browse daemon.
+    }
+}
+
+impl Drop for MdnsBrowserHandle {
+    fn drop(&mut self) {
         self.task.abort();
         let _ = self.daemon.stop_browse(MUSETE_MDNS_SERVICE_TYPE);
         let _ = self.daemon.shutdown();

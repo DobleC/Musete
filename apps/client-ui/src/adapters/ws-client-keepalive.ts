@@ -1,10 +1,11 @@
-import type { ClientMessage, ServerMessage } from "@musete/shared-protocol";
+import { ROOM_INACTIVITY_TIMEOUT_MS, type ClientMessage, type ServerMessage } from "@musete/shared-protocol";
 
 export const DEFAULT_CONNECT_TIMEOUT_MS = 3500;
 export const DEFAULT_HEARTBEAT_INTERVAL_MS = 5000;
 export const HEARTBEAT_STALE_TIMEOUT_MS = 14000;
 export const PENDING_ACTION_MAX_AGE_MS = 6000;
 export const MAX_INITIAL_UNWELCOMED_ATTEMPTS = 4;
+export const MAX_WELCOMED_OFFLINE_DURATION_MS = ROOM_INACTIVITY_TIMEOUT_MS + 60_000;
 
 export interface QueuedClientAction {
   readonly message: ClientMessage;

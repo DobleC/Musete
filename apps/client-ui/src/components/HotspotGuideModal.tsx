@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { HotspotWaveIcon, QrStampIcon } from "./icons/MusIcons.js";
 import {
@@ -30,6 +31,15 @@ const HOTSPOT_STEPS = [
 ] as const;
 
 export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -38,13 +48,15 @@ export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="hotspot-guide-title"
+          onClick={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
             className="w-full max-w-lg"
+            onClick={(e) => e.stopPropagation()}
           >
             <WoodShellCard
               as="div"
@@ -59,7 +71,7 @@ export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
                   <div>
                     <h2
                       id="hotspot-guide-title"
-                      className="font-[var(--font-display)] text-[clamp(1.15rem,2.8vw,1.4rem)] font-bold leading-snug text-ivory-100"
+                      className="font-display text-[clamp(1.15rem,2.8vw,1.4rem)] font-bold leading-snug text-ivory-100"
                     >
                       Cómo jugar sin router Wi-Fi (Punto de acceso local)
                     </h2>
@@ -87,7 +99,7 @@ export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
                       key={item.step}
                       className="flex items-start gap-3.5 py-3.5 first:pt-0 last:pb-0"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-tight)] border border-brass-400/50 bg-wood-800 font-[var(--font-mono)] text-xs font-semibold text-brass-300 tabular-nums">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-tight)] border border-brass-400/50 bg-wood-800 font-mono text-xs font-semibold text-brass-300 tabular-nums">
                         {item.step}
                       </span>
                       <div className="space-y-1">

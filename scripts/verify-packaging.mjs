@@ -22,18 +22,11 @@ if (tauriConf.identifier !== "com.musete.app") {
 if (!tauriConf.bundle?.active) {
   throw new Error("Tauri bundle.active must be true");
 }
-const requiredResourceKeys = [
-  "../apps/client-ui/dist/index.html",
-  "../apps/client-ui/dist/assets/*",
-  "../apps/client-ui/dist/cards/*",
-  "../apps/client-ui/dist/fonts/*",
-];
-for (const key of requiredResourceKeys) {
-  if (!tauriConf.bundle?.resources?.[key]) {
-    throw new Error(
-      `Tauri bundle.resources must map ${key} to preserve subdirectories for the embedded LAN HTTP server`
-    );
-  }
+if (tauriConf.build?.frontendDist !== "../apps/client-ui/dist") {
+  throw new Error("Tauri build.frontendDist must embed ../apps/client-ui/dist");
+}
+if (typeof tauriConf.app?.security?.csp !== "string" || !tauriConf.app.security.csp.includes("default-src 'self'")) {
+  throw new Error("Tauri app.security.csp must define an explicit Content Security Policy");
 }
 
 for (const iconRel of tauriConf.bundle.icon ?? []) {

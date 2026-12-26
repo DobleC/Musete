@@ -29,10 +29,18 @@ function toAcousticCue(cue: SoundCue): AcousticCue {
 
 class SoundEffectsController {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private muted: boolean;
 
   public constructor() {
     this.muted = this.readInitialMuted();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden" && this.ctx?.state === "running") {
+          void this.ctx.suspend().catch(() => {});
+        }
+      });
+    }
   }
 
   private readInitialMuted(): boolean {
@@ -49,6 +57,12 @@ class SoundEffectsController {
 
   public setMuted(nextMuted: boolean): void {
     this.muted = nextMuted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(nextMuted ? 0 : 1, this.ctx.currentTime);
+    }
+    if (nextMuted && this.ctx?.state === "running" && typeof this.ctx.suspend === "function") {
+      void this.ctx.suspend().catch(() => {});
+    }
     try {
       if (typeof localStorage !== "undefined") localStorage.setItem(SOUND_MUTE_KEY, nextMuted ? "1" : "0");
     } catch {
@@ -61,38 +75,52 @@ class SoundEffectsController {
     return this.muted;
   }
 
-  private getAudioContext(): AudioContext | null {
+  private getReadyAudioBus(): { readonly ctx: AudioContext; readonly out: AudioNode } | null {
     if (this.muted || typeof window === "undefined") return null;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return null;
+
     const AudioCtx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) {
       try {
         this.ctx = new AudioCtx();
+        if (typeof this.ctx.createGain === "function") {
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.muted ? 0 : 1, this.ctx.currentTime);
+          this.masterGain.connect(this.ctx.destination);
+        }
       } catch {
         return null;
       }
     }
-    if (this.ctx.state === "suspended" && typeof this.ctx.resume === "function") {
-      void this.ctx.resume().catch(() => {});
+
+    if (this.ctx.state === "suspended") {
+      if (typeof this.ctx.resume === "function") {
+        void this.ctx.resume().catch(() => {});
+      }
+      return null;
     }
-    return this.ctx;
+    if (this.ctx.state === "closed") {
+      return null;
+    }
+    return { ctx: this.ctx, out: this.masterGain ?? this.ctx.destination };
   }
 
   public playCue(cue: SoundCue, delaySec = 0): void {
-    const context = this.getAudioContext();
-    if (context) synthesizeAcousticCue(context, toAcousticCue(cue), delaySec);
+    const bus = this.getReadyAudioBus();
+    if (bus) synthesizeAcousticCue(bus.ctx, toAcousticCue(cue), delaySec, 1, bus.out);
   }
 
   public playShuffleAndCut(includeCut = true, speed: AnimationSpeed = useUiPreferencesStore.getState().animationSpeed): void {
-    const context = this.getAudioContext();
-    if (!context) return;
+    const bus = this.getReadyAudioBus();
+    if (!bus) return;
     if (speed === "OFF") {
-      synthesizeAcousticCue(context, includeCut ? "DECK_CUT" : "DECK_SHUFFLE", 0, 0.45);
+      synthesizeAcousticCue(bus.ctx, includeCut ? "DECK_CUT" : "DECK_SHUFFLE", 0, 0.45, bus.out);
       return;
     }
     const timeScale = getAnimationSpeedMultiplier(speed);
-    synthesizeAcousticCue(context, "DECK_SHUFFLE", 0, timeScale);
-    if (includeCut) synthesizeAcousticCue(context, "DECK_CUT", scaleDurationMs(SHUFFLE_MS, speed) / 1000, timeScale);
+    synthesizeAcousticCue(bus.ctx, "DECK_SHUFFLE", 0, timeScale, bus.out);
+    if (includeCut) synthesizeAcousticCue(bus.ctx, "DECK_CUT", scaleDurationMs(SHUFFLE_MS, speed) / 1000, timeScale, bus.out);
   }
 
   public playDealSequence(
@@ -101,15 +129,15 @@ class SoundEffectsController {
     initialDelayMs = 0,
     speed: AnimationSpeed = useUiPreferencesStore.getState().animationSpeed
   ): void {
-    const context = this.getAudioContext();
-    if (!context || cardCount <= 0) return;
+    const bus = this.getReadyAudioBus();
+    if (!bus || cardCount <= 0) return;
     if (speed === "OFF") {
-      synthesizeAcousticCue(context, "CARD_DEAL_ONE", initialDelayMs / 1000);
+      synthesizeAcousticCue(bus.ctx, "CARD_DEAL_ONE", initialDelayMs / 1000, 1, bus.out);
       return;
     }
     const stepMs = staggerMs ?? scaleDurationMs(DEAL_CARD_STAGGER_MS, speed);
     for (let i = 0; i < Math.min(16, cardCount); i += 1) {
-      synthesizeAcousticCue(context, "CARD_DEAL_ONE", (initialDelayMs + i * stepMs) / 1000);
+      synthesizeAcousticCue(bus.ctx, "CARD_DEAL_ONE", (initialDelayMs + i * stepMs) / 1000, 1, bus.out);
     }
   }
 

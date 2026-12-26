@@ -1,38 +1,50 @@
 import { create } from "zustand";
 
-export type AnimationSpeed = "NORMAL" | "FAST" | "OFF";
+export type AnimationSpeed = "SLOW" | "NORMAL" | "FAST" | "OFF";
 
 export const ANIMATION_SPEED_STORAGE_KEY = "musete.animationSpeed";
 export const SHOW_HAND_POINTS_STORAGE_KEY = "musete.showHandPoints";
 
 export function isAnimationSpeed(value: unknown): value is AnimationSpeed {
-  return value === "NORMAL" || value === "FAST" || value === "OFF";
+  return (
+    value === "SLOW" ||
+    value === "NORMAL" ||
+    value === "FAST" ||
+    value === "OFF"
+  );
 }
 
 export function getAnimationSpeedMultiplier(speed: AnimationSpeed): number {
+  if (speed === "SLOW") return 2;
   if (speed === "NORMAL") return 1;
   return speed === "FAST" ? 0.47 : 0;
 }
 
 export function formatAnimationSpeedLabel(speed: AnimationSpeed): string {
-  if (speed === "NORMAL") return "Normal (x1)";
-  return speed === "FAST" ? "Rápida (x2)" : "Apagadas";
+  if (speed === "SLOW") return "Lento";
+  if (speed === "NORMAL") return "Normal";
+  return speed === "FAST" ? "Rápido" : "Apagadas";
 }
 
 export function formatAnimationSpeedShort(speed: AnimationSpeed): string {
-  if (speed === "NORMAL") return "x1";
-  return speed === "FAST" ? "x2" : "Off";
+  if (speed === "SLOW") return "Lento";
+  if (speed === "NORMAL") return "Normal";
+  return speed === "FAST" ? "Rápido" : "Off";
 }
 
 export function getNextAnimationSpeed(current: AnimationSpeed): AnimationSpeed {
-  return current === "NORMAL" ? "FAST" : "NORMAL";
+  if (current === "NORMAL") return "FAST";
+  if (current === "FAST") return "SLOW";
+  return "NORMAL";
 }
 
 export function resolveInitialAnimationSpeed(): AnimationSpeed {
   try {
     if (typeof localStorage !== "undefined") {
       const stored = localStorage.getItem(ANIMATION_SPEED_STORAGE_KEY);
-      if (stored === "NORMAL" || stored === "FAST") return stored;
+      if (stored === "SLOW" || stored === "NORMAL" || stored === "FAST") {
+        return stored;
+      }
       if (stored === "OFF") return "NORMAL";
     }
   } catch {

@@ -1,9 +1,23 @@
-import { ROOM_INACTIVITY_TIMEOUT_MS } from "@musete/shared-protocol";
+import { formatRoomPin, ROOM_INACTIVITY_TIMEOUT_MS } from "@musete/shared-protocol";
 import { getPlatformAdapter } from "../adapters/index.js";
+import { normalizeBasePlayerName, normalizeRoomName } from "../host/host-lobby-names.js";
 
 const RECONNECT_TOKEN_PREFIX = "musete:guest-reconnect-token:";
 const DISPLAY_NAME_KEY = "musete:player-display-name";
 const ROOM_NAME_KEY = "musete:room-name";
+const SAFE_HOST_PORT_REGEX = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/;
+
+export function generateCryptoRoomPin(): string {
+  const buf = new Uint32Array(1);
+  const limit = 0x100000000 - (0x100000000 % 9000);
+  for (;;) {
+    globalThis.crypto.getRandomValues(buf);
+    const val = buf[0]!;
+    if (val < limit) {
+      return formatRoomPin(1000 + (val % 9000));
+    }
+  }
+}
 
 export interface UrlRoomParams {
   readonly pin: string;
@@ -31,8 +45,9 @@ export function parseQrRoomParamsFromLocation(
   if (!pin || !/^\d{4}$/.test(pin)) return null;
 
   const customHost = params.get("host")?.trim();
+  if (customHost && !SAFE_HOST_PORT_REGEX.test(customHost)) return null;
   const hostAddress = customHost && customHost.length > 0 ? customHost : loc.host;
-  if (!hostAddress) return null;
+  if (!hostAddress || !SAFE_HOST_PORT_REGEX.test(hostAddress)) return null;
 
   const wsProto = loc.protocol === "https:" ? "wss:" : "ws:";
   return {
@@ -89,7 +104,8 @@ export function getSavedDisplayName(): string {
 export function saveDisplayName(name: string): void {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(DISPLAY_NAME_KEY, name.trim());
+    const clean = name.trim().length > 0 ? normalizeBasePlayerName(name) : "";
+    localStorage.setItem(DISPLAY_NAME_KEY, clean);
   } catch {
     // Ignore storage errors
   }
@@ -107,7 +123,8 @@ export function getSavedRoomName(): string {
 export function saveRoomName(name: string): void {
   if (typeof localStorage === "undefined") return;
   try {
-    localStorage.setItem(ROOM_NAME_KEY, name.trim());
+    const clean = name.trim().length > 0 ? normalizeRoomName(name) : "";
+    localStorage.setItem(ROOM_NAME_KEY, clean);
   } catch {
     // Ignore storage errors
   }

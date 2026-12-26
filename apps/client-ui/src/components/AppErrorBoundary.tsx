@@ -50,7 +50,7 @@ export class AppErrorBoundary extends Component<
       return (
         <div className="flex min-h-dvh items-center justify-center bg-wood-950 p-6 text-ivory-100">
           <WoodShellCard className="w-full max-w-lg space-y-4 p-6">
-            <h1 className="font-[var(--font-display)] text-xl font-bold text-brass-300">
+            <h1 className="font-display text-xl font-bold text-brass-300">
               No se ha podido cargar la mesa
             </h1>
             <p className="text-sm text-ivory-200">

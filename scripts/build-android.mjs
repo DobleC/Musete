@@ -71,11 +71,15 @@ const env = {
 if (!skipRust) {
   console.log("[android-build] 1/3 Building web frontend & Rust arm64-v8a library...");
   const tauriModeFlag = args.has("--aab") ? "--aab" : "--apk";
-  spawnSync(
+  const tauriRes = spawnSync(
     "corepack",
     ["pnpm", "exec", "tauri", "android", "build", tauriModeFlag, "--target", "aarch64"],
     { cwd: rootDir, env, stdio: "inherit", shell: true }
   );
+  if (tauriRes.status !== 0) {
+    console.error("[android-build] Tauri/Cargo Android compilation failed.");
+    process.exit(tauriRes.status ?? 1);
+  }
 } else {
   console.log("[android-build] 1/3 Skipping Rust compilation (--skip-rust)...");
 }

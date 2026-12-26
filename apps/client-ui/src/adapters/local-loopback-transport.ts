@@ -45,12 +45,17 @@ export class LocalLoopbackTransport implements NetworkTransport {
   }
 
   /**
-   * Called by `HostMatchController` to push a validated `ServerMessage` to the local UI.
+   * Called by `HostMatchController` to push a `ServerMessage` to the local UI.
+   * Skips redundant Zod deep-cloning in production builds for same-thread in-memory
+   * loopback while keeping strict runtime schema verification in dev/tests.
    */
   public deliverFromHost(message: ServerMessage): void {
-    const validated = ServerMessageSchema.parse(message);
+    const shouldValidateInMemory =
+      typeof import.meta === "undefined" ||
+      Boolean((import.meta as unknown as { readonly env?: { readonly DEV?: boolean } }).env?.DEV);
+    const payload = shouldValidateInMemory ? ServerMessageSchema.parse(message) : message;
     for (const listener of this.messageListeners) {
-      listener(validated);
+      listener(payload);
     }
   }
 

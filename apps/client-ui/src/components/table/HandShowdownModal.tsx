@@ -107,7 +107,7 @@ export function HandShowdownModal({
               <p className="text-xs font-semibold text-brass-300 lg:text-sm">
                 {subheadingText}
               </p>
-              <h2 className="mt-0.5 font-[var(--font-display)] text-[clamp(1.25rem,3vw,1.6rem)] font-bold leading-tight text-ivory-100 lg:text-2xl">
+              <h2 className="mt-0.5 font-display text-[clamp(1.25rem,3vw,1.6rem)] font-bold leading-tight text-ivory-100 lg:text-2xl">
                 {headingText}
               </h2>
             </div>
@@ -180,7 +180,7 @@ export function HandShowdownModal({
                   data-testid={`settlement-step-${step.lance}`}
                   className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2.5 text-xs sm:grid-cols-[5rem_minmax(0,1fr)_auto] lg:px-4 lg:py-3 lg:text-sm"
                 >
-                  <div className="font-[var(--font-display)] text-sm font-bold text-ink-950 lg:text-base">
+                  <div className="font-display text-sm font-bold text-ink-950 lg:text-base">
                     {formatLanceName(step.lance)}
                   </div>
 

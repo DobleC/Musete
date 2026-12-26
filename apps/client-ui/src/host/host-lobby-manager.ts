@@ -10,19 +10,59 @@ import {
   type RoomRulesConfig,
   type SeatIndex,
 } from "@musete/mus-engine";
-import type { AnimationSpeed, LobbyState, SeatOccupant } from "@musete/shared-protocol";
+import {
+  formatRoomPin,
+  type AnimationSpeed,
+  type LobbyState,
+  type SeatOccupant,
+} from "@musete/shared-protocol";
 import {
   DEFAULT_PLAYER_NAME,
   getDefaultCpuSeatName,
   normalizeBasePlayerName,
+  normalizeRoomName,
   recomputeLobbyDisplayNames,
 } from "./host-lobby-names.js";
+import {
+  canHostStartMatch,
+  countHumanSeats,
+  hasAnyConnectedHuman,
+  isLobbyReadyToStart,
+  isSingleHumanWithThreeCpus,
+} from "./lobby-seat-queries.js";
+
+export {
+  canHostStartMatch,
+  countHumanSeats,
+  hasAnyConnectedHuman,
+  isLobbyReadyToStart,
+  isSingleHumanWithThreeCpus,
+};
+
+/**
+ * Exclusive window (15s) during which only the original `reconnectToken` (or exact matching
+ * player name re-scanning QR) can reclaim a disconnected human seat in an active match,
+ * preventing seat hijacking during transient mobile Wi-Fi drops.
+ */
+export const RECONNECT_TOKEN_GRACE_MS = 15_000;
 
 export function generateReconnectToken(seat: SeatIndex): string {
-  const randomPart = Array.from({ length: 24 }, () =>
-    Math.floor(Math.random() * 16).toString(16)
-  ).join("");
-  return `musete-s${seat}-${randomPart}`;
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `musete-s${seat}-${hex}`;
+}
+
+export function generateSecureRoomPin(): string {
+  const buf = new Uint32Array(1);
+  const limit = 0x100000000 - (0x100000000 % 9000);
+  for (;;) {
+    globalThis.crypto.getRandomValues(buf);
+    const val = buf[0]!;
+    if (val < limit) {
+      return formatRoomPin(1000 + (val % 9000));
+    }
+  }
 }
 
 export function createInitialLobbyState(options: {
@@ -69,7 +109,7 @@ export function createInitialLobbyState(options: {
   };
 
   return recomputeLobbyDisplayNames({
-    roomName: options.roomName.trim() || "Mesa Musete",
+    roomName: normalizeRoomName(options.roomName),
     pin: options.pin,
     hostSeat: 0,
     rules,
@@ -100,71 +140,55 @@ export function findAvailableSeatForJoin(
 
 export function findDisconnectedHumanSeatForRejoin(
   lobby: LobbyState,
-  displayName?: string
+  displayName?: string,
+  options?: {
+    readonly disconnectedAtBySeat?: Readonly<Record<SeatIndex, number>>;
+    readonly nowMs?: number;
+    readonly isActiveMatch?: boolean;
+  }
 ): SeatIndex | null {
-  const normalizedTarget = normalizeBasePlayerName(displayName ?? "").toLowerCase();
-  let firstDisconnected: SeatIndex | null = null;
+  const rawTrimmed = displayName?.trim() ?? "";
+  const normalizedTarget =
+    rawTrimmed.length > 0 ? normalizeBasePlayerName(rawTrimmed).toLowerCase() : "";
+  const nowMs = options?.nowMs ?? Date.now();
+  const isActiveMatch = options?.isActiveMatch === true;
+  const disconnectedAt = options?.disconnectedAtBySeat;
+
+  let firstFallbackAfterGrace: SeatIndex | null = null;
   for (const s of SEATS) {
     const occ = lobby.seats[s];
-    if (occ.kind === "HUMAN" && !occ.connected) {
-      if (firstDisconnected === null) firstDisconnected = s;
+    if (occ.kind === "HUMAN" && !occ.connected && s !== lobby.hostSeat) {
       const occBase = normalizeBasePlayerName(
         occ.baseName ?? occ.displayName
       ).toLowerCase();
-      if (
-        normalizedTarget &&
+      const nameMatches =
+        normalizedTarget.length > 0 &&
         (occBase === normalizedTarget ||
-          occ.displayName.toLowerCase() === normalizedTarget)
-      ) {
+          occ.displayName.toLowerCase() === normalizedTarget);
+      if (nameMatches) {
         return s;
+      }
+      const discAt = disconnectedAt ? disconnectedAt[s] : 0;
+      const withinGrace =
+        isActiveMatch && discAt > 0 && nowMs - discAt < RECONNECT_TOKEN_GRACE_MS;
+      if (!withinGrace && firstFallbackAfterGrace === null) {
+        firstFallbackAfterGrace = s;
       }
     }
   }
-  return firstDisconnected;
+  return firstFallbackAfterGrace;
 }
 
-export function isLobbyReadyToStart(lobby: LobbyState): boolean {
-  return SEATS.every((s) => {
-    const occ = lobby.seats[s];
-    if (occ.kind === "BOT") return true;
-    if (occ.kind === "HUMAN") return occ.connected;
-    return false;
-  });
-}
-
-export function canHostStartMatch(lobby: LobbyState): boolean {
-  if (lobby.seats[lobby.hostSeat].kind === "EMPTY") return false;
-  return SEATS.every((s) => {
-    const occ = lobby.seats[s];
-    return occ.kind !== "HUMAN" || occ.connected;
-  });
-}
-
-export function hasAnyConnectedHuman(lobby: LobbyState): boolean {
-  return SEATS.some((s) => {
-    const occ = lobby.seats[s];
-    return occ.kind === "HUMAN" && occ.connected;
-  });
-}
-
-export function countHumanSeats(lobby: LobbyState | null | undefined): number {
-  if (!lobby) return 0;
-  let humans = 0;
-  for (const s of SEATS) {
-    if (lobby.seats[s].kind === "HUMAN") humans += 1;
-  }
-  return humans;
-}
-
-export function isSingleHumanWithThreeCpus(lobby: LobbyState): boolean {
-  let humans = 0;
-  let bots = 0;
-  for (const s of SEATS) {
-    const occ = lobby.seats[s];
-    if (occ.kind === "HUMAN") humans += 1;
-    else if (occ.kind === "BOT") bots += 1;
-  }
-  return humans === 1 && bots === 3;
+export function createBotSeatOccupant(
+  seat: SeatIndex,
+  botProfile: BotProfile
+): SeatOccupant {
+  return {
+    kind: "BOT",
+    seat,
+    displayName: getDefaultCpuSeatName(seat),
+    botProfile,
+  };
 }
 
 export function autoFillEmptySeatsWithCpus(
@@ -192,12 +216,7 @@ export function autoFillEmptySeatsWithCpus(
   return {
     lobby: recomputeLobbyDisplayNames({
       ...lobby,
-      seats: {
-        0: nextSeats[0],
-        1: nextSeats[1],
-        2: nextSeats[2],
-        3: nextSeats[3],
-      },
+      seats: { 0: nextSeats[0], 1: nextSeats[1], 2: nextSeats[2], 3: nextSeats[3] },
     }),
     filledSeats,
   };
@@ -225,18 +244,6 @@ export function bindActionToCallerSeat(
   }
 }
 
-export function createBotSeatOccupant(
-  seat: SeatIndex,
-  botProfile: BotProfile
-): SeatOccupant {
-  return {
-    kind: "BOT",
-    seat,
-    displayName: getDefaultCpuSeatName(seat),
-    botProfile,
-  };
-}
-
 export function resolveNextSequentialBotAction(
   lobby: LobbyState,
   matchState: MatchState
@@ -244,14 +251,32 @@ export function resolveNextSequentialBotAction(
   const hand = matchState.hand;
   if (!hand) return null;
 
-  const targetBotSeat =
+  const eligible =
     matchState.phase === "SPEAK_MUS"
       ? getEligibleMusSpeakers(
           hand.manoSeat,
           hand.musCorridoActive,
           hand.musResponses,
           hand.peretePrioritySeats
-        ).find((s) => lobby.seats[s].kind === "BOT") ?? null
+        )
+      : [];
+
+  const targetBotSeat =
+    matchState.phase === "SPEAK_MUS"
+      ? eligible.find((s) => {
+          if (lobby.seats[s].kind !== "BOT") return false;
+          if (hand.musCorridoActive) return true;
+          const partnerSeat = getPartnerSeat(s);
+          if (
+            lobby.seats[partnerSeat].kind === "HUMAN" &&
+            eligible.includes(partnerSeat) &&
+            hand.musResponses[partnerSeat] === null &&
+            matchState.lastSignal?.fromSeat !== partnerSeat
+          ) {
+            return false;
+          }
+          return true;
+        }) ?? null
       : hand.activeSeat !== null && lobby.seats[hand.activeSeat].kind === "BOT"
         ? hand.activeSeat
         : null;
@@ -259,5 +284,6 @@ export function resolveNextSequentialBotAction(
   if (targetBotSeat === null) return null;
   const occ = lobby.seats[targetBotSeat];
   if (occ.kind !== "BOT") return null;
+
   return chooseBotActionForSeat(matchState, targetBotSeat, occ.botProfile);
 }

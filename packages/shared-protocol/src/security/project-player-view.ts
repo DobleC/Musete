@@ -5,6 +5,7 @@ import {
   type EngineDomainEvent,
   type HandState,
   type MatchState,
+  type PhysicalAmarracosState,
   type SeatIndex,
   type SeatMap,
 } from "@musete/mus-engine";
@@ -44,23 +45,30 @@ function projectSignalForViewer(
 
   const sameTeam = getTeamOfSeat(viewerSeat) === getTeamOfSeat(sig.fromSeat);
   const isIntercepted = sig.interceptedBySeat !== null;
+  const isInterceptablePhase =
+    state.phase !== "LOBBY" &&
+    state.phase !== "HAND_SHOWDOWN" &&
+    state.phase !== "ORDAGO_SHOWDOWN" &&
+    state.phase !== "GAME_FINISHED" &&
+    state.phase !== "MATCH_FINISHED";
 
   return {
     fromSeat: sig.fromSeat,
     signal: sameTeam || isIntercepted ? sig.signal : null,
-    canIntercept: !sameTeam && !isIntercepted,
+    canIntercept: isInterceptablePhase && !sameTeam && !isIntercepted,
     interceptedBySeat: sig.interceptedBySeat,
   };
 }
 
 /**
  * CRITICAL ANTI-CHEAT SECURITY BARRIER:
- * Strips `rngSeed`, `drawPile` cards, `previousDiscards` cards, rival private `hands`,
+ * Strips `rngSeed`, `rngState`, `drawPile` cards, `previousDiscards` cards, rival private `hands`,
  * rival `pendingDiscards` card IDs, and un-intercepted rival team signals before transmission.
  */
 export function projectPlayerView(
   state: MatchState,
-  viewerSeat: SeatIndex
+  viewerSeat: SeatIndex,
+  precomputedAmarracos?: PhysicalAmarracosState
 ): PublicPlayerView {
   let projectedHand: PublicHandView | null = null;
 
@@ -113,7 +121,9 @@ export function projectPlayerView(
     phase: state.phase,
     gameNumber: state.gameNumber,
     scores: state.scores,
-    physicalAmarracos: computePhysicalAmarracos(state.scores, state.config.targetScore),
+    physicalAmarracos:
+      precomputedAmarracos ??
+      computePhysicalAmarracos(state.scores, state.config.targetScore),
     gamesWon: state.gamesWon,
     vacasWon,
     matchWinnerTeam: state.matchWinnerTeam,

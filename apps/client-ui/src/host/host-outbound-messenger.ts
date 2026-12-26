@@ -1,5 +1,6 @@
 import {
   SEATS,
+  computePhysicalAmarracos,
   type EngineDomainEvent,
   type MatchState,
   type SeatIndex,
@@ -29,7 +30,31 @@ export class HostOutboundMessenger {
     void this.adapter.sendToPeer(peerId, JSON.stringify(message)).catch(() => {});
   }
 
-  public rejectPeer(peerId: string, code: string, message: string): void {
+  public async sendToPeerAsync(peerId: string, message: ServerMessage): Promise<void> {
+    if (peerId === LOCAL_HOST_PEER_ID) {
+      this.loopback.deliverFromHost(message);
+      return;
+    }
+    await this.adapter.sendToPeer(peerId, JSON.stringify(message)).catch(() => {});
+  }
+
+  public disconnectPeer(peerId: string): void {
+    if (peerId === LOCAL_HOST_PEER_ID || !this.adapter.disconnectPeer) return;
+    void this.adapter.disconnectPeer(peerId).catch(() => {});
+  }
+
+  public kickAndDisconnectPeer(peerId: string, message: string): void {
+    if (peerId === LOCAL_HOST_PEER_ID) return;
+    const p = this.adapter.sendToPeer(peerId, JSON.stringify({ type: "KICKED_FROM_ROOM", message }));
+    void p.then(() => this.disconnectPeer(peerId), () => this.disconnectPeer(peerId));
+  }
+
+  public rejectPeer(peerId: string, code: string, message: string, closeSocket = false): void {
+    if (closeSocket && peerId !== LOCAL_HOST_PEER_ID) {
+      const p = this.adapter.sendToPeer(peerId, JSON.stringify({ type: "ACTION_REJECTED", code, message }));
+      void p.then(() => this.disconnectPeer(peerId), () => this.disconnectPeer(peerId));
+      return;
+    }
     this.sendToPeer(peerId, { type: "ACTION_REJECTED", code, message });
   }
 
@@ -48,10 +73,15 @@ export class HostOutboundMessenger {
     });
   }
 
-  public broadcastToAllSeats(message: ServerMessage): void {
+  public broadcastToAllSeats(
+    message: ServerMessage,
+    excludePeerIds?: ReadonlySet<string>
+  ): void {
     for (const seat of SEATS) {
       const peerId = this.peers.getPeerBySeat(seat);
-      if (peerId) this.sendToPeer(peerId, message);
+      if (peerId && !excludePeerIds?.has(peerId)) {
+        this.sendToPeer(peerId, message);
+      }
     }
   }
 
@@ -64,8 +94,22 @@ export class HostOutboundMessenger {
     }
   }
 
-  public broadcastLobbyUpdate(lobby: LobbyState): void {
-    this.broadcastToAllSeats({ type: "LOBBY_UPDATED", lobby });
+  public async broadcastToRemotePeersAsync(message: ServerMessage): Promise<void> {
+    const sends: Promise<void>[] = [];
+    for (const seat of SEATS) {
+      const peerId = this.peers.getPeerBySeat(seat);
+      if (peerId && peerId !== LOCAL_HOST_PEER_ID) {
+        sends.push(this.sendToPeerAsync(peerId, message));
+      }
+    }
+    await Promise.all(sends);
+  }
+
+  public broadcastLobbyUpdate(
+    lobby: LobbyState,
+    excludePeerIds?: ReadonlySet<string>
+  ): void {
+    this.broadcastToAllSeats({ type: "LOBBY_UPDATED", lobby }, excludePeerIds);
   }
 
   public syncPlayerViews(
@@ -73,13 +117,17 @@ export class HostOutboundMessenger {
     matchState: MatchState,
     events: readonly EngineDomainEvent[]
   ): void {
+    const sharedAmarracos = computePhysicalAmarracos(
+      matchState.scores,
+      matchState.config.targetScore
+    );
     for (const seat of SEATS) {
       const peerId = this.peers.getPeerBySeat(seat);
       if (!peerId) continue;
       this.sendToPeer(peerId, {
         type: "PLAYER_VIEW_SYNC",
         seq,
-        playerView: projectPlayerView(matchState, seat),
+        playerView: projectPlayerView(matchState, seat, sharedAmarracos),
         events: sanitizeEventsForSeat(events, seat),
       });
     }

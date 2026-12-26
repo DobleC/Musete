@@ -246,7 +246,14 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
     );
   }
 
-  const placeDurationSec = animationSpeed === "OFF" ? 0 : animationSpeed === "FAST" ? 0.34 : 0.68;
+  const placeDurationSec =
+    animationSpeed === "OFF"
+      ? 0
+      : animationSpeed === "FAST"
+        ? 0.34
+        : animationSpeed === "SLOW"
+          ? 1.36
+          : 0.68;
 
   useEffect(() => {
     if (!transition || placeDurationSec <= 0) return undefined;

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ROOM_RULES, computePhysicalAmarracos } from "@musete/mus-engine";
+import { DEFAULT_ROOM_RULES, applyGameAction, computePhysicalAmarracos, createMatch } from "@musete/mus-engine";
 import {
   BotProfileSchema,
   CardIdSchema,
+  CardSchema,
   ClientMessageSchema,
   EngineDomainEventSchema,
   LobbyStateSchema,
+  MatchStateSchema,
   PartialRoomRulesConfigSchema,
   PhysicalAmarracosStateSchema,
   RoomRulesConfigSchema,
@@ -166,5 +168,33 @@ describe("Zod Network Protocol Schemas & Reconnect Helpers", () => {
     expect(
       EngineDomainEventSchema.safeParse({ type: "DISCARD_SUBMITTED", seat: 0, count: 5 }).success
     ).toBe(false);
+  });
+
+  it("enforces CardSchema id===suit_faceValue, seq safe-integer ceiling, and MatchStateSchema Perete fields", () => {
+    expect(CardSchema.safeParse({ id: "oros_12", suit: "oros", faceValue: 12 }).success).toBe(true);
+    expect(CardSchema.safeParse({ id: "oros_12", suit: "bastos", faceValue: 1 }).success).toBe(false);
+
+    expect(
+      ClientMessageSchema.safeParse({
+        type: "GAME_ACTION",
+        seq: Number.MAX_SAFE_INTEGER,
+        action: { type: "START_MATCH" },
+      }).success
+    ).toBe(false);
+
+    const started = applyGameAction(createMatch({ rngSeed: 123 }), { type: "START_MATCH" });
+    if (!started.ok) throw new Error(started.message);
+    const withPerete = {
+      ...started.state,
+      hand: {
+        ...started.state.hand!,
+        peretePrioritySeats: [2 as const],
+        pereteForcedMus: true,
+      },
+    };
+    const validated = MatchStateSchema.parse(withPerete);
+    expect(validated.hand?.peretePrioritySeats).toEqual([2]);
+    expect(validated.hand?.pereteForcedMus).toBe(true);
+    expect(validated.rngState).toHaveLength(8);
   });
 });

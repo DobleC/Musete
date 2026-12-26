@@ -25,6 +25,16 @@ const REGLEMENTARY_CARD_KEYS: readonly string[] = [
   ...createMusDeck().map((card) => card.id),
 ];
 
+const PRELOAD_CONCURRENCY = 6;
+
+function isSyntheticTestDom(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    typeof navigator.userAgent === "string" &&
+    /jsdom|happy-dom/i.test(navigator.userAgent)
+  );
+}
+
 function normalizeCardAssetKey(cardIdOrReverso: string): string {
   let clean = cardIdOrReverso.trim();
   const cardsMarker = "/cards/";
@@ -86,7 +96,10 @@ async function decodeSingleCardAsset(key: string): Promise<void> {
     try {
       await img.decode();
     } catch {
-      // Ignore decode rejections in offline tests or synthetic DOMs
+      if (!isSyntheticTestDom() && (!img.complete || img.naturalWidth === 0)) {
+        retainedCardBitmaps.delete(key);
+        return;
+      }
     }
   }
 
@@ -94,11 +107,38 @@ async function decodeSingleCardAsset(key: string): Promise<void> {
 }
 
 export function preloadAllCardAssets(): Promise<void> {
+  if (decodedAssetKeys.size >= REGLEMENTARY_CARD_KEYS.length) {
+    return Promise.resolve();
+  }
   if (inFlightPreload) return inFlightPreload;
 
-  inFlightPreload = Promise.all(
-    REGLEMENTARY_CARD_KEYS.map((key) => decodeSingleCardAsset(key))
-  ).then(() => undefined);
+  const pendingKeys = REGLEMENTARY_CARD_KEYS.filter(
+    (key) => !decodedAssetKeys.has(key)
+  );
+  let cursor = 0;
+
+  const worker = async (): Promise<void> => {
+    while (cursor < pendingKeys.length) {
+      const nextKey = pendingKeys[cursor];
+      cursor += 1;
+      if (nextKey !== undefined) {
+        await decodeSingleCardAsset(nextKey);
+      }
+    }
+  };
+
+  const workers = Array.from(
+    { length: Math.min(PRELOAD_CONCURRENCY, pendingKeys.length) },
+    () => worker()
+  );
+
+  inFlightPreload = Promise.all(workers)
+    .then(() => undefined)
+    .finally(() => {
+      if (decodedAssetKeys.size < REGLEMENTARY_CARD_KEYS.length) {
+        inFlightPreload = null;
+      }
+    });
 
   return inFlightPreload;
 }

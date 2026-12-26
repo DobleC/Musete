@@ -83,34 +83,40 @@ export function DeckDealChoreographyLayer({
         {flyingDealCard && !isOff && (
           <motion.div
             key={flyingDealCard.id}
-            data-testid="flying-deal-card"
             initial={{
-              left: actionPocketFor(flyingDealCard.fromSeat).left,
-              top: actionPocketFor(flyingDealCard.fromSeat).top,
+              x: actionPocketFor(flyingDealCard.fromSeat).left,
+              y: actionPocketFor(flyingDealCard.fromSeat).top,
               opacity: 0.95,
-              scale: 0.86,
-              rotate: -10,
             }}
             animate={{
-              left: flightTargetFor(flyingDealCard.toSeat).left,
-              top: flightTargetFor(flyingDealCard.toSeat).top,
+              x: flightTargetFor(flyingDealCard.toSeat).left,
+              y: flightTargetFor(flyingDealCard.toSeat).top,
               opacity: 1,
-              scale: 1,
-              rotate: 3,
             }}
             exit={{ opacity: 0 }}
             transition={{
               duration: flyingDealCard.durationMs / 1000,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 aspect-[207/318] ${flyingSizeClass} overflow-hidden rounded-[4px] bg-wood-800 shadow-[var(--shadow-card)]`}
+            className="pointer-events-none absolute inset-0 will-change-transform"
           >
-            <img
-              src={resolveCardAssetUrl("reverso")}
-              alt=""
-              aria-hidden="true"
-              className="block h-full w-full object-contain"
-            />
+            <motion.div
+              data-testid="flying-deal-card"
+              initial={{ scale: 0.86, rotate: -10 }}
+              animate={{ scale: 1, rotate: 3 }}
+              transition={{
+                duration: flyingDealCard.durationMs / 1000,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className={`absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 aspect-[207/318] ${flyingSizeClass} overflow-hidden rounded-[4px] bg-wood-800 shadow-[var(--shadow-card)]`}
+            >
+              <img
+                src={resolveCardAssetUrl("reverso")}
+                alt=""
+                aria-hidden="true"
+                className="block h-full w-full object-contain"
+              />
+            </motion.div>
           </motion.div>
         )}
 
@@ -120,20 +126,15 @@ export function DeckDealChoreographyLayer({
             return Array.from({ length: batch.count }, (_, idx) => (
               <motion.div
                 key={`${batch.id}-${idx}`}
-                data-testid={`flying-discard-card-${batch.fromSeat}-${idx}`}
                 initial={{
-                  left: origin.left,
-                  top: origin.top,
+                  x: origin.left,
+                  y: origin.top,
                   opacity: 0.96,
-                  scale: 0.92,
-                  rotate: (idx - (batch.count - 1) / 2) * 7,
                 }}
                 animate={{
-                  left: "50%",
-                  top: "48%",
+                  x: "50%",
+                  y: "48%",
                   opacity: 0.25,
-                  scale: 0.78,
-                  rotate: (idx - 1) * 11,
                 }}
                 exit={{ opacity: 0 }}
                 transition={{
@@ -141,14 +142,32 @@ export function DeckDealChoreographyLayer({
                   delay: idx * 0.025,
                   ease: [0.25, 1, 0.5, 1],
                 }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 aspect-[207/318] ${flyingSizeClass} overflow-hidden rounded-[4px] bg-wood-800 shadow-[var(--shadow-card)]`}
+                className="pointer-events-none absolute inset-0 will-change-transform"
               >
-                <img
-                  src={resolveCardAssetUrl("reverso")}
-                  alt=""
-                  aria-hidden="true"
-                  className="block h-full w-full object-contain"
-                />
+                <motion.div
+                  data-testid={`flying-discard-card-${batch.fromSeat}-${idx}`}
+                  initial={{
+                    scale: 0.92,
+                    rotate: (idx - (batch.count - 1) / 2) * 7,
+                  }}
+                  animate={{
+                    scale: 0.78,
+                    rotate: (idx - 1) * 11,
+                  }}
+                  transition={{
+                    duration: batch.durationMs / 1000,
+                    delay: idx * 0.025,
+                    ease: [0.25, 1, 0.5, 1],
+                  }}
+                  className={`absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 aspect-[207/318] ${flyingSizeClass} overflow-hidden rounded-[4px] bg-wood-800 shadow-[var(--shadow-card)]`}
+                >
+                  <img
+                    src={resolveCardAssetUrl("reverso")}
+                    alt=""
+                    aria-hidden="true"
+                    className="block h-full w-full object-contain"
+                  />
+                </motion.div>
               </motion.div>
             ));
           })}

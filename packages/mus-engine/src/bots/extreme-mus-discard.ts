@@ -189,8 +189,7 @@ export function shouldExtremeCpuCutMus(
 
   if (partnerSig === "TREINTA_Y_UNA" || partnerSig === "DUPLES" || partnerSig === "TRES_REYES" || partnerSig === "TRES_ASES" || partnerSig === "MEDIAS") {
     const dangerousLateCut = oppRem <= 2 && !corrido && earlyLancesExposed && partnerSig !== "TRES_REYES";
-    const untrustedPartner = partnerProf !== null && partnerProf.sampleWeight > 0.35 && partnerProf.bluffRate > 0.36;
-    if (!dangerousLateCut && !untrustedPartner) return true;
+    if (!dangerousLateCut) return true;
   }
   if (oppRem <= 2 && earlyLancesExposed && !pts.hasJuego && !corrido) return false;
 

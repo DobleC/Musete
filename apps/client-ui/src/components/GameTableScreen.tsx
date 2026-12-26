@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CardId } from "@musete/mus-engine";
 import { soundEffects } from "../audio/sound-effects.js";
-import { countHumanSeats } from "../host/index.js";
+import { countHumanSeats } from "../host/lobby-seat-queries.js";
 import { useResponsiveTable } from "../hooks/useResponsiveTable.js";
 import { preloadAllCardAssets } from "../presentation/card-asset-preloader.js";
 import { useTablePresentation } from "../presentation/useTablePresentation.js";
@@ -25,16 +25,14 @@ import { TactileSignalsDrawer } from "./table/TactileSignalsDrawer.js";
  * presentación física de mazo, voces y pausas explicativas.
  */
 export function GameTableScreen() {
-  const {
-    playerView,
-    lobby,
-    recentEvents,
-    hostServerInfo,
-    selectedQrUrl,
-    selectQrUrl,
-    dispatchGameAction,
-    leaveSession,
-  } = useSessionStore();
+  const playerView = useSessionStore((s) => s.playerView);
+  const lobby = useSessionStore((s) => s.lobby);
+  const recentEvents = useSessionStore((s) => s.recentEvents);
+  const hostServerInfo = useSessionStore((s) => s.hostServerInfo);
+  const selectedQrUrl = useSessionStore((s) => s.selectedQrUrl);
+  const selectQrUrl = useSessionStore((s) => s.selectQrUrl);
+  const dispatchGameAction = useSessionStore((s) => s.dispatchGameAction);
+  const leaveSession = useSessionStore((s) => s.leaveSession);
   const animationSpeed = useUiPreferencesStore((s) => s.animationSpeed);
   const presentation = useTablePresentation(
     playerView,
@@ -74,7 +72,7 @@ export function GameTableScreen() {
   const { hand } = playerView;
   const viewerSeat = playerView.viewerSeat;
   const hasMultipleHumans = countHumanSeats(lobby) >= 2;
-  const canLeaveRoom = resolveQrWebGuestParams() === null;
+  const canLeaveRoom = useMemo(() => resolveQrWebGuestParams() === null, []);
   const handleLeave = canLeaveRoom
     ? () => {
         void leaveSession();

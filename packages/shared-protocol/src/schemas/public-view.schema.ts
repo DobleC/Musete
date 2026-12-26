@@ -60,11 +60,15 @@ export interface PublicPlayerView {
   readonly visibleSignal: ProjectedSignalView | null;
 }
 
-export const CardSchema: z.ZodType<Card> = z.object({
-  id: CardIdSchema,
-  suit: SuitSchema,
-  faceValue: MusFaceValueSchema,
-});
+export const CardSchema: z.ZodType<Card> = z
+  .object({
+    id: CardIdSchema,
+    suit: SuitSchema,
+    faceValue: MusFaceValueSchema,
+  })
+  .refine((card) => card.id === `${card.suit}_${card.faceValue}`, {
+    message: "Card id must match `${suit}_${faceValue}`",
+  });
 
 export const PlayerHandSchema: z.ZodType<PlayerHand> = z.tuple([
   CardSchema, CardSchema, CardSchema, CardSchema,
@@ -118,7 +122,7 @@ export const PhysicalAmarracosStateSchema: z.ZodType<PhysicalAmarracosState> = z
   }),
 });
 
-const SeatBoolMapSchema = z.object({ 0: z.boolean(), 1: z.boolean(), 2: z.boolean(), 3: z.boolean() });
+export const SeatBoolMapSchema = z.object({ 0: z.boolean(), 1: z.boolean(), 2: z.boolean(), 3: z.boolean() });
 
 export const PublicSeatStatusSchema: z.ZodType<PublicSeatStatus> = z.object({
   cardCount: z.number().int().min(0).max(4),
@@ -126,7 +130,7 @@ export const PublicSeatStatusSchema: z.ZodType<PublicSeatStatus> = z.object({
   pendingDiscardCount: z.number().int().min(0).max(4).nullable(),
 });
 
-const LanceBettingStateSchema: z.ZodType<LanceBettingState> = z.object({
+export const LanceBettingStateSchema: z.ZodType<LanceBettingState> = z.object({
   lance: LanceIdSchema,
   eligibleSeats: z.array(SeatIndexSchema),
   activeSeat: SeatIndexSchema,
@@ -140,7 +144,7 @@ const LanceBettingStateSchema: z.ZodType<LanceBettingState> = z.object({
     "RESOLVED_ORDAGO_QUIERO",
   ]),
   attackingTeam: TeamIdSchema.nullable(),
-  defendingResponses: z.record(z.string(), z.literal("NO_QUIERO")),
+  defendingResponses: z.record(z.enum(["0", "1", "2", "3"]), z.literal("NO_QUIERO")),
   previousCommittedBet: z.number().int().nonnegative(),
   currentOffer: z.union([z.number().int().min(2), z.literal("ORDAGO")]).nullable(),
   committedBet: z.number().int().nonnegative(),
@@ -148,7 +152,7 @@ const LanceBettingStateSchema: z.ZodType<LanceBettingState> = z.object({
   dejadaPointsAwarded: z.number().int().nonnegative(),
 });
 
-const CompletedLanceRecordSchema: z.ZodType<CompletedLanceRecord> = z.object({
+export const CompletedLanceRecordSchema: z.ZodType<CompletedLanceRecord> = z.object({
   lance: LanceIdSchema,
   resolution: z.enum(["UNCONTESTED", "PASS", "QUIERO", "DEJADA", "SKIPPED"]),
   committedBet: z.number().int().nonnegative(),
@@ -157,7 +161,7 @@ const CompletedLanceRecordSchema: z.ZodType<CompletedLanceRecord> = z.object({
   dejadaWasOrdago: z.boolean().optional(),
 });
 
-const HandShowdownSummarySchema: z.ZodType<HandShowdownSummary> = z.object({
+export const HandShowdownSummarySchema: z.ZodType<HandShowdownSummary> = z.object({
   kind: z.enum(["NORMAL_SETTLEMENT", "ORDAGO_RESOLVED", "DEJADA_GAME_WIN"]),
   steps: z.array(
     z.object({

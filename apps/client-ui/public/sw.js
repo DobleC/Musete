@@ -1,4 +1,4 @@
-const CACHE_NAME = "musete-pwa-v5";
+const CACHE_NAME = "musete-pwa-v6";
 
 const IS_TAURI_WEBVIEW =
   self.location.hostname === "tauri.localhost" ||
@@ -12,7 +12,7 @@ function withBase(assetPath) {
 }
 
 const SUITS = ["oros", "copas", "espadas", "bastos"];
-const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const RANKS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
 
 const CARD_ASSETS = [
   "/cards/reverso.svg",
@@ -26,7 +26,6 @@ const FONT_ASSETS = [
 ];
 
 const CORE_ASSETS = [
-  "/",
   "/index.html",
   "/manifest.webmanifest",
   "/icon-192.png",
@@ -88,6 +87,23 @@ function isCacheableStaticResponse(pathname, response) {
   return true;
 }
 
+function isImmutableOrStaticAsset(pathname) {
+  return (
+    pathname.startsWith(withBase("/assets/")) ||
+    pathname.startsWith(withBase("/cards/")) ||
+    pathname.startsWith(withBase("/fonts/")) ||
+    pathname.endsWith(".png") ||
+    pathname.endsWith(".ico")
+  );
+}
+
+function storeInCache(event, request, response) {
+  const copy = response.clone();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+  );
+}
+
 if (!IS_TAURI_WEBVIEW) {
   self.addEventListener("fetch", (event) => {
     const { request } = event;
@@ -105,6 +121,22 @@ if (!IS_TAURI_WEBVIEW) {
     }
 
     const isNavigation = request.mode === "navigate";
+
+    if (!isNavigation && isImmutableOrStaticAsset(url.pathname)) {
+      event.respondWith(
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          return fetch(request).then((response) => {
+            if (isCacheableStaticResponse(url.pathname, response)) {
+              storeInCache(event, request, response);
+            }
+            return response;
+          });
+        })
+      );
+      return;
+    }
+
     const fetchPromise = isNavigation
       ? fetch(request, { cache: "no-cache" })
       : fetch(request);
@@ -113,10 +145,7 @@ if (!IS_TAURI_WEBVIEW) {
       fetchPromise
         .then((response) => {
           if (isCacheableStaticResponse(url.pathname, response)) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, copy);
-            });
+            storeInCache(event, request, response);
           }
           return response;
         })

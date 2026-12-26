@@ -24,7 +24,7 @@ const TONE_CLASSES: Record<VoiceBubbleTone, string> = {
   terracotta:
     "border border-terracotta-400/75 bg-terracotta-600 font-extrabold text-ivory-100 shadow-[var(--shadow-card)]",
   ceremonial:
-    "border-2 border-brass-400 bg-terracotta-600 font-[var(--font-display)] font-extrabold tracking-[0.01em] text-ivory-100 ring-1 ring-wood-950 shadow-[var(--shadow-card-lifted)]",
+    "border-2 border-brass-400 bg-terracotta-600 font-display font-extrabold tracking-[0.01em] text-ivory-100 ring-1 ring-wood-950 shadow-[var(--shadow-card-lifted)]",
 };
 
 /**

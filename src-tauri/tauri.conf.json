@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost ws: wss: http: https:"
     }
   },
   "bundle": {
@@ -31,17 +31,6 @@
     "targets": "all",
     "android": {
       "versionCode": 1
-    },
-    "resources": {
-      "../apps/client-ui/dist/index.html": "dist/index.html",
-      "../apps/client-ui/dist/manifest.webmanifest": "dist/manifest.webmanifest",
-      "../apps/client-ui/dist/sw.js": "dist/sw.js",
-      "../apps/client-ui/dist/icon-192.png": "dist/icon-192.png",
-      "../apps/client-ui/dist/icon-512.png": "dist/icon-512.png",
-      "../apps/client-ui/dist/favicon.ico": "dist/favicon.ico",
-      "../apps/client-ui/dist/assets/*": "dist/assets/",
-      "../apps/client-ui/dist/cards/*": "dist/cards/",
-      "../apps/client-ui/dist/fonts/*": "dist/fonts/"
     },
     "icon": [
       "icons/32x32.png",

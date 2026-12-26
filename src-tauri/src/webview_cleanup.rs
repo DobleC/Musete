@@ -2,11 +2,9 @@ use std::path::{Path, PathBuf};
 
 const APP_IDENTIFIER: &str = "com.musete.app";
 
-const VOLATILE_WEBVIEW_SUBDIRS: [&str; 4] = [
+const VOLATILE_WEBVIEW_SUBDIRS: [&str; 2] = [
     "Service Worker",
     "CacheStorage",
-    "Code Cache",
-    "Cache",
 ];
 
 /// Purges volatile Service Worker and HTTP cache folders inside an `EBWebView` profile
@@ -30,22 +28,27 @@ pub fn purge_ebwebview_caches_in_dir(ebwebview_dir: &Path) -> usize {
 /// Runs before `tauri::Builder` spawns `msedgewebview2.exe` so any stale Service Worker
 /// previously registered on `http://tauri.localhost` is cleanly removed before navigation.
 pub fn purge_stale_webview_service_workers() {
-    let mut candidate_roots: Vec<PathBuf> = Vec::new();
+    #[cfg(target_os = "windows")]
+    {
+        let mut candidate_roots: Vec<PathBuf> = Vec::new();
 
-    if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-        candidate_roots.push(PathBuf::from(local_app_data).join(APP_IDENTIFIER).join("EBWebView"));
-    }
-    if let Some(roaming_app_data) = std::env::var_os("APPDATA") {
-        candidate_roots.push(PathBuf::from(roaming_app_data).join(APP_IDENTIFIER).join("EBWebView"));
-    }
-    if let Ok(exe_path) = std::env::current_exe() {
-        let mut sidecar = exe_path.into_os_string();
-        sidecar.push(".WebView2");
-        candidate_roots.push(PathBuf::from(sidecar).join("EBWebView"));
-    }
+        if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+            candidate_roots
+                .push(PathBuf::from(local_app_data).join(APP_IDENTIFIER).join("EBWebView"));
+        }
+        if let Some(roaming_app_data) = std::env::var_os("APPDATA") {
+            candidate_roots
+                .push(PathBuf::from(roaming_app_data).join(APP_IDENTIFIER).join("EBWebView"));
+        }
+        if let Ok(exe_path) = std::env::current_exe() {
+            let mut sidecar = exe_path.into_os_string();
+            sidecar.push(".WebView2");
+            candidate_roots.push(PathBuf::from(sidecar).join("EBWebView"));
+        }
 
-    for ebwebview_dir in candidate_roots {
-        let _ = purge_ebwebview_caches_in_dir(&ebwebview_dir);
+        for ebwebview_dir in candidate_roots {
+            let _ = purge_ebwebview_caches_in_dir(&ebwebview_dir);
+        }
     }
 }
 

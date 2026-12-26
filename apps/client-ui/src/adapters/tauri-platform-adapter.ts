@@ -67,6 +67,10 @@ export class TauriPlatformAdapter implements PlatformAdapter {
     await invoke<void>("send_to_peer", { peerId, payload: jsonPayload });
   }
 
+  public async disconnectPeer(peerId: string): Promise<void> {
+    await invoke<void>("disconnect_peer", { peerId });
+  }
+
   public async broadcastToPeers(jsonPayload: string): Promise<number> {
     const count = await invoke<unknown>("broadcast_to_peers", {
       payload: jsonPayload,

@@ -8,7 +8,7 @@ import type {
   ReleaseWakeLockFn,
   StopScanFn,
 } from "../adapters/index.js";
-import type { HostMatchController } from "../host/index.js";
+import type { HostMatchController } from "../host/host-match-controller.js";
 
 class SessionRuntimeManager {
   private controller: HostMatchController | null = null;
@@ -18,6 +18,26 @@ class SessionRuntimeManager {
   private stopMdnsScanFn: StopScanFn | null = null;
   private releaseWakeLockFn: ReleaseWakeLockFn | null = null;
   private clientActionSeq = 1;
+  private sessionEpoch = 0;
+  private mdnsScanEpoch = 0;
+
+  public nextSessionEpoch(): number {
+    this.sessionEpoch += 1;
+    return this.sessionEpoch;
+  }
+
+  public getSessionEpoch(): number {
+    return this.sessionEpoch;
+  }
+
+  public nextMdnsScanEpoch(): number {
+    this.mdnsScanEpoch += 1;
+    return this.mdnsScanEpoch;
+  }
+
+  public getMdnsScanEpoch(): number {
+    return this.mdnsScanEpoch;
+  }
 
   public setController(controller: HostMatchController | null): void {
     if (this.controller && this.controller !== controller) {
@@ -37,14 +57,23 @@ class SessionRuntimeManager {
     this.releaseWakeLockFn = fn;
   }
 
-  public setMdnsStopFn(fn: StopScanFn | null): void {
+  public setMdnsStopFn(fn: StopScanFn | null, expectedEpoch?: number): void {
+    if (fn && expectedEpoch !== undefined && expectedEpoch !== this.mdnsScanEpoch) {
+      void fn().catch(() => {});
+      return;
+    }
+    if (this.stopMdnsScanFn && this.stopMdnsScanFn !== fn) {
+      void this.stopMdnsScanFn().catch(() => {});
+    }
     this.stopMdnsScanFn = fn;
   }
 
   public async stopMdns(): Promise<void> {
+    this.mdnsScanEpoch += 1;
     if (this.stopMdnsScanFn) {
-      await this.stopMdnsScanFn().catch(() => {});
+      const stop = this.stopMdnsScanFn;
       this.stopMdnsScanFn = null;
+      await stop().catch(() => {});
     }
   }
 
@@ -71,6 +100,8 @@ class SessionRuntimeManager {
   }
 
   public cleanupAll(): void {
+    this.sessionEpoch += 1;
+    void this.stopMdns();
     this.unsubMessages?.();
     this.unsubMessages = null;
     this.unsubState?.();

@@ -79,6 +79,8 @@ export async function placeCustomEnvido(page, targetAmount) {
 export async function setAnimationSpeedOnAllPages(allPages, targetLabel) {
   const hostPage = allPages[0];
   if (!hostPage) return;
+  const resolvedTarget =
+    targetLabel === "Apagadas" ? "Rápida (x2)" : targetLabel;
   const menuBtn = hostPage.getByTestId("table-options-menu-button");
   await menuBtn.waitFor({ state: "visible" });
   if ((await menuBtn.getAttribute("aria-expanded")) !== "true") {
@@ -88,7 +90,7 @@ export async function setAnimationSpeedOnAllPages(allPages, targetLabel) {
   await toggle.waitFor({ state: "visible" });
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const txt = (await toggle.textContent()) ?? "";
-    if (txt.includes(targetLabel)) break;
+    if (txt.includes(resolvedTarget)) break;
     await toggle.click();
   }
   await menuBtn.click();
@@ -229,7 +231,7 @@ export async function verifyAnimationSpeedControls(hostPage, screenshotsDir) {
       });
     }
 
-    for (const expectedLabel of ["Rápida (x2)", "Apagadas", "Normal (x1)"]) {
+    for (const expectedLabel of ["Rápido", "Lento", "Normal"]) {
       await speedToggle.click();
       const txt = (await speedToggle.textContent()) ?? "";
       if (!txt.includes(expectedLabel)) {

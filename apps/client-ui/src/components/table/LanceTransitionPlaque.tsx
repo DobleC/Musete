@@ -96,7 +96,7 @@ export function LanceTransitionPlaque({
                   ? { duration: 0 }
                   : { duration: flashSec, times: [0, 0.25, 0.55, 1], ease: "easeInOut" }
               }
-              className={`font-[var(--font-display)] font-bold leading-tight tracking-[-0.01em] text-brass-300 ${
+              className={`font-display font-bold leading-tight tracking-[-0.01em] text-brass-300 ${
                 landscapeRow ? "text-xs" : "text-sm lg:text-base"
               }`}
             >
@@ -144,7 +144,7 @@ export function LanceTransitionPlaque({
             ? { duration: 0 }
             : { duration: flashSec, times: [0, 0.25, 0.55, 1], ease: "easeInOut" }
         }
-        className={`font-[var(--font-display)] text-xs font-extrabold leading-tight lg:text-sm ${titleColor}`}
+        className={`font-display text-xs font-extrabold leading-tight lg:text-sm ${titleColor}`}
       >
         {renderUnbreakableParens(notice.title)}
       </motion.div>
@@ -235,10 +235,10 @@ export function LanceProgressStrip({
             {heraldLance === lance && !isOff && (
               <motion.span
                 aria-hidden="true"
-                initial={{ left: "-45%" }}
-                animate={{ left: "120%" }}
+                initial={{ x: "-140%" }}
+                animate={{ x: "380%" }}
                 transition={{ duration: sweepSec, ease: [0.25, 1, 0.5, 1] }}
-                className="pointer-events-none absolute inset-y-0 w-5 -skew-x-12 bg-ivory-100/45"
+                className="pointer-events-none absolute inset-y-0 left-0 w-5 -skew-x-12 bg-ivory-100/45"
               />
             )}
             <span className="relative">{formatLanceName(lance)}</span>

@@ -1,5 +1,6 @@
 import type { Card, CardId, PlayerHand } from "./cards.types.js";
 import type { RoomRulesConfig, TargetScore } from "./config.types.js";
+import type { RngState256 } from "../core/prng-256.js";
 
 export const SEATS = [0, 1, 2, 3] as const;
 export type SeatIndex = (typeof SEATS)[number];
@@ -116,6 +117,7 @@ export interface MatchState {
   readonly config: RoomRulesConfig;
   readonly phase: MatchPhase;
   readonly rngSeed: number;
+  readonly rngState?: RngState256 | undefined;
   readonly gameNumber: number;
   readonly scores: TeamMap<number>;
   readonly gamesWon: TeamMap<number>;

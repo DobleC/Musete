@@ -8,7 +8,10 @@ use crate::{
     mdns_service::{start_mdns_browser, DiscoveredLanRoom, MdnsAdvertiser, MdnsRoomMetadata},
     network_interfaces::{detect_lan_ipv4_candidates, LanInterfaceCandidate},
     session_hub::HostInboundEvent,
-    state::{resolve_static_dist_dir, ActiveHostInstance, AppNetworkState, HostServerInfo},
+    state::{
+        resolve_static_dist_dir, ActiveHostInstance, AppNetworkState, HostServerInfo,
+        LAN_HOST_ACTIVE_MARKER,
+    },
 };
 
 #[derive(Debug, Clone, Deserialize)]
@@ -22,8 +25,10 @@ pub struct StartHostParams {
 }
 
 #[tauri::command]
-pub fn get_lan_interfaces() -> Vec<LanInterfaceCandidate> {
-    detect_lan_ipv4_candidates()
+pub async fn get_lan_interfaces() -> Result<Vec<LanInterfaceCandidate>, String> {
+    tokio::task::spawn_blocking(detect_lan_ipv4_candidates)
+        .await
+        .map_err(|e| format!("Failed to inspect LAN interfaces: {e}"))
 }
 
 #[tauri::command]
@@ -65,7 +70,9 @@ pub async fn start_lan_host(
     .await?;
 
     let bound_port = server.bound_port;
-    let interfaces = detect_lan_ipv4_candidates();
+    let interfaces = tokio::task::spawn_blocking(detect_lan_ipv4_candidates)
+        .await
+        .unwrap_or_default();
     let ip_strings: Vec<String> = interfaces.iter().map(|i| i.ip.clone()).collect();
 
     let all_urls: Vec<String> = if ip_strings.is_empty() {
@@ -102,11 +109,19 @@ pub async fn start_lan_host(
         all_urls,
     };
 
+    let marker_path = app.path().app_cache_dir().ok().map(|cache_dir| {
+        let _ = std::fs::create_dir_all(&cache_dir);
+        let marker = cache_dir.join(LAN_HOST_ACTIVE_MARKER);
+        let _ = std::fs::write(&marker, b"1");
+        marker
+    });
+
     let mut guard = net_state.active_host.lock().await;
     *guard = Some(ActiveHostInstance {
         info: info.clone(),
         server,
         mdns,
+        marker_path,
     });
 
     Ok(info)
@@ -126,6 +141,15 @@ pub async fn send_to_peer(
 ) -> Result<(), String> {
     let hub = net_state.get_hub().await?;
     hub.send_to_peer(&peer_id, payload).await
+}
+
+#[tauri::command]
+pub async fn disconnect_peer(
+    net_state: State<'_, AppNetworkState>,
+    peer_id: String,
+) -> Result<bool, String> {
+    let hub = net_state.get_hub().await?;
+    Ok(hub.disconnect_peer(&peer_id).await)
 }
 
 #[tauri::command]

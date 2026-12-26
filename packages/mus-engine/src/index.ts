@@ -6,6 +6,7 @@ export * from "./types/actions.types.js";
 export {
   createMusDeck,
   drawCardsWithRecycle,
+  drawCardsWithRecycle256,
   generateCryptoSeed,
   nextRandomStep,
   nextUint32Step,
@@ -13,6 +14,15 @@ export {
   toPlayerHand,
   unbiasedRandomIndex,
 } from "./core/deck.js";
+
+export {
+  expandSeedToState256,
+  generateCryptoState256,
+  nextChaCha8Block,
+  resolveMatchRngState,
+  shuffleCards256,
+  type RngState256,
+} from "./core/prng-256.js";
 
 export { computePhysicalAmarracos } from "./core/amarracos-state.js";
 

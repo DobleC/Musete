@@ -42,7 +42,9 @@ export function scaleCenterNoticeDurationMs(
   if (speed === "OFF" || baseMs <= 0) {
     return 0;
   }
-  return speed === "FAST" ? Math.round(baseMs / 2) : baseMs;
+  if (speed === "FAST") return Math.round(baseMs / 2);
+  if (speed === "SLOW") return Math.round(baseMs * 2);
+  return baseMs;
 }
 
 export function hasParesDeclarationRound(

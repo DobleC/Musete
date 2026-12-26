@@ -15,6 +15,7 @@ import {
   DEFAULT_CONNECT_TIMEOUT_MS,
   DEFAULT_HEARTBEAT_INTERVAL_MS,
   MAX_INITIAL_UNWELCOMED_ATTEMPTS,
+  MAX_WELCOMED_OFFLINE_DURATION_MS,
   PENDING_ACTION_MAX_AGE_MS,
   attachBrowserWakeListeners,
   detachAndCloseSocket,
@@ -54,6 +55,7 @@ export class WsClientTransport implements NetworkTransport {
   private connectTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private lastServerRxAt = 0;
+  private disconnectedSinceAt = 0;
   private socketOpenedAttemptAt = 0;
   private pendingOutbound: QueuedClientAction | null = null;
   private manualDisconnect = false;
@@ -171,6 +173,7 @@ export class WsClientTransport implements NetworkTransport {
         if (this.socket !== ws) return;
         this.clearConnectTimeout();
         this.reconnectAttempt = 0;
+        this.disconnectedSinceAt = 0;
         this.lastServerRxAt = Date.now();
         this.setState("CONNECTED");
         this.stopHeartbeat();
@@ -233,6 +236,7 @@ export class WsClientTransport implements NetworkTransport {
       this.pendingOutbound = null;
       this.options.onTokenInvalidated?.();
       this.clearTimers();
+      detachBrowserWakeListeners(this.wakeReconnectHandler);
       for (const listener of this.messageListeners) listener(msg);
       this.disposeCurrentSocket();
       this.setState("DISCONNECTED");
@@ -257,13 +261,25 @@ export class WsClientTransport implements NetworkTransport {
   }
 
   private scheduleReconnect(): void {
+    const now = Date.now();
+    if (this.disconnectedSinceAt === 0) {
+      this.disconnectedSinceAt = now;
+    }
+    const offlineTooLong =
+      !this.hasCustomPolicy &&
+      this.hasWelcomed &&
+      now - this.disconnectedSinceAt > MAX_WELCOMED_OFFLINE_DURATION_MS;
+
     const maxAllowed = this.hasCustomPolicy
       ? this.policy.maxAttempts
       : this.hasWelcomed
         ? Number.POSITIVE_INFINITY
         : MAX_INITIAL_UNWELCOMED_ATTEMPTS;
 
-    if (this.reconnectAttempt >= maxAllowed) {
+    if (offlineTooLong || this.reconnectAttempt >= maxAllowed) {
+      this.manualDisconnect = true;
+      this.clearTimers();
+      detachBrowserWakeListeners(this.wakeReconnectHandler);
       this.setState("DISCONNECTED");
       return;
     }

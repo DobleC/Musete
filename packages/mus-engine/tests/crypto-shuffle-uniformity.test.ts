@@ -5,7 +5,9 @@ import {
   createMatch,
   createMusDeck,
   generateCryptoSeed,
+  generateCryptoState256,
   shuffleCards,
+  shuffleCards256,
   unbiasedRandomIndex,
   type CardId,
   type MatchState,
@@ -145,5 +147,50 @@ describe("Cryptographic Entropy & Unbiased Fisher-Yates Uniformity (BUG-006 / T-
       }
       expect(chiSquare).toBeLessThan(72);
     }
+  });
+
+  it("backs MatchState with 256-bit ChaCha8 fast-key-erasure state and rejects signals in SHOWDOWN or post-discard", () => {
+    const s256 = generateCryptoState256();
+    expect(s256).toHaveLength(8);
+    const deck = createMusDeck();
+    const r1 = shuffleCards256(deck, s256);
+    const r2 = shuffleCards256(deck, r1.nextState);
+    expect(r1.nextState).not.toEqual(s256);
+    expect(r2.shuffled.map((c) => c.id)).not.toEqual(r1.shuffled.map((c) => c.id));
+
+    let match = must(
+      createMatch({
+        rngSeed: 77,
+        config: { enableMusCorridoFirstHand: false, enablePerete: false, signalsMode: "DIGITAL_TACTIL" },
+      }),
+      { type: "START_MATCH" }
+    );
+    expect(match.rngState).toHaveLength(8);
+
+    for (const s of [0, 2, 1, 3] as const) {
+      match = must(match, { type: "SPEAK_MUS", seat: s, decision: "MUS" });
+    }
+    expect(match.phase).toBe("DISCARD");
+    const c0 = match.hand!.hands[0][0]!.id;
+    match = must(match, { type: "SUBMIT_DISCARD", seat: 0, cardIds: [c0] });
+
+    // Seat 0 already threw cards face-down -> cannot emit signal from stale hand
+    expect(
+      applyGameAction(match, { type: "EMIT_SIGNAL", seat: 0, signal: "CIEGO" })
+    ).toMatchObject({ ok: false, errorCode: "INVALID_PHASE" });
+
+    // In HAND_SHOWDOWN, neither EMIT_SIGNAL nor INTERCEPT_SIGNAL is allowed
+    const fakeShowdown: MatchState = {
+      ...match,
+      phase: "HAND_SHOWDOWN",
+      lastSignal: { fromSeat: 0, signal: "DOS_REYES", interceptedBySeat: null },
+    };
+    expect(applyGameAction(fakeShowdown, { type: "INTERCEPT_SIGNAL", seat: 1 })).toMatchObject({
+      ok: false,
+      errorCode: "INVALID_PHASE",
+    });
+    expect(
+      applyGameAction(fakeShowdown, { type: "EMIT_SIGNAL", seat: 0, signal: "DOS_REYES" })
+    ).toMatchObject({ ok: false, errorCode: "INVALID_PHASE" });
   });
 });

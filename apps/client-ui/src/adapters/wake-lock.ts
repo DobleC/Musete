@@ -34,7 +34,12 @@ export async function acquireScreenWakeLock(): Promise<ReleaseWakeLockFn> {
     if (document.visibilityState !== "visible") return;
     if (sentinel && !sentinel.released) return;
     try {
-      sentinel = await nav.wakeLock.request("screen");
+      const acquired = await nav.wakeLock.request("screen");
+      if (!active) {
+        await acquired.release().catch(() => {});
+        return;
+      }
+      sentinel = acquired;
     } catch {
       // Ignore if browser rejects WakeLock due to battery saver or permissions
     }

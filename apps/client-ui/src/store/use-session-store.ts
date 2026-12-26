@@ -1,11 +1,13 @@
 import { create } from "zustand";
-import { formatRoomPin, type AnimationSpeed, type ClientMessage, type LobbyState, type PublicPlayerView, type ServerMessage, type TransportConnectionState } from "@musete/shared-protocol";
+import { ROOM_INACTIVITY_TIMEOUT_MS, type AnimationSpeed, type ClientMessage, type LobbyState, type PublicPlayerView, type TransportConnectionState } from "@musete/shared-protocol";
 import type { BotProfile, EngineDomainEvent, GameAction, RoomRulesConfig, SeatIndex } from "@musete/mus-engine";
 import { getPlatformAdapter, WsClientTransport, type DiscoveredLanRoom, type HostServerInfo } from "../adapters/index.js";
-import { DEFAULT_PLAYER_NAME, HostMatchController, clearHostMatchSnapshot, loadHostMatchSnapshot, type HostMatchSnapshot } from "../host/index.js";
+import { DEFAULT_PLAYER_NAME } from "../host/host-lobby-names.js";
+import type { HostMatchController } from "../host/host-match-controller.js";
+import { clearHostMatchSnapshot, loadHostMatchSnapshot, type HostMatchSnapshot } from "../host/match-snapshot-storage.js";
+import { RESET_ROOM_STATE, createSessionMessageHandler, syncSpeedIfChanged } from "./session-message-reducer.js";
 import { sessionRuntime } from "./session-runtime.js";
-import { useUiPreferencesStore } from "./use-ui-preferences-store.js";
-import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, getSavedDisplayName, getSavedGuestReconnectToken, getSavedRoomName, parseQrRoomParamsFromLocation, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
+import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, generateCryptoRoomPin, getSavedDisplayName, getSavedGuestReconnectToken, getSavedRoomName, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
 
 export type SessionRole = "NONE" | "HOST_LAN" | "SOLO_LOCAL" | "GUEST_LAN";
 
@@ -49,18 +51,9 @@ export interface SessionStoreState {
   dispatchGameAction: (action: GameAction) => Promise<void>;
 }
 
-const RESET_ROOM_STATE = {
-  role: "NONE" as const,
-  connectionState: "DISCONNECTED" as const,
-  assignedSeat: null,
-  lobby: null,
-  playerView: null,
-  recentEvents: [] as EngineDomainEvent[],
-  hostServerInfo: null,
-  selectedQrUrl: null,
-};
-
 export const useSessionStore = create<SessionStoreState>()((set, get) => {
+  const handleServerMessage = createSessionMessageHandler(set, get);
+
   const handleHostInactivityTimeout = (): void => {
     const adapter = getPlatformAdapter();
     if (get().role === "HOST_LAN" && adapter.canHostLanServer()) {
@@ -74,51 +67,8 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     });
   };
 
-  const handleServerMessage = (msg: ServerMessage): void => {
-    switch (msg.type) {
-      case "WELCOME_SESSION":
-        if (msg.lobby.animationSpeed) {
-          useUiPreferencesStore.getState().setAnimationSpeed(msg.lobby.animationSpeed);
-        }
-        set({ assignedSeat: msg.assignedSeat, lobby: msg.lobby, playerView: msg.playerView, errorBanner: null });
-        break;
-      case "LOBBY_UPDATED":
-        if (msg.lobby.animationSpeed) {
-          useUiPreferencesStore.getState().setAnimationSpeed(msg.lobby.animationSpeed);
-        }
-        set({ lobby: msg.lobby });
-        break;
-      case "PLAYER_VIEW_SYNC":
-        set({ playerView: msg.playerView, recentEvents: msg.events, errorBanner: null });
-        break;
-      case "PEER_CONNECTION_CHANGED":
-        set((state) => {
-          if (!state.lobby) return state;
-          const occ = state.lobby.seats[msg.seat];
-          if (occ.kind !== "HUMAN") return state;
-          return { lobby: { ...state.lobby, seats: { ...state.lobby.seats, [msg.seat]: { ...occ, connected: msg.connected } } } };
-        });
-        break;
-      case "KICKED_FROM_ROOM":
-      case "ROOM_CLOSED": {
-        const pin = get().lobby?.pin ?? parseQrRoomParamsFromLocation()?.pin;
-        if (pin) clearSavedGuestReconnectToken(pin);
-        sessionRuntime.cleanupAll();
-        set({ ...RESET_ROOM_STATE, errorBanner: msg.message });
-        break;
-      }
-      case "ACTION_REJECTED":
-        set({ errorBanner: msg.message });
-        break;
-      case "PONG":
-        break;
-    }
-  };
-
-  const launchHostController = async (controller: HostMatchController, role: "HOST_LAN" | "SOLO_LOCAL"): Promise<void> => {
+  const launchHostController = async (controller: HostMatchController, role: "HOST_LAN" | "SOLO_LOCAL", epoch: number): Promise<void> => {
     const adapter = getPlatformAdapter();
-    await get().stopRoomDiscovery();
-    sessionRuntime.cleanupAll();
     sessionRuntime.setController(controller);
 
     try {
@@ -130,10 +80,20 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
           controller.handleInboundEvent
         );
       }
+      if (sessionRuntime.getSessionEpoch() !== epoch) {
+        controller.dispose();
+        if (serverInfo && adapter.canHostLanServer()) await adapter.stopLanHost().catch(() => {});
+        return;
+      }
       sessionRuntime.bindTransport(controller.getLocalLoopbackTransport(), (connectionState) => set({ connectionState }), handleServerMessage);
       set({ role, hostServerInfo: serverInfo, selectedQrUrl: serverInfo?.primaryUrl ?? null, errorBanner: null });
       controller.connectLocalHostSession();
-      sessionRuntime.setWakeLockRelease(await adapter.requestWakeLock());
+      const wakeRelease = await adapter.requestWakeLock();
+      if (sessionRuntime.getSessionEpoch() !== epoch) {
+        await wakeRelease().catch(() => {});
+        return;
+      }
+      sessionRuntime.setWakeLockRelease(wakeRelease);
     } catch (err) {
       sessionRuntime.cleanupAll();
       set({ errorBanner: err instanceof Error ? err.message : "Error al iniciar la sala" });
@@ -156,75 +116,89 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     errorBanner: null,
     savedSnapshot: loadHostMatchSnapshot(),
 
-    setDisplayName: (name) => {
-      saveDisplayName(name);
-      set({ displayName: name });
-    },
+    setDisplayName: (name) => { saveDisplayName(name); set({ displayName: name }); },
     clearError: () => set({ errorBanner: null }),
     selectQrUrl: (url) => set({ selectedQrUrl: url }),
     refreshSavedSnapshot: () => set({ savedSnapshot: loadHostMatchSnapshot() }),
-    discardSavedSnapshot: () => {
-      clearHostMatchSnapshot();
-      set({ savedSnapshot: null });
-    },
+    discardSavedSnapshot: () => { clearHostMatchSnapshot(); set({ savedSnapshot: null }); },
 
     startHostLanRoom: async (roomName, rules) => {
-      const pin = formatRoomPin(Math.floor(1000 + Math.random() * 9000));
-      const controller = new HostMatchController({
+      sessionRuntime.cleanupAll();
+      const epoch = sessionRuntime.nextSessionEpoch();
+      await get().stopRoomDiscovery();
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
+      const { HostMatchController: HostCtrl } = await import("../host/host-match-controller.js");
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
+      const controller = new HostCtrl({
         adapter: getPlatformAdapter(),
         roomName,
-        pin,
+        pin: generateCryptoRoomPin(),
         hostDisplayName: get().displayName.trim() || DEFAULT_PLAYER_NAME,
         ...(rules ? { initialRules: rules } : {}),
         fillWithBots: false,
         onInactivityTimeout: handleHostInactivityTimeout,
       });
-      await launchHostController(controller, "HOST_LAN");
+      await launchHostController(controller, "HOST_LAN", epoch);
     },
 
     startSoloMatchWithBots: async (rules) => {
-      const pin = formatRoomPin(Math.floor(1000 + Math.random() * 9000));
-      const controller = new HostMatchController({
+      sessionRuntime.cleanupAll();
+      const epoch = sessionRuntime.nextSessionEpoch();
+      await get().stopRoomDiscovery();
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
+      const { HostMatchController: HostCtrl } = await import("../host/host-match-controller.js");
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
+      const controller = new HostCtrl({
         adapter: getPlatformAdapter(),
         roomName: getSavedRoomName() || "Musete",
-        pin,
+        pin: generateCryptoRoomPin(),
         hostDisplayName: get().displayName.trim() || DEFAULT_PLAYER_NAME,
         ...(rules ? { initialRules: rules } : {}),
         fillWithBots: true,
         inactivityTimeoutMs: null,
       });
-      await launchHostController(controller, "SOLO_LOCAL");
+      await launchHostController(controller, "SOLO_LOCAL", epoch);
     },
 
     restoreSavedHostSession: async () => {
       const snap = loadHostMatchSnapshot();
-      if (!snap) {
-        set({ savedSnapshot: null });
-        return;
-      }
+      if (!snap) { set({ savedSnapshot: null }); return; }
+      sessionRuntime.cleanupAll();
+      const epoch = sessionRuntime.nextSessionEpoch();
+      await get().stopRoomDiscovery();
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
       const adapter = getPlatformAdapter();
-      const controller = new HostMatchController({
+      const isLanHost = adapter.canHostLanServer();
+      const { HostMatchController: HostCtrl } = await import("../host/host-match-controller.js");
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
+      const controller = new HostCtrl({
         adapter,
         roomName: snap.lobby.roomName,
         pin: snap.lobby.pin,
         hostDisplayName: get().displayName.trim() || DEFAULT_PLAYER_NAME,
         restoreSnapshot: snap,
+        inactivityTimeoutMs: isLanHost ? ROOM_INACTIVITY_TIMEOUT_MS : null,
         onInactivityTimeout: handleHostInactivityTimeout,
       });
-      await launchHostController(controller, adapter.canHostLanServer() ? "HOST_LAN" : "SOLO_LOCAL");
+      await launchHostController(controller, isLanHost ? "HOST_LAN" : "SOLO_LOCAL", epoch);
     },
 
     joinRemoteLanRoom: async ({ wsUrl, hostInput, pin }) => {
       const adapter = getPlatformAdapter();
-      await get().stopRoomDiscovery();
       sessionRuntime.cleanupAll();
+      const epoch = sessionRuntime.nextSessionEpoch();
+      await get().stopRoomDiscovery();
+      if (sessionRuntime.getSessionEpoch() !== epoch) return;
 
       const normalizedPin = pin.trim();
       purgeStaleOrOtherRoomGuestTokens(normalizedPin);
       const targetWsUrl = wsUrl ?? buildWsUrlFromHostInput(hostInput ?? "127.0.0.1:6498");
       const savedToken = getSavedGuestReconnectToken(normalizedPin);
 
-      sessionRuntime.setWakeLockRelease(await adapter.requestWakeLock());
+      const wakeRelease = await adapter.requestWakeLock();
+      if (sessionRuntime.getSessionEpoch() !== epoch) { await wakeRelease().catch(() => {}); return; }
+      sessionRuntime.setWakeLockRelease(wakeRelease);
+
       const wsTransport = new WsClientTransport({
         wsUrl: targetWsUrl,
         pin: normalizedPin,
@@ -237,13 +211,14 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
       sessionRuntime.bindTransport(
         wsTransport,
         (connectionState) => {
-          if (connectionState === "DISCONNECTED" && get().role === "GUEST_LAN" && !get().lobby) {
+          if (connectionState === "DISCONNECTED" && get().role === "GUEST_LAN") {
+            const hadLobby = get().lobby !== null;
+            sessionRuntime.cleanupAll();
             set((prev) => ({
-              role: "NONE",
-              connectionState,
-              errorBanner:
-                prev.errorBanner ??
-                `No se pudo conectar con la mesa (${targetWsUrl}). Comprueba el PIN, la red Wi-Fi/Hotspot o el Firewall de Windows.`,
+              ...RESET_ROOM_STATE,
+              errorBanner: prev.errorBanner ?? (hadLobby
+                ? "La conexión con la mesa local ha finalizado."
+                : `No se pudo conectar con la mesa (${targetWsUrl}). Comprueba el PIN, la red Wi-Fi/Hotspot o el Firewall de Windows.`),
             }));
             return;
           }
@@ -251,15 +226,16 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
         },
         handleServerMessage
       );
-      const guestInviteUrl = buildHttpInviteUrlFromWsUrl(targetWsUrl, normalizedPin);
-      set({ role: "GUEST_LAN", hostServerInfo: null, selectedQrUrl: guestInviteUrl, errorBanner: null });
+      set({ role: "GUEST_LAN", hostServerInfo: null, selectedQrUrl: buildHttpInviteUrlFromWsUrl(targetWsUrl, normalizedPin), errorBanner: null });
       await wsTransport.connect();
     },
 
     leaveSession: async () => {
       const adapter = getPlatformAdapter();
-      sessionRuntime.getController()?.closeRoom("HOST_CLOSED");
-      if (get().role === "HOST_LAN" && adapter.canHostLanServer()) {
+      const activeRole = get().role;
+      const activeCtrl = sessionRuntime.getController();
+      if (activeCtrl) await activeCtrl.closeRoom("HOST_CLOSED");
+      if (activeRole === "HOST_LAN" && adapter.canHostLanServer()) {
         await adapter.stopLanHost().catch(() => {});
       }
       sessionRuntime.cleanupAll();
@@ -269,22 +245,20 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     startRoomDiscovery: async () => {
       const adapter = getPlatformAdapter();
       await get().stopRoomDiscovery();
+      const scanEpoch = sessionRuntime.nextMdnsScanEpoch();
       set({ discoveredRooms: [], isScanningMdns: true });
       try {
         const stopFn = await adapter.scanLanRooms((room) => {
+          if (sessionRuntime.getMdnsScanEpoch() !== scanEpoch) return;
           set((state) => ({ discoveredRooms: [...state.discoveredRooms.filter((r) => r.fullname !== room.fullname), room] }));
         });
-        sessionRuntime.setMdnsStopFn(stopFn);
+        sessionRuntime.setMdnsStopFn(stopFn, scanEpoch);
       } catch {
-        set({ isScanningMdns: false });
+        if (sessionRuntime.getMdnsScanEpoch() === scanEpoch) set({ isScanningMdns: false });
       }
     },
 
-    stopRoomDiscovery: async () => {
-      await sessionRuntime.stopMdns();
-      set({ isScanningMdns: false });
-    },
-
+    stopRoomDiscovery: async () => { await sessionRuntime.stopMdns(); set({ isScanningMdns: false }); },
     selectSeat: async (targetSeat) => sendSafe({ type: "SELECT_SEAT", targetSeat }),
     swapSeats: async (seatA, seatB) => sendSafe({ type: "SWAP_SEATS", seatA, seatB }),
     kickPlayer: async (targetSeat) => sendSafe({ type: "KICK_PLAYER", targetSeat }),
@@ -292,7 +266,7 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     configureBotSeat: async (seat, botProfile) => sendSafe({ type: "CONFIGURE_BOT_SEAT", seat, botProfile }),
     updateRoomRules: async (rules) => sendSafe({ type: "UPDATE_ROOM_RULES", rules }),
     updateAnimationSpeed: async (animationSpeed) => {
-      useUiPreferencesStore.getState().setAnimationSpeed(animationSpeed);
+      syncSpeedIfChanged(animationSpeed);
       await sendSafe({ type: "UPDATE_ANIMATION_SPEED", animationSpeed });
     },
     dispatchGameAction: async (action) => sendSafe({ type: "GAME_ACTION", seq: sessionRuntime.nextSeq(), action }),

@@ -31,9 +31,11 @@ pub fn detect_lan_ipv4_candidates() -> Vec<LanInterfaceCandidate> {
     }
 
     // Fallback/supplement for Android 11+ where SELinux blocks Netlink getifaddrs()
-    for cand in probe_udp_lan_candidates() {
-        if seen_ips.insert(cand.ip.clone()) {
-            candidates.push(cand);
+    if cfg!(target_os = "android") || candidates.is_empty() {
+        for cand in probe_udp_lan_candidates() {
+            if seen_ips.insert(cand.ip.clone()) {
+                candidates.push(cand);
+            }
         }
     }
 
@@ -116,11 +118,14 @@ pub fn classify_ipv4_interface(name: &str, ip: Ipv4Addr) -> Option<LanInterfaceC
     }
 
     let lower = name.to_lowercase();
-    let banned_prefixes = [
-        "rmnet", "pdp_ip", "ccmni", "clat", "utun", "tun", "tap", "wg", "tailscale", "docker",
+    let banned_substrings = [
+        "rmnet", "pdp_ip", "ccmni", "clat", "utun", "wg", "tailscale", "docker",
         "veth", "wsl", "vethernet", "vmware", "vbox", "loopback",
     ];
-    if banned_prefixes.iter().any(|prefix| lower.contains(prefix)) {
+    if banned_substrings.iter().any(|sub| lower.contains(sub))
+        || lower.starts_with("tun")
+        || lower.starts_with("tap")
+    {
         return None;
     }
 

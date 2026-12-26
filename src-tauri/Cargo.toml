@@ -20,9 +20,9 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "fs"] }
 axum = { version = "0.8", features = ["ws"] }
-tower-http = { version = "0.6", features = ["fs", "cors"] }
+flate2 = "1.1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 mdns-sd = "0.13"
 local-ip-address = "0.6"
@@ -35,3 +35,6 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 [profile.release]
 debug = 1
 strip = "none"
+lto = "thin"
+codegen-units = 1
+panic = "abort"

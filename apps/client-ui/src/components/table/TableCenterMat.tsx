@@ -87,7 +87,7 @@ export function TableCenterMat({
           }`}
         >
           <span
-            className={`font-[var(--font-display)] font-bold text-brass-300 ${
+            className={`font-display font-bold text-brass-300 ${
               compact ? "text-xs" : "text-sm lg:text-base"
             }`}
           >
@@ -121,7 +121,7 @@ export function TableCenterMat({
           }`}
         >
           <span
-            className={`font-[var(--font-display)] font-bold text-brass-300 ${
+            className={`font-display font-bold text-brass-300 ${
               compact ? "text-xs" : "text-sm lg:text-base"
             }`}
           >
@@ -130,7 +130,7 @@ export function TableCenterMat({
 
           {currentBetting.currentOffer === "ORDAGO" ? (
             <span
-              className={`mt-0.5 font-[var(--font-display)] font-extrabold text-terracotta-400 ${
+              className={`mt-0.5 font-display font-extrabold text-terracotta-400 ${
                 compact ? "text-sm" : "text-base"
               }`}
             >

@@ -141,6 +141,24 @@ export function recordPublicTransition(
   };
 
   if (snapshot.gameNumber !== memory.gameNumber || snapshot.handNumber !== memory.handNumber) {
+    if (snapshot.gameNumber === 1 && memory.gameNumber > 1) {
+      const decay = 0.65;
+      for (const s of SEATS) {
+        const cur = seats[s];
+        seats[s] = {
+          musOpportunities: cur.musOpportunities * decay,
+          musCuts: cur.musCuts * decay,
+          noBetOpportunities: cur.noBetOpportunities * decay,
+          betOpens: cur.betOpens * decay,
+          defensesFaced: cur.defensesFaced * decay,
+          foldsToBet: cur.foldsToBet * decay,
+          reenvidos: cur.reenvidos * decay,
+          ordagos: cur.ordagos * decay,
+          showdownBetsObserved: cur.showdownBetsObserved * decay,
+          showdownLightBetsObserved: cur.showdownLightBetsObserved * decay,
+        };
+      }
+    }
     attackers = {}; resetRoundSignals();
   } else if (snapshot.discardRoundCount !== memory.discardRoundCount) resetRoundSignals();
 

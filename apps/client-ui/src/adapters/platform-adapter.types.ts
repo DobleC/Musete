@@ -74,6 +74,7 @@ export interface PlatformAdapter {
   ): Promise<HostServerInfo>;
   stopLanHost(): Promise<void>;
   sendToPeer(peerId: string, jsonPayload: string): Promise<void>;
+  disconnectPeer?(peerId: string): Promise<void>;
   broadcastToPeers(jsonPayload: string): Promise<number>;
   scanLanRooms(
     onDiscovered: (room: DiscoveredLanRoom) => void

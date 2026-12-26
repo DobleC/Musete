@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getPlatformAdapter } from "../adapters/index.js";
-import { canHostStartMatch } from "../host/index.js";
+import { canHostStartMatch } from "../host/lobby-seat-queries.js";
 import { resolveQrWebGuestParams, useSessionStore } from "../store/index.js";
 import { PartnerSeatsGrid } from "./PartnerSeatsGrid.js";
 import { QrInviteCard } from "./QrInviteCard.js";
@@ -16,23 +16,21 @@ import {
 } from "./ui/SurfacePrimitives.js";
 
 export function LobbyScreen() {
-  const {
-    role,
-    lobby,
-    assignedSeat,
-    hostServerInfo,
-    selectedQrUrl,
-    setDisplayName,
-    selectQrUrl,
-    selectSeat,
-    swapSeats,
-    kickPlayer,
-    renamePlayer,
-    configureBotSeat,
-    updateRoomRules,
-    dispatchGameAction,
-    leaveSession,
-  } = useSessionStore();
+  const role = useSessionStore((s) => s.role);
+  const lobby = useSessionStore((s) => s.lobby);
+  const assignedSeat = useSessionStore((s) => s.assignedSeat);
+  const hostServerInfo = useSessionStore((s) => s.hostServerInfo);
+  const selectedQrUrl = useSessionStore((s) => s.selectedQrUrl);
+  const setDisplayName = useSessionStore((s) => s.setDisplayName);
+  const selectQrUrl = useSessionStore((s) => s.selectQrUrl);
+  const selectSeat = useSessionStore((s) => s.selectSeat);
+  const swapSeats = useSessionStore((s) => s.swapSeats);
+  const kickPlayer = useSessionStore((s) => s.kickPlayer);
+  const renamePlayer = useSessionStore((s) => s.renamePlayer);
+  const configureBotSeat = useSessionStore((s) => s.configureBotSeat);
+  const updateRoomRules = useSessionStore((s) => s.updateRoomRules);
+  const dispatchGameAction = useSessionStore((s) => s.dispatchGameAction);
+  const leaveSession = useSessionStore((s) => s.leaveSession);
 
   const [showHotspotGuide, setShowHotspotGuide] = useState(false);
   const [showRulesManual, setShowRulesManual] = useState(false);
@@ -61,7 +59,7 @@ export function LobbyScreen() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusPlate tone="brass">{roleLabel}</StatusPlate>
           </div>
-          <h1 className="mt-1 truncate font-[var(--font-display)] text-[clamp(1.35rem,3vw,1.75rem)] font-bold leading-tight text-ivory-100">
+          <h1 className="mt-1 truncate font-display text-[clamp(1.35rem,3vw,1.75rem)] font-bold leading-tight text-ivory-100">
             {lobby.roomName}
           </h1>
         </div>

@@ -2,9 +2,8 @@ import {
   CASTIZO_GLOSSARY_CHAPTER,
   type RulesCastizoGlossaryEntry,
 } from "./rules-castizo-glossary.js";
-import { STRATEGY_GUIDE_CHAPTER } from "./rules-strategy-guide.js";
 
-export { STRATEGY_GUIDE_CHAPTER, type RulesCastizoGlossaryEntry };
+export type { RulesCastizoGlossaryEntry };
 
 export interface RulesManualCardExample {
   readonly cardId: string;

@@ -78,11 +78,11 @@ export function handleLanceEnvidoOrReenvido(
   if (!("betting" in check)) return check;
   const { betting } = check;
 
-  if (!Number.isInteger(amount) || amount < 2) {
+  if (!Number.isInteger(amount) || amount < 2 || amount > 40) {
     return {
       ok: false,
       errorCode: "INVALID_BET_AMOUNT",
-      message: `Bet amount must be an integer >= 2, received ${amount}`,
+      message: `Bet amount must be an integer between 2 and 40, received ${amount}`,
     };
   }
   if (!isReenvido && betting.status !== "NO_BET") {

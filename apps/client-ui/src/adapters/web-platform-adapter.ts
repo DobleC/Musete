@@ -43,6 +43,10 @@ export class WebPlatformAdapter implements PlatformAdapter {
     throw new Error("WebPlatformAdapter cannot send direct host peer payloads.");
   }
 
+  public async disconnectPeer(_peerId: string): Promise<void> {
+    // No-op in web browser
+  }
+
   public async broadcastToPeers(_jsonPayload: string): Promise<number> {
     return 0;
   }

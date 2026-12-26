@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import { useEffect, useRef, useState } from "react";
 import {
   getPlatformAdapter,
   type HostServerInfo,
@@ -45,9 +44,18 @@ export function QrInviteCard({
 }: QrInviteCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [liveInterfaces, setLiveInterfaces] = useState<
     readonly LanInterfaceCandidate[] | null
   >(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!serverInfo) {
@@ -59,6 +67,9 @@ export function QrInviteCard({
 
     let cancelled = false;
     const refreshInterfaces = async (): Promise<void> => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       try {
         const fresh = await adapter.getLanInterfaces();
         if (!cancelled && fresh.length > 0) {
@@ -142,11 +153,15 @@ export function QrInviteCard({
 
   useEffect(() => {
     let cancelled = false;
-    QRCode.toDataURL(activeUrl, {
-      width: 220,
-      margin: 1,
-      color: { dark: "#16110E", light: "#F6F0E2" },
-    })
+    void import("qrcode")
+      .then((mod) => {
+        const qrApi = "default" in mod && mod.default ? mod.default : mod;
+        return qrApi.toDataURL(activeUrl, {
+          width: 220,
+          margin: 1,
+          color: { dark: "#16110E", light: "#F6F0E2" },
+        });
+      })
       .then((url) => {
         if (!cancelled) setQrDataUrl(url);
       })
@@ -163,7 +178,11 @@ export function QrInviteCard({
       try {
         await navigator.clipboard.writeText(activeUrl);
         setCopied(true);
-        setTimeout(() => setCopied(false), 1800);
+        if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => {
+          copyTimerRef.current = null;
+          setCopied(false);
+        }, 1800);
       } catch {
         // Ignore clipboard errors
       }
@@ -175,7 +194,7 @@ export function QrInviteCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-wood-700/70 pb-3">
         <div className="flex items-center gap-2">
           <QrStampIcon size={20} className="text-brass-400" />
-          <h2 className="font-[var(--font-display)] text-lg font-bold text-ivory-100">
+          <h2 className="font-display text-lg font-bold text-ivory-100">
             Pase de entrada a la mesa
           </h2>
         </div>
@@ -207,7 +226,7 @@ export function QrInviteCard({
             </span>
             <div
               data-testid="room-pin-badge"
-              className="mt-0.5 font-[var(--font-mono)] text-[28px] font-semibold tracking-[0.14em] text-brass-400 tabular-nums"
+              className="mt-0.5 font-mono text-[28px] font-semibold tracking-[0.14em] text-brass-400 tabular-nums"
             >
               {pin}
             </div>
@@ -247,7 +266,7 @@ export function QrInviteCard({
               <WoodInsetWell className="min-w-0 flex-1 overflow-x-auto px-3 py-2.5">
                 <code
                   data-testid="qr-active-url"
-                  className="block whitespace-nowrap font-[var(--font-mono)] text-[13px] text-ivory-100 select-all tabular-nums"
+                  className="block whitespace-nowrap font-mono text-[13px] text-ivory-100 select-all tabular-nums"
                 >
                   {activeUrl}
                 </code>

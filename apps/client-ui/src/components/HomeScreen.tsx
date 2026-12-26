@@ -18,19 +18,17 @@ import {
 } from "./ui/SurfacePrimitives.js";
 
 export function HomeScreen() {
-  const {
-    displayName,
-    setDisplayName,
-    discoveredRooms,
-    isScanningMdns,
-    savedSnapshot,
-    startHostLanRoom,
-    restoreSavedHostSession,
-    discardSavedSnapshot,
-    joinRemoteLanRoom,
-    startRoomDiscovery,
-    stopRoomDiscovery,
-  } = useSessionStore();
+  const displayName = useSessionStore((s) => s.displayName);
+  const setDisplayName = useSessionStore((s) => s.setDisplayName);
+  const discoveredRooms = useSessionStore((s) => s.discoveredRooms);
+  const isScanningMdns = useSessionStore((s) => s.isScanningMdns);
+  const savedSnapshot = useSessionStore((s) => s.savedSnapshot);
+  const startHostLanRoom = useSessionStore((s) => s.startHostLanRoom);
+  const restoreSavedHostSession = useSessionStore((s) => s.restoreSavedHostSession);
+  const discardSavedSnapshot = useSessionStore((s) => s.discardSavedSnapshot);
+  const joinRemoteLanRoom = useSessionStore((s) => s.joinRemoteLanRoom);
+  const startRoomDiscovery = useSessionStore((s) => s.startRoomDiscovery);
+  const stopRoomDiscovery = useSessionStore((s) => s.stopRoomDiscovery);
 
   const adapter = getPlatformAdapter();
   const canHostLan = adapter.canHostLanServer();
@@ -103,7 +101,7 @@ export function HomeScreen() {
             <div className="flex items-start justify-between gap-3 border-b border-wood-700/70 pb-3">
               <div className="flex items-center gap-2.5">
                 <BarajaIcon size={22} className="text-brass-400" />
-                <h2 className="font-[var(--font-display)] text-xl font-bold text-ivory-100">
+                <h2 className="font-display text-xl font-bold text-ivory-100">
                   Crear sala
                 </h2>
               </div>

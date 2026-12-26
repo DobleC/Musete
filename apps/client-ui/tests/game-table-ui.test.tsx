@@ -275,13 +275,7 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     fireEvent.click(desktopMenuBtn);
 
     const menuItems = screen.getAllByRole("menuitem").map((el) => el.textContent ?? "");
-    expect(menuItems.slice(0, 5)).toEqual([
-      "Reglamento del Mus",
-      "Silenciar sonido",
-      "Velocidad: Normal (x1)",
-      "Puntuaciones: Activadas",
-      "Código QR de la sala",
-    ]);
+    expect(menuItems.slice(0, 5)).toEqual(["Reglamento del Mus", "Silenciar sonido", "Velocidad: Normal", "Puntuaciones: Activadas", "Código QR de la sala"]);
 
     const pointsToggle = screen.getByTestId("hand-points-toggle");
     fireEvent.click(pointsToggle);
@@ -292,10 +286,13 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
 
     const desktopToggle = screen.getByTestId("animation-speed-toggle");
     fireEvent.click(desktopToggle);
-    expect(desktopToggle.textContent).toContain("Velocidad: Rápida (x2)");
+    expect(desktopToggle.textContent).toContain("Velocidad: Rápido");
     expect(localStorage.getItem("musete.animationSpeed")).toBe("FAST");
     fireEvent.click(desktopToggle);
-    expect(desktopToggle.textContent).toContain("Velocidad: Normal (x1)");
+    expect(desktopToggle.textContent).toContain("Velocidad: Lento");
+    expect(localStorage.getItem("musete.animationSpeed")).toBe("SLOW");
+    fireEvent.click(desktopToggle);
+    expect(desktopToggle.textContent).toContain("Velocidad: Normal");
     expect(localStorage.getItem("musete.animationSpeed")).toBe("NORMAL");
 
     fireEvent.click(screen.getByTestId("open-table-qr-invite-button"));

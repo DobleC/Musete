@@ -1,4 +1,4 @@
-import type { HostMatchSnapshot } from "../../host/index.js";
+import type { HostMatchSnapshot } from "../../host/match-snapshot-storage.js";
 import { formatPhaseTitle } from "../table/table-helpers.js";
 import {
   StatusPlate,
@@ -28,11 +28,11 @@ export function SavedMatchBanner({
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPlate tone="brass">Partida en curso guardada</StatusPlate>
-          <span className="font-[var(--font-mono)] text-xs font-semibold text-ivory-300 tabular-nums">
+          <span className="font-mono text-xs font-semibold text-ivory-300 tabular-nums">
             Código {snapshot.lobby.pin}
           </span>
         </div>
-        <p className="font-[var(--font-display)] text-base font-bold text-ivory-100">
+        <p className="font-display text-base font-bold text-ivory-100">
           {snapshot.lobby.roomName} · {phaseLabel}
         </p>
       </div>

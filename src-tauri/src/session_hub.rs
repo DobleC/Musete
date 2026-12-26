@@ -2,6 +2,9 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
 use tokio::sync::{mpsc, RwLock};
 
+pub const MAX_CONCURRENT_WS_PEERS: usize = 16;
+pub const PEER_OUTBOUND_QUEUE_CAPACITY: usize = 64;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "kind")]
 pub enum HostInboundEvent {
@@ -12,7 +15,7 @@ pub enum HostInboundEvent {
 
 #[derive(Clone, Default)]
 pub struct SessionHub {
-    peers: Arc<RwLock<HashMap<String, mpsc::UnboundedSender<String>>>>,
+    peers: Arc<RwLock<HashMap<String, mpsc::Sender<Arc<str>>>>>,
 }
 
 impl SessionHub {
@@ -20,30 +23,52 @@ impl SessionHub {
         Self::default()
     }
 
-    pub async fn register_peer(&self, peer_id: String, tx: mpsc::UnboundedSender<String>) {
-        this_insert(&self.peers, peer_id, tx).await;
+    pub async fn try_register_peer(
+        &self,
+        peer_id: String,
+        tx: mpsc::Sender<Arc<str>>,
+    ) -> bool {
+        let mut guard = self.peers.write().await;
+        if guard.len() >= MAX_CONCURRENT_WS_PEERS {
+            return false;
+        }
+        guard.insert(peer_id, tx);
+        true
     }
 
     pub async fn unregister_peer(&self, peer_id: &str) {
         self.peers.write().await.remove(peer_id);
     }
 
+    pub async fn disconnect_peer(&self, peer_id: &str) -> bool {
+        self.peers.write().await.remove(peer_id).is_some()
+    }
+
+    pub async fn close_all_peers(&self) {
+        self.peers.write().await.clear();
+    }
+
     /// Sends a serialized JSON payload exclusively to a single peer socket (anti-cheat unicast).
     pub async fn send_to_peer(&self, peer_id: &str, payload: String) -> Result<(), String> {
-        let peers = self.peers.read().await;
-        let Some(tx) = peers.get(peer_id) else {
+        let maybe_tx = self.peers.read().await.get(peer_id).cloned();
+        let Some(tx) = maybe_tx else {
             return Err(format!("Peer '{peer_id}' is not connected"));
         };
-        tx.send(payload)
+        let shared: Arc<str> = Arc::from(payload);
+        tx.try_send(shared)
             .map_err(|err| format!("Failed to enqueue message for peer '{peer_id}': {err}"))
     }
 
-    /// Broadcasts public non-sensitive messages (e.g. Lobby updates) to all connected peers.
+    /// Broadcasts public non-sensitive messages (e.g. Lobby updates) sharing one `Arc<str>`.
     pub async fn broadcast(&self, payload: &str) -> usize {
         let peers = self.peers.read().await;
+        if peers.is_empty() {
+            return 0;
+        }
+        let shared: Arc<str> = Arc::from(payload);
         let mut delivered = 0;
         for tx in peers.values() {
-            if tx.send(payload.to_string()).is_ok() {
+            if tx.try_send(Arc::clone(&shared)).is_ok() {
                 delivered += 1;
             }
         }
@@ -53,14 +78,6 @@ impl SessionHub {
     pub async fn connected_count(&self) -> usize {
         self.peers.read().await.len()
     }
-}
-
-async fn this_insert(
-    peers: &RwLock<HashMap<String, mpsc::UnboundedSender<String>>>,
-    peer_id: String,
-    tx: mpsc::UnboundedSender<String>,
-) {
-    peers.write().await.insert(peer_id, tx);
 }
 
 #[cfg(test)]

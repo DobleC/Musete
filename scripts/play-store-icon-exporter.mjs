@@ -115,9 +115,16 @@ export async function generateAllPlatformIconsAndFeatureGraphic({
     transparentBg: true,
   });
 
-  // 1. Mobile Full-Bleed: Play Store 512x512 + Android mipmaps + iOS AppIcon
+  // 1. Mobile Full-Bleed: Play Store 512x512 + PWA maskable + Android mipmaps + iOS AppIcon
+  const maskableTargets = [
+    path.join(outDir, "icon-512x512.png"),
+    path.join(rootDir, "apps/client-ui/public/icon-maskable-512.png"),
+  ];
+  if (fs.existsSync(distDir)) {
+    maskableTargets.push(path.join(distDir, "icon-maskable-512.png"));
+  }
   await resizeBatchInBrowser(brandPage, fullBleedUrl, [
-    { px: 512, outPaths: [path.join(outDir, "icon-512x512.png")] },
+    { px: 512, outPaths: maskableTargets },
     ...MIPMAP_SIZES.map((m) => ({
       px: m.launcher,
       outPaths: [
@@ -149,11 +156,16 @@ export async function generateAllPlatformIconsAndFeatureGraphic({
   );
 
   // 3. Desktop (with yellow felt border) & Web favicon / PWA thumbnails
+  const pwa192Targets = [path.join(rootDir, "apps/client-ui/public/icon-192.png")];
+  if (fs.existsSync(distDir)) {
+    pwa192Targets.push(path.join(distDir, "icon-192.png"));
+  }
   const icoRendered = await resizeBatchInBrowser(brandPage, desktopFramedUrl, [
     ...DESKTOP_SPECS.map(([fileName, px]) => ({
       px,
       outPaths: [path.join(rootDir, "src-tauri/icons", fileName)],
     })),
+    { px: 192, outPaths: pwa192Targets },
     ...[16, 48, 64].map((px) => ({ px, outPaths: [] })),
   ]);
 
@@ -166,19 +178,21 @@ export async function generateAllPlatformIconsAndFeatureGraphic({
     buildIcoBufferFromPngs(icoEntries)
   );
 
-  for (const targetBase of [path.join(rootDir, "apps/client-ui/public"), distDir]) {
+  const webFaviconIco = buildIcoBufferFromPngs(
+    [16, 32, 48].map((px) => ({
+      size: px,
+      buffer: icoRendered.find((r) => r.px === px).buffer,
+    }))
+  );
+
+  const webTargets = [path.join(rootDir, "apps/client-ui/public")];
+  if (fs.existsSync(distDir)) webTargets.push(distDir);
+  for (const targetBase of webTargets) {
     fs.copyFileSync(
       path.join(rootDir, "src-tauri/icons/icon.png"),
       path.join(targetBase, "icon-512.png")
     );
-    fs.copyFileSync(
-      path.join(rootDir, "src-tauri/icons/128x128@2x.png"),
-      path.join(targetBase, "icon-192.png")
-    );
-    fs.copyFileSync(
-      path.join(rootDir, "src-tauri/icons/icon.ico"),
-      path.join(targetBase, "favicon.ico")
-    );
+    fs.writeFileSync(path.join(targetBase, "favicon.ico"), webFaviconIco);
   }
 
   // 4. Feature Graphic 1024x500

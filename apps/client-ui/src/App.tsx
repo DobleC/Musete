@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { X } from "lucide-react";
 import { getPlatformAdapter } from "./adapters/index.js";
 import { preloadAllCardAssets } from "./presentation/card-asset-preloader.js";
 import { resolveQrWebGuestParams, useSessionStore } from "./store/index.js";
+import { sessionRuntime } from "./store/session-runtime.js";
 import { HomeScreen } from "./components/HomeScreen.js";
 import { LobbyScreen } from "./components/LobbyScreen.js";
 import { GameTableScreen } from "./components/GameTableScreen.js";
@@ -11,34 +12,50 @@ import { HotspotWaveIcon } from "./components/icons/MusIcons.js";
 import { TactileButton } from "./components/ui/SurfacePrimitives.js";
 
 export function App() {
-  const {
-    role,
-    lobby,
-    playerView,
-    connectionState,
-    errorBanner,
-    clearError,
-    startSoloMatchWithBots,
-    joinRemoteLanRoom,
-  } = useSessionStore();
+  const role = useSessionStore((s) => s.role);
+  const hasLobby = useSessionStore((s) => s.lobby !== null);
+  const isMatchActive = useSessionStore(
+    (s) => s.playerView !== null && s.playerView.phase !== "LOBBY"
+  );
+  const connectionState = useSessionStore((s) => s.connectionState);
+  const errorBanner = useSessionStore((s) => s.errorBanner);
+  const savedSnapshot = useSessionStore((s) => s.savedSnapshot);
+  const clearError = useSessionStore((s) => s.clearError);
+  const startSoloMatchWithBots = useSessionStore((s) => s.startSoloMatchWithBots);
+  const restoreSavedHostSession = useSessionStore((s) => s.restoreSavedHostSession);
+  const joinRemoteLanRoom = useSessionStore((s) => s.joinRemoteLanRoom);
 
   const canHostLan = getPlatformAdapter().canHostLanServer();
-  const qrGuestParams = resolveQrWebGuestParams();
+  const qrGuestParams = useMemo(() => resolveQrWebGuestParams(), [role]);
   const qrWsUrl = qrGuestParams?.wsUrl ?? null;
   const qrPin = qrGuestParams?.pin ?? null;
   const autoJoinedQrKeyRef = useRef<string | null>(null);
   const isStandaloneWeb = !canHostLan && qrGuestParams === null;
 
-  useEffect(() => {
-    void preloadAllCardAssets();
-  }, []);
+  const isWaitingQrEntry =
+    qrGuestParams !== null && (role === "NONE" || !hasLobby);
 
   useEffect(() => {
-    if (!isStandaloneWeb) return;
-    if (role === "NONE" || !lobby) {
-      void startSoloMatchWithBots();
+    if (isWaitingQrEntry) return;
+    void preloadAllCardAssets();
+  }, [isWaitingQrEntry]);
+
+  useEffect(() => {
+    if (!isStandaloneWeb) return undefined;
+    if (role === "NONE" || !hasLobby) {
+      if (savedSnapshot && savedSnapshot.matchState.phase !== "LOBBY") {
+        void restoreSavedHostSession();
+      } else {
+        void startSoloMatchWithBots();
+      }
+      return () => {
+        if (useSessionStore.getState().role === "NONE") {
+          sessionRuntime.nextSessionEpoch();
+        }
+      };
     }
-  }, [isStandaloneWeb, role, lobby, startSoloMatchWithBots]);
+    return undefined;
+  }, [isStandaloneWeb, role, hasLobby, savedSnapshot, restoreSavedHostSession, startSoloMatchWithBots]);
 
   useEffect(() => {
     if (!qrWsUrl || !qrPin) {
@@ -50,12 +67,6 @@ export function App() {
     autoJoinedQrKeyRef.current = joinKey;
     void joinRemoteLanRoom({ wsUrl: qrWsUrl, pin: qrPin });
   }, [qrWsUrl, qrPin, joinRemoteLanRoom]);
-
-  const isMatchActive =
-    playerView !== null && playerView.phase !== "LOBBY";
-
-  const isWaitingQrEntry =
-    qrGuestParams !== null && (role === "NONE" || !lobby);
 
   const isQrBootstrapPending =
     qrGuestParams !== null &&
@@ -111,7 +122,7 @@ export function App() {
             });
           }}
         />
-      ) : role === "NONE" || !lobby ? (
+      ) : role === "NONE" || !hasLobby ? (
         isStandaloneWeb ? null : <HomeScreen />
       ) : isMatchActive ? (
         <GameTableScreen />

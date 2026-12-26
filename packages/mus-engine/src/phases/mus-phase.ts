@@ -3,7 +3,8 @@ import type {
   EngineResult,
 } from "../types/actions.types.js";
 import type { HandState, MatchState, SeatIndex } from "../types/state.types.js";
-import { createMusDeck, shuffleCards, toPlayerHand } from "../core/deck.js";
+import { createMusDeck, toPlayerHand } from "../core/deck.js";
+import { resolveMatchRngState, shuffleCards256 } from "../core/prng-256.js";
 import {
   getCutterSeat,
   getDealerSeat,
@@ -23,7 +24,11 @@ export function dealNewHand(
   isInitialMusCorrido: boolean,
   events: EngineDomainEvent[]
 ): MatchState {
-  const { shuffled, nextSeed } = shuffleCards(createMusDeck(), state.rngSeed);
+  const activeRngState = resolveMatchRngState(state.rngSeed, state.rngState);
+  const { shuffled, nextState: nextRngState } = shuffleCards256(
+    createMusDeck(),
+    activeRngState
+  );
 
   const hands = {
     0: toPlayerHand(shuffled.slice(0, 4)),
@@ -79,7 +84,8 @@ export function dealNewHand(
   return {
     ...state,
     phase: "SPEAK_MUS",
-    rngSeed: nextSeed,
+    rngSeed: nextRngState[0] | 0,
+    rngState: nextRngState,
     hand: handState,
     lastSignal: null,
   };

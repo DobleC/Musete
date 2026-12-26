@@ -20,10 +20,13 @@ pub struct HostServerInfo {
     pub all_urls: Vec<String>,
 }
 
+pub const LAN_HOST_ACTIVE_MARKER: &str = "musete_lan_host.active";
+
 pub struct ActiveHostInstance {
     pub info: HostServerInfo,
     pub server: RunningHttpWsServer,
     pub mdns: Option<MdnsAdvertiser>,
+    pub marker_path: Option<PathBuf>,
 }
 
 #[derive(Default)]
@@ -36,10 +39,13 @@ impl AppNetworkState {
     pub async fn stop_host(&self) {
         let mut guard = self.active_host.lock().await;
         if let Some(mut active) = guard.take() {
-            active.server.stop();
+            if let Some(marker) = active.marker_path.take() {
+                let _ = std::fs::remove_file(marker);
+            }
             if let Some(mdns) = active.mdns.take() {
                 mdns.shutdown();
             }
+            active.server.shutdown().await;
         }
     }
 

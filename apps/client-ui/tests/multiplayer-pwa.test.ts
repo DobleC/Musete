@@ -252,14 +252,16 @@ describe("Phase 5: 4-Player Concurrent E2E Session & PWA Offline Support (T5.1)"
       name: string;
       short_name: string;
       display: string;
-      icons: Array<{ src: string }>;
+      icons: Array<{ src: string; sizes?: string; purpose?: string }>;
     };
     expect(manifest.short_name).toBe("Musete");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.icons[0]?.src).toBe("/cards/oros_1.svg");
+    expect(manifest.icons[0]?.src).toBe("/icon-192.png");
+    expect(manifest.icons[0]?.sizes).toBe("192x192");
+    expect(manifest.icons.some((i) => i.purpose === "maskable")).toBe(true);
 
     const swSource = fs.readFileSync(swPath, "utf8");
-    expect(swSource).toContain("musete-pwa-v5");
+    expect(swSource).toContain("musete-pwa-v6");
     expect(swSource).toContain("IS_TAURI_WEBVIEW");
     expect(swSource).toContain("/cards/reverso.svg");
     expect(swSource).toContain("/fonts/fraunces-latin-wght-normal.woff2");

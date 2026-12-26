@@ -31,7 +31,7 @@ async fn serves_static_bundle_and_routes_four_peers_with_unicast_isolation() {
     assert!(port > 0);
 
     // 1. Verify HTTP static SPA serving & /api/health
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let html_resp = client
         .get(format!("http://127.0.0.1:{port}/?pin=4821"))
         .send()
@@ -41,13 +41,31 @@ async fn serves_static_bundle_and_routes_four_peers_with_unicast_isolation() {
     let html_body = html_resp.text().await.unwrap();
     assert!(html_body.contains("Musete"));
 
-    // Verify nested static subdirectories (/cards/* and /assets/*) return 200 OK
+    // Verify nested static subdirectories (/cards/* and /assets/*) return 200 OK with gzip + ETag
     let card_resp = client
         .get(format!("http://127.0.0.1:{port}/cards/oros_1.svg"))
+        .header("Accept-Encoding", "gzip")
         .send()
         .await
         .expect("HTTP GET /cards/oros_1.svg should succeed");
     assert!(card_resp.status().is_success());
+    assert_eq!(
+        card_resp.headers().get("content-encoding").and_then(|v| v.to_str().ok()),
+        Some("gzip")
+    );
+    let etag = card_resp
+        .headers()
+        .get("etag")
+        .and_then(|v| v.to_str().ok())
+        .unwrap()
+        .to_string();
+    let not_mod = client
+        .get(format!("http://127.0.0.1:{port}/cards/oros_1.svg"))
+        .header("If-None-Match", &etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(not_mod.status(), reqwest::StatusCode::NOT_MODIFIED);
 
     if let Some(src_pos) = html_body.find("/assets/index-") {
         let rest = &html_body[src_pos..];
@@ -70,7 +88,17 @@ async fn serves_static_bundle_and_routes_four_peers_with_unicast_isolation() {
         .json()
         .await
         .unwrap();
-    assert_eq!(health["pin"], "4821");
+    assert_eq!(health["app"], "Musete");
+    assert!(health.get("pin").is_none(), "/api/health must never leak room PIN");
+
+    // Verify CSWSH protection: external https:// Origin must be rejected on /ws
+    let cswsh_resp = client
+        .get(format!("http://127.0.0.1:{port}/ws"))
+        .header("Origin", "https://evil.example")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(cswsh_resp.status(), reqwest::StatusCode::FORBIDDEN);
 
     // Missing JS/CSS/SVG assets must return 404 Not Found (never 200 OK index.html)
     let missing_js = client
@@ -152,7 +180,7 @@ async fn serves_static_bundle_and_routes_four_peers_with_unicast_isolation() {
     }
     assert_eq!(server.hub.connected_count().await, 3);
 
-    server.stop();
+    server.shutdown().await;
 }
 
 #[tokio::test]
@@ -216,7 +244,7 @@ async fn serves_embedded_assets_when_standalone_exe_has_no_external_dist_dir() {
     .await
     .unwrap();
 
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let root_resp = client
         .get(format!("http://127.0.0.1:{}/?pin=9999", server.bound_port))
         .send()
@@ -239,5 +267,5 @@ async fn serves_embedded_assets_when_standalone_exe_has_no_external_dist_dir() {
         .unwrap();
     assert_eq!(missing_resp.status(), reqwest::StatusCode::NOT_FOUND);
 
-    server.stop();
+    server.shutdown().await;
 }

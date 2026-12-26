@@ -2,20 +2,36 @@ import { SEATS, type SeatIndex } from "@musete/mus-engine";
 import type { LobbyState, SeatOccupant } from "@musete/shared-protocol";
 
 export const DEFAULT_PLAYER_NAME = "Jugador";
+export const DEFAULT_ROOM_NAME = "Mesa Musete";
 
 const MAX_DISPLAY_NAME_LENGTH = 24;
+const MAX_ROOM_NAME_LENGTH = 32;
+const INVISIBLE_UNICODE_REGEX = /[\p{Cf}\p{Cc}]/gu;
 
 export function getDefaultCpuSeatName(seat: SeatIndex): string {
   return `CPU ${seat + 1}`;
 }
 
+export function stripInvisibleCharacters(raw: string): string {
+  return raw.replace(INVISIBLE_UNICODE_REGEX, "");
+}
+
 export function normalizeBasePlayerName(raw: string): string {
-  const collapsed = raw
+  const collapsed = stripInvisibleCharacters(raw)
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, MAX_DISPLAY_NAME_LENGTH)
     .trim();
   return collapsed.length > 0 ? collapsed : DEFAULT_PLAYER_NAME;
+}
+
+export function normalizeRoomName(raw: string, fallback = DEFAULT_ROOM_NAME): string {
+  const collapsed = stripInvisibleCharacters(raw)
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, MAX_ROOM_NAME_LENGTH)
+    .trim();
+  return collapsed.length > 0 ? collapsed : fallback;
 }
 
 function formatSeatDisambiguatedName(baseName: string, seat: SeatIndex): string {

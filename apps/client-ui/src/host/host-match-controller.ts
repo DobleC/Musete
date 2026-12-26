@@ -14,6 +14,9 @@ import { RoomInactivityMonitor } from "./room-inactivity-monitor.js";
 
 export { LOCAL_HOST_PEER_ID };
 
+const MAX_INBOUND_JSON_CHARS = 4096;
+export const SIGNAL_INTERCEPT_WINDOW_MS = 5000;
+
 export interface HostMatchControllerOptions {
   readonly adapter: PlatformAdapter;
   readonly roomName: string;
@@ -34,6 +37,8 @@ export class HostMatchController {
   private lobby: LobbyState;
   private matchState: MatchState;
   private seq = 0;
+  private signalEmittedAtMs = 0;
+  private signalExpiryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly peers: HostPeerRegistry;
   private readonly loopbackTransport: LocalLoopbackTransport;
   private readonly messenger: HostOutboundMessenger;
@@ -45,10 +50,7 @@ export class HostMatchController {
   public constructor(private readonly options: HostMatchControllerOptions) {
     this.cpuScheduler = new CpuTurnScheduler(options.botThinkDelayMs);
     this.storage = options.storage;
-    const timeoutMs =
-      options.inactivityTimeoutMs === undefined
-        ? ROOM_INACTIVITY_TIMEOUT_MS
-        : options.inactivityTimeoutMs;
+    const timeoutMs = options.inactivityTimeoutMs === undefined ? ROOM_INACTIVITY_TIMEOUT_MS : options.inactivityTimeoutMs;
 
     if (options.restoreSnapshot) {
       const snap = options.restoreSnapshot;
@@ -63,8 +65,7 @@ export class HostMatchController {
         hostDisplayName: options.hostDisplayName,
         ...(options.initialRules ? { rules: options.initialRules } : {}),
         ...(options.fillWithBots !== undefined ? { fillWithBots: options.fillWithBots } : {}),
-        animationSpeed:
-          options.animationSpeed ?? useUiPreferencesStore.getState().animationSpeed,
+        animationSpeed: options.animationSpeed ?? useUiPreferencesStore.getState().animationSpeed,
       });
       this.matchState = createMatch({ config: this.lobby.rules, ...(options.rngSeed !== undefined ? { rngSeed: options.rngSeed } : {}) });
       this.peers = new HostPeerRegistry();
@@ -73,7 +74,7 @@ export class HostMatchController {
     this.loopbackTransport = new LocalLoopbackTransport((msg) => void this.handleClientMessage(LOCAL_HOST_PEER_ID, msg));
     this.messenger = new HostOutboundMessenger(this.options.adapter, this.loopbackTransport, this.peers);
     this.inactivityMonitor = new RoomInactivityMonitor(timeoutMs, () => {
-      this.closeRoom("INACTIVITY_TIMEOUT");
+      void this.closeRoom("INACTIVITY_TIMEOUT");
       this.options.onInactivityTimeout?.();
     });
   }
@@ -90,57 +91,56 @@ export class HostMatchController {
     this.scheduleBotTurnIfNeeded();
   }
 
-  public closeRoom(reason: RoomClosedReason): void {
+  public async closeRoom(reason: RoomClosedReason): Promise<void> {
     if (this.disposed) return;
-    const message =
-      reason === "INACTIVITY_TIMEOUT"
-        ? "La sala se ha cerrado tras 10 minutos de inactividad."
-        : "El anfitrión ha cerrado la sala.";
-    this.messenger.broadcastToRemotePeers({ type: "ROOM_CLOSED", reason, message });
-    if (reason === "INACTIVITY_TIMEOUT" || this.matchState.phase === "LOBBY") {
-      clearHostMatchSnapshot(this.storage);
-    }
+    const message = reason === "INACTIVITY_TIMEOUT"
+      ? "La sala se ha cerrado tras 10 minutos de inactividad."
+      : "El anfitrión ha cerrado la sala.";
+    if (reason === "INACTIVITY_TIMEOUT" || this.matchState.phase === "LOBBY") clearHostMatchSnapshot(this.storage);
     this.dispose();
+    await this.messenger.broadcastToRemotePeersAsync({ type: "ROOM_CLOSED", reason, message });
   }
 
   public dispose(): void {
     this.disposed = true;
+    this.clearSignalExpiryTimer();
     this.inactivityMonitor.dispose();
     this.cpuScheduler.dispose();
   }
 
+  private clearSignalExpiryTimer(): void {
+    if (this.signalExpiryTimer !== null) { clearTimeout(this.signalExpiryTimer); this.signalExpiryTimer = null; }
+  }
+
   public handleInboundEvent = (event: HostInboundEvent): void => {
     if (this.disposed) return;
-    if (event.kind === "peerDisconnected") {
-      this.handlePeerDisconnected(event.peerId);
+    if (event.kind === "peerDisconnected") return this.handlePeerDisconnected(event.peerId);
+    if (event.kind !== "peerMessage") return;
+    if (event.rawJson.length > MAX_INBOUND_JSON_CHARS) {
+      this.messenger.rejectPeer(event.peerId, "PAYLOAD_TOO_LARGE", "Frame exceeds maximum allowed size", true);
       return;
     }
-    if (event.kind === "peerMessage") {
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(event.rawJson);
-      } catch {
-        this.messenger.rejectPeer(event.peerId, "INVALID_JSON", "Malformed JSON frame");
-        return;
-      }
-      const validated = ClientMessageSchema.safeParse(parsedJson);
-      if (!validated.success) {
-        this.messenger.rejectPeer(event.peerId, "INVALID_SCHEMA", validated.error.issues[0]?.message ?? "Invalid message payload");
-        return;
-      }
-      void this.handleClientMessage(event.peerId, validated.data);
+    let parsedJson: unknown;
+    try { parsedJson = JSON.parse(event.rawJson); } catch {
+      this.messenger.rejectPeer(event.peerId, "INVALID_JSON", "Malformed JSON frame");
+      return;
     }
+    const validated = ClientMessageSchema.safeParse(parsedJson);
+    if (!validated.success) {
+      this.messenger.rejectPeer(event.peerId, "INVALID_SCHEMA", validated.error.issues[0]?.message ?? "Invalid message payload");
+      return;
+    }
+    void this.handleClientMessage(event.peerId, validated.data);
   };
 
   public async handleClientMessage(peerId: string, message: ClientMessage): Promise<void> {
     if (this.disposed) return;
-
     switch (message.type) {
       case "PING":
         this.messenger.sendToPeer(peerId, { type: "PONG", clientTimestamp: message.clientTimestamp, serverTimestamp: Date.now() });
         return;
       case "JOIN_ROOM":
-        this.applyPeerTransition(peerId, this.peers.tryJoinRoom(peerId, this.lobby, message));
+        this.applyPeerTransition(peerId, this.peers.tryJoinRoom(peerId, this.lobby, message, this.matchState.phase !== "LOBBY"));
         return;
       case "RECONNECT_SESSION":
         this.applyPeerTransition(peerId, this.peers.tryReconnectSession(peerId, this.lobby, message));
@@ -183,22 +183,18 @@ export class HostMatchController {
   private canExecuteLobbyCommand(peerId: string, message: ClientMessage): boolean {
     if (this.matchState.phase !== "LOBBY") return false;
     const callerSeat = this.peers.getSeatByPeer(peerId);
-    if (callerSeat === this.lobby.hostSeat) return true;
-    return message.type === "RENAME_PLAYER" && callerSeat === message.targetSeat;
+    return callerSeat === this.lobby.hostSeat || (message.type === "RENAME_PLAYER" && callerSeat === message.targetSeat);
   }
 
   private applyPeerTransition(peerId: string, result: PeerTransitionResult): void {
     if (!result.ok) {
-      this.messenger.rejectPeer(peerId, result.code, result.message);
+      this.messenger.rejectPeer(peerId, result.code, result.message, result.shouldDisconnectPeer === true);
       return;
     }
     this.inactivityMonitor.recordActivity();
     this.lobby = result.lobby;
     this.messenger.sendWelcomeToPeer(peerId, result.seat, this.lobby, this.matchState);
-    if (result.notifyConnectionChange) {
-      this.messenger.broadcastToAllSeats({ type: "PEER_CONNECTION_CHANGED", seat: result.notifyConnectionChange.seat, connected: result.notifyConnectionChange.connected });
-    }
-    this.messenger.broadcastLobbyUpdate(this.lobby);
+    this.messenger.broadcastLobbyUpdate(this.lobby, new Set([peerId]));
     this.persistSnapshot();
     if (this.matchState.phase === "DISCARD" || (this.matchState.phase !== "LOBBY" && !this.cpuScheduler.hasPending())) {
       this.scheduleBotTurnIfNeeded();
@@ -213,7 +209,6 @@ export class HostMatchController {
       this.lobby = { ...this.lobby, seats: { ...this.lobby.seats, [seat]: { ...occ, connected: false } } };
     }
     if (!hasAnyConnectedHuman(this.lobby)) this.cpuScheduler.cancel();
-    this.messenger.broadcastToAllSeats({ type: "PEER_CONNECTION_CHANGED", seat, connected: false });
     this.messenger.broadcastLobbyUpdate(this.lobby);
     this.persistSnapshot();
   }
@@ -222,15 +217,12 @@ export class HostMatchController {
     const callerSeat = this.peers.getSeatByPeer(peerId);
     if (callerSeat === undefined || seq <= this.peers.lastProcessedSeqBySeat[callerSeat]) return;
 
-    const prep = prepareHostGameActionTransition({
-      peerId,
-      callerSeat,
-      rawAction,
-      lobby: this.lobby,
-      matchState: this.matchState,
-      fixedRngSeed: this.options.rngSeed,
-      messenger: this.messenger,
-    });
+    if (rawAction.type === "INTERCEPT_SIGNAL" && this.options.botThinkDelayMs !== 0 && this.signalEmittedAtMs > 0 && Date.now() - this.signalEmittedAtMs > SIGNAL_INTERCEPT_WINDOW_MS) {
+      this.messenger.rejectPeer(peerId, "NO_SIGNAL_TO_INTERCEPT", "La ventana para cazar la seña ya ha expirado.");
+      return;
+    }
+
+    const prep = prepareHostGameActionTransition({ peerId, callerSeat, rawAction, lobby: this.lobby, matchState: this.matchState, fixedRngSeed: this.options.rngSeed, messenger: this.messenger });
     if (!prep.ok) return;
     this.lobby = prep.lobby;
     this.matchState = prep.matchState;
@@ -246,11 +238,33 @@ export class HostMatchController {
     this.commitStateTransition(result.state, result.events);
   }
 
+  private updateSignalWindow(nextState: MatchState, events: readonly EngineDomainEvent[]): void {
+    if (events.some((ev) => ev.type === "SIGNAL_EMITTED")) {
+      this.signalEmittedAtMs = Date.now();
+      this.clearSignalExpiryTimer();
+      if (this.options.botThinkDelayMs !== 0) {
+        this.signalExpiryTimer = setTimeout(() => {
+          this.signalExpiryTimer = null;
+          if (this.disposed || !this.matchState.lastSignal || this.matchState.lastSignal.interceptedBySeat !== null) return;
+          this.matchState = { ...this.matchState, lastSignal: null };
+          this.seq += 1;
+          this.messenger.syncPlayerViews(this.seq, this.matchState, []);
+        }, SIGNAL_INTERCEPT_WINDOW_MS);
+      }
+      return;
+    }
+    if (!nextState.lastSignal || nextState.lastSignal.interceptedBySeat !== null) {
+      this.signalEmittedAtMs = 0;
+      this.clearSignalExpiryTimer();
+    }
+  }
+
   private commitStateTransition(nextState: MatchState, events: readonly EngineDomainEvent[]): void {
     this.matchState = nextState;
     this.seq += 1;
-    this.persistSnapshot();
+    this.updateSignalWindow(nextState, events);
     this.messenger.syncPlayerViews(this.seq, this.matchState, events);
+    this.persistSnapshot();
     this.scheduleBotTurnIfNeeded(events);
   }
 
@@ -260,10 +274,7 @@ export class HostMatchController {
         isDisposed: () => this.disposed,
         getLobby: () => this.lobby,
         getMatchState: () => this.matchState,
-        getAnimationSpeed: () =>
-          this.options.animationSpeed ??
-          this.lobby.animationSpeed ??
-          useUiPreferencesStore.getState().animationSpeed,
+        getAnimationSpeed: () => this.options.animationSpeed ?? this.lobby.animationSpeed ?? useUiPreferencesStore.getState().animationSpeed,
         botThinkDelayMs: this.options.botThinkDelayMs,
         cpuScheduler: this.cpuScheduler,
         onCommitTransition: (nextState, events) => this.commitStateTransition(nextState, events),

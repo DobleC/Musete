@@ -5,6 +5,7 @@ import {
   type CardId,
   type PlayerHand,
 } from "../types/cards.types.js";
+import { shuffleCards256, type RngState256 } from "./prng-256.js";
 
 /**
  * Generates the canonical 40-card Spanish deck for Mus (excluding 8s and 9s).
@@ -169,6 +170,45 @@ export function drawCardsWithRecycle(
     nextDrawPile: shuffled.slice(missing),
     nextPreviousDiscards: [],
     nextSeed,
+    recycled: true,
+  };
+}
+
+export function drawCardsWithRecycle256(
+  drawPile: readonly Card[],
+  previousDiscards: readonly Card[],
+  count: number,
+  rngState: RngState256
+): {
+  readonly drawn: Card[];
+  readonly nextDrawPile: Card[];
+  readonly nextPreviousDiscards: Card[];
+  readonly nextState: RngState256;
+  readonly recycled: boolean;
+} {
+  if (drawPile.length >= count) {
+    return {
+      drawn: drawPile.slice(0, count),
+      nextDrawPile: drawPile.slice(count),
+      nextPreviousDiscards: [...previousDiscards],
+      nextState: rngState,
+      recycled: false,
+    };
+  }
+
+  const missing = count - drawPile.length;
+  if (previousDiscards.length < missing) {
+    throw new Error(
+      `Deck invariant violated: needed ${count}, had ${drawPile.length} in drawPile and ${previousDiscards.length} in previousDiscards.`
+    );
+  }
+
+  const { shuffled, nextState } = shuffleCards256(previousDiscards, rngState);
+  return {
+    drawn: [...drawPile, ...shuffled.slice(0, missing)],
+    nextDrawPile: shuffled.slice(missing),
+    nextPreviousDiscards: [],
+    nextState,
     recycled: true,
   };
 }

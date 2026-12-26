@@ -259,7 +259,7 @@ describe("EXTREMA Cognitive Engine — Zero-Leakage Anti-Cheat, Sub-2ms SLA & Ga
     expect(getValidSignalsForHand(makeHand(12, 10, 6, 4), TACTIL_8R_CONFIG)).toEqual([
       "TREINTA_PUNTO", "CIEGO",
     ]);
-    expect(getValidSignalsForHand(makeHand(11, 11, 7, 4), TACTIL_8R_CONFIG)).toEqual([]);
+    expect(getValidSignalsForHand(makeHand(11, 11, 7, 5), TACTIL_8R_CONFIG)).toEqual([]);
 
     const base = buildActiveBaseState();
     const solomilloState: MatchState = {

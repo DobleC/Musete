@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { HostServerInfo } from "../../adapters/index.js";
 import { QrInviteCard } from "../QrInviteCard.js";
@@ -28,6 +29,15 @@ export function TableQrInviteModal({
   onOpenHotspotGuide,
   onClose,
 }: TableQrInviteModalProps) {
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -40,10 +50,10 @@ export function TableQrInviteModal({
           onClick={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
             className="w-full max-w-xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -57,7 +67,7 @@ export function TableQrInviteModal({
                   <div>
                     <h2
                       id="table-qr-invite-modal-title"
-                      className="font-[var(--font-display)] text-[clamp(1.1rem,2.6vw,1.35rem)] font-bold leading-snug text-ivory-100"
+                      className="font-display text-[clamp(1.1rem,2.6vw,1.35rem)] font-bold leading-snug text-ivory-100"
                     >
                       Código QR de reconexión a la mesa
                     </h2>

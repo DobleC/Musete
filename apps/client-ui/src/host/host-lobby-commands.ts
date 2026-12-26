@@ -1,5 +1,5 @@
 import {
-  generateCryptoSeed,
+  generateCryptoState256,
   type GameAction,
   type MatchState,
   type RoomRulesConfig,
@@ -78,7 +78,9 @@ export function executeHostLobbyCommand(params: {
     case "SWAP_SEATS": {
       const swapRes = peers.swapSeats(lobby, message.seatA, message.seatB);
       if (!swapRes) return { lobby, matchState, changed: false };
+      const movedIds = new Set<string>();
       for (const moved of swapRes.movedPeers) {
+        movedIds.add(moved.peerId);
         messenger.sendWelcomeToPeer(
           moved.peerId,
           moved.seat,
@@ -86,7 +88,7 @@ export function executeHostLobbyCommand(params: {
           matchState
         );
       }
-      messenger.broadcastLobbyUpdate(swapRes.lobby);
+      messenger.broadcastLobbyUpdate(swapRes.lobby, movedIds);
       return { lobby: swapRes.lobby, matchState, changed: true };
     }
 
@@ -94,10 +96,10 @@ export function executeHostLobbyCommand(params: {
       const kickRes = peers.kickSeat(lobby, message.targetSeat);
       if (!kickRes) return { lobby, matchState, changed: false };
       if (kickRes.kickedPeerId !== undefined) {
-        messenger.sendToPeer(kickRes.kickedPeerId, {
-          type: "KICKED_FROM_ROOM",
-          message: "El anfitrión te ha retirado de la mesa.",
-        });
+        messenger.kickAndDisconnectPeer(
+          kickRes.kickedPeerId,
+          "El anfitrión te ha retirado de la mesa."
+        );
       }
       messenger.broadcastLobbyUpdate(kickRes.lobby);
       return { lobby: kickRes.lobby, matchState, changed: true };
@@ -154,18 +156,23 @@ export function prepareHostGameActionTransition(params: {
         lobby = effectiveLobby;
         messenger.broadcastLobbyUpdate(lobby);
       }
+      const freshRng = fixedRngSeed === undefined ? generateCryptoState256() : undefined;
       matchState = {
         ...matchState,
         config: lobby.rules,
-        ...(fixedRngSeed === undefined ? { rngSeed: generateCryptoSeed() } : {}),
+        ...(freshRng !== undefined ? { rngSeed: freshRng[0] | 0, rngState: freshRng } : {}),
       };
     }
   } else if (
     rawAction.type === "CONTINUE_AFTER_SHOWDOWN" &&
-    (matchState.matchWinnerTeam !== null || matchState.phase === "MATCH_FINISHED") &&
     fixedRngSeed === undefined
   ) {
-    matchState = { ...matchState, rngSeed: generateCryptoSeed() };
+    const freshRng = generateCryptoState256();
+    matchState = {
+      ...matchState,
+      rngSeed: freshRng[0] | 0,
+      rngState: freshRng,
+    };
   }
 
   return { ok: true, lobby, matchState };

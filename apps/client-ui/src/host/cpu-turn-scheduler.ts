@@ -89,7 +89,9 @@ export function computeParallelDiscardDelayMs(
 ): number {
   if (speed === "OFF") return 60;
   const baseMs = jitterRangeMs(500, 1200, randomUnit);
-  return speed === "FAST" ? Math.round(baseMs * 0.5) : baseMs;
+  if (speed === "FAST") return Math.round(baseMs * 0.5);
+  if (speed === "SLOW") return Math.round(baseMs * 2);
+  return baseMs;
 }
 
 export class CpuTurnScheduler {
@@ -114,7 +116,9 @@ export class CpuTurnScheduler {
     }
     if (speed === "OFF") return 180;
     const baseMs = computeHumanCpuDelayMs(action, matchState);
-    return speed === "FAST" ? Math.round(baseMs * 0.5) : baseMs;
+    if (speed === "FAST") return Math.round(baseMs * 0.5);
+    if (speed === "SLOW") return Math.round(baseMs * 2);
+    return baseMs;
   }
 
   public resolveParallelDiscardDelayMs(speed: AnimationSpeed = "NORMAL"): number {

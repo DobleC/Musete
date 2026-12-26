@@ -199,7 +199,7 @@ export function TactileSignalsDrawer({
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-wood-700/80 px-4 py-3">
               <div>
-                <h3 className="font-[var(--font-display)] text-base font-bold text-ivory-100">
+                <h3 className="font-display text-base font-bold text-ivory-100">
                   Pasar seña al compañero
                 </h3>
                 <p className="text-xs text-ivory-300">

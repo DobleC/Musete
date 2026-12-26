@@ -43,7 +43,7 @@ export function JoinRoomPanel({
         <div className="flex items-center justify-between gap-2 border-b border-wood-700/70 pb-3">
           <div className="flex items-center gap-2">
             <QrStampIcon size={20} className="text-brass-400" />
-            <h2 className="font-[var(--font-display)] text-xl font-bold text-ivory-100">
+            <h2 className="font-display text-xl font-bold text-ivory-100">
               Unirse a sala
             </h2>
           </div>
@@ -78,7 +78,7 @@ export function JoinRoomPanel({
                           {room.roomName}
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-ivory-300 tabular-nums">
-                          <span className="font-[var(--font-mono)]">
+                          <span className="font-mono">
                             Código {room.pin}
                           </span>
                           <span>·</span>
@@ -128,7 +128,7 @@ export function JoinRoomPanel({
                 onChange={(e) => setManualHost(e.target.value)}
                 placeholder="192.168.43.1:6498"
                 aria-label="Dirección IP y Puerto del Host"
-                className="mt-1 min-h-[44px] w-full rounded-[var(--radius-control)] border border-wood-700 bg-wood-800 px-3.5 py-2 font-[var(--font-mono)] text-base text-ivory-100 tabular-nums focus:border-brass-400"
+                className="mt-1 min-h-[44px] w-full rounded-[var(--radius-control)] border border-wood-700 bg-wood-800 px-3.5 py-2 font-mono text-base text-ivory-100 tabular-nums focus:border-brass-400"
               />
             </div>
 
@@ -148,7 +148,7 @@ export function JoinRoomPanel({
                 onChange={(e) => setManualPin(e.target.value.replace(/\D/g, ""))}
                 placeholder="1234"
                 aria-label="PIN de 4 dígitos"
-                className="mt-1 min-h-[44px] w-full rounded-[var(--radius-control)] border border-wood-700 bg-wood-800 px-3.5 py-2 font-[var(--font-mono)] text-base font-semibold tracking-[0.14em] text-brass-300 tabular-nums focus:border-brass-400"
+                className="mt-1 min-h-[44px] w-full rounded-[var(--radius-control)] border border-wood-700 bg-wood-800 px-3.5 py-2 font-mono text-base font-semibold tracking-[0.14em] text-brass-300 tabular-nums focus:border-brass-400"
               />
             </div>
           </div>

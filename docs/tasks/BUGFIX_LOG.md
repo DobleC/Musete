@@ -35,6 +35,10 @@
 | **BUG-025** | Fase PS-1 / GitHub Pages | Coexistencia de la App Web de Musete (`/Musete/`) y la Política de Privacidad (`/Musete/privacy/`) en GitHub Pages con resolución dinámica de ruta base (`BASE_URL`) para naipes, fuentes y Service Worker. | `[x]` Resuelto |
 | **BUG-026** | Fase PS-1 / Web GitHub Pages | Entrada directa a sala contra CPUs al abrir la web alojada (`!canHostLanServer()`), ocultando el pase QR y el botón «Salir de la sala» en ese modo, restringiendo las sillas a CPUs (`Profesional` de compañera y `Avanzada` de rivales) y eliminando el PIN redundante junto a «Anfitrión de mesa». | `[x]` Resuelto |
 | **BUG-027** | Pruebas en vivo | Al completarse una vaca no se podía seguir jugando otra vaca en la misma sala (solo volver al inicio y descartar la partida guardada) en vez de iniciar directamente la siguiente vaca respetando el contador de vacas y *Mus corrido y sin señas*. | `[x]` Resuelto |
+| **BUG-028** | Auditoría Técnica / M4 | Las fuentes artesanales locales `Fraunces` e `IBM Plex Mono` no se aplicaban por clases arbitrarias `font-[var(--font-*)]` en Tailwind v4 y el escáner CSS incluía `public/cards/*.svg` inflando el CSS un `+48 %`. | `[x]` Resuelto |
+| **BUG-029** | Auditoría Técnica / M2-M5 | Recarga en Web autónoma ignoraba partidas activas guardadas, `tryJoinRoom` permitía reclamar sillas desconectadas sin ventana de gracia por token y `network_interfaces.rs` filtraba `softap0` por subcadena `"tap"`. | `[x]` Resuelto |
+| **BUG-030** | Auditoría Técnica / M11-M12 | Estado PRNG de 32 bits insuficiente frente a $40!$ permutaciones de baraja, caza de señas abierta durante `HAND_SHOWDOWN` y desconfianza residual en `EXTREMA` tras prohibirse mentir en señas. | `[x]` Resuelto |
+| **BUG-031** | Auditoría Visual / `1280×800` | En escritorio (`1280×800`), cuando el Postre ocupaba la Silla 4 (`leftOf=0`), `table-physical-deck` (`left: 8.2%`) solapaba la esquina superior izquierda del abanico propio ampliado (`my-hand-card-*`). | `[x]` Resuelto |
 
 ---
 
@@ -648,7 +652,7 @@
   2. `HandShowdownModal.tsx` reemplazaba el botón `onContinue` por `onLeaveMatch` (`"Volver al inicio"`) cuando `isMatchOver` era `true`.
 - **Solución Aplicada:**
   1. Actualizado `handleContinueAfterShowdown` (`match-reducer.ts`) para aceptar también `"MATCH_FINISHED"` y, cuando `state.matchWinnerTeam !== null || state.phase === "MATCH_FINISHED"`, conservar `vacasWon`, reiniciar `gameNumber: 1`, `scores: { TEAM_A: 0, TEAM_B: 0 }`, `gamesWon: { TEAM_A: 0, TEAM_B: 0 }` y `matchWinnerTeam: null`, rotar el asiento inicial (`nextSeat(hand.manoSeat)`) y repartir la Mano 1 de la nueva vaca activando *Mus corrido y sin señas* según `state.config.enableMusCorridoFirstHand`.
-  2. Actualizados `HandShowdownModal.tsx` y `BettingActionBar.tsx` para ofrecer siempre la acción `"Iniciar siguiente vaca"` (`CONTINUE_AFTER_SHOWDOWN`), centrado en vertical el marcador del acta de recuento, reemplazado el marcador de `FloatingTableMenu.tsx` por el marcador de iconos en 2 columnas (`Pareja A` / `Pareja B` con piedras, juegos y vacas), creado `PostreCupcakeIcon` (`MusIcons.tsx`) para las insignias de `Postre`, unificado el tamaño de fuente de `Mano / Juego / Vaca` en `HandTurnCounterBadge` (`LanceTransitionPlaque.tsx`), y refrescada la semilla criptográfica en vivo al arrancar cada nueva vaca en `HostMatchController`.
+  2. Actualizados `HandShowdownModal.tsx` y `BettingActionBar.tsx` para ofrecer siempre la acción `"Iniciar siguiente vaca"` (`CONTINUE_AFTER_SHOWDOWN`), centrado en vertical el marcador del acta de recuento, reemplazado el marcador de `FloatingTableMenu.tsx` por el marcador de iconos en 2 columnas (`Pareja A` / `Pareja B` con piedras, juegos y vacas), creado `PostreCupcakeIcon` (`MusIcons.tsx`) para las insignias de `Postre`, unificado el tamaño de fuente de `Mano / Juego / Vaca` en `HandTurnCounterBadge` (`LanceTransitionPlaque.tsx`), añadido `shouldBotWaitForHumanPartnerInMus` en `host-bot-signals.ts` (`host-lobby-manager.ts`), añadida la línea separadora antes de los créditos y bloqueo de scroll del fondo en `RulesManualModal.tsx`, incorporado el modo de velocidad `"SLOW"` (`Lento`, mitad de velocidad) con etiquetas limpias `"Lento"`, `"Normal"` (por defecto) y `"Rápido"` en `use-ui-preferences-store.ts`, `presentation-timing.ts`, `cpu-turn-scheduler.ts` y `room.schema.ts`, y refrescada la semilla criptográfica en vivo al arrancar cada nueva vaca en `HostMatchController`.
 - **Archivos Afectados:**
   - `packages/mus-engine/src/core/match-reducer.ts`
   - `packages/mus-engine/src/bots/bot-runner.ts`
@@ -656,6 +660,80 @@
   - `apps/client-ui/src/components/{GameTableScreen.tsx,icons/MusIcons.tsx}`
   - `apps/client-ui/src/components/cards/{ViewerStatusStrip,TopPartnerPod,SideRivalRail}.tsx`
   - `apps/client-ui/src/components/table/{HandShowdownModal,BettingActionBar,FloatingTableMenu,LanceTransitionPlaque,TableSeatAvatar,ShowdownRevealedHandsGrid,PortraitTableLayout,DesktopTableLayout,LandscapeTableLayout}.tsx`
-  - `apps/client-ui/src/host/{host-match-controller,host-lobby-commands}.ts`
+  - `apps/client-ui/src/host/{host-match-controller,host-lobby-commands,host-bot-signals,host-lobby-manager}.ts`
 - **Barrera Anti-Regresión:**
   - Tests actualizados en `packages/mus-engine/tests/{scoring-adentro,bot-simulation,castizo-variants-and-names}.test.ts` y `apps/client-ui/tests/qr-guest-and-inactivity.test.tsx`, más ajuste de parada por vaca (`state.matchWinnerTeam !== null`) en `scripts/cpu-arena/match-driver.mjs` y `scripts/calibrate-optimal-cpu.mjs`.
+
+---
+
+### BUG-028 — Inactivación silenciosa de `Fraunces` e `IBM Plex Mono` y contaminación de clases arbitrarias SVG en TailwindCSS v4
+- **Fecha:** 2026-12-26
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. Los titulares editoriales y contadores numéricos caían a la fuente sans por defecto (`Source Sans 3`) pese a descargarse los ficheros `.woff2` locales de `Fraunces` e `IBM Plex Mono`.
+  2. El CSS de producción incluía cientos de reglas espurias (`.m-125\.5`, `.c-1\.2`, etc.) pesando `85.81 kB`.
+- **Causa Raíz:**
+  1. En TailwindCSS v4, `font-[var(--font-display)]` se interpreta como `font-size: var(--font-display)` (inválido en CSS) en lugar de `font-family`.
+  2. `@import "tailwindcss";` escaneaba automáticamente `apps/client-ui/public/cards/*.svg` extrayendo coordenadas de trazados vectoriales como clases utilitarias.
+- **Solución Aplicada:**
+  1. Sustituidas todas las ocurrencias de `font-[var(--font-display)]` y `font-[var(--font-mono)]` en los 17 componentes `.tsx` por las utilidades nativas `font-display` y `font-mono` generadas desde `@theme`.
+  2. Acotado `apps/client-ui/src/styles.css` con `@import "tailwindcss" source(none); @source "../index.html"; @source "./";`, reduciendo el CSS final a `57.76 kB` (`10.59 kB` gzip).
+- **Archivos Afectados:**
+  - `apps/client-ui/src/styles.css` y 17 componentes `.tsx` en `apps/client-ui/src/components/`.
+- **Barrera Anti-Regresión:**
+  - Compilación `pnpm run build:web` + auditoría visual Playwright en los 5 viewports (`pnpm run test:visual`).
+
+---
+
+### BUG-029 — Pérdida de vaca activa al recargar en Web autónoma, endurecimiento de reconexión/WebSocket LAN y falso positivo `"tap"` sobre `softap0`
+- **Fecha:** 2026-12-26
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. Al recargar la página en mitad de una vaca en modo Web autónomo (`!canHostLanServer()`), `App.tsx` ejecutaba siempre `startSoloMatchWithBots()`, sobreescribiendo el snapshot guardado.
+  2. En salas LAN con partida iniciada, un `JOIN_ROOM` sin token podía reclamar al instante el asiento de un jugador recién desconectado por microcorte Wi-Fi, y `disconnectPeer` no cerraba el socket subyacente en `axum` tras PIN erróneo o expulsión.
+  3. En `src-tauri/src/network_interfaces.rs`, `banned_prefixes` comprobaba `lower.contains("tap")`, descartando por error la interfaz Hotspot Android `softap0` (`"softap0".contains("tap") === true`).
+- **Solución Aplicada:**
+  1. En `App.tsx` y `use-session-store.ts`, si existe `savedSnapshot` con `matchState.phase !== "LOBBY"`, se invoca `restoreSavedHostSession()`, fijando además el sello síncrono `sessionEpoch` antes de cualquier `await`.
+  2. Añadido `disconnect_peer` en `SessionHub` (`src-tauri`), límites de `16 KiB` por trama y `16` peers simultáneos, validación completa `MatchStateSchema` al cargar snapshots, comparación de PIN constante, tokens de 128 bits y ventana exclusiva `RECONNECT_TOKEN_GRACE_MS = 15_000` (permitiendo re-escaneo inmediato de QR cuando coincide el nombre base del asiento).
+  3. Corregido `is_virtual_or_cellular_name` en `network_interfaces.rs` para evaluar `"tun"` y `"tap"` con `starts_with` en lugar de `contains`.
+- **Archivos Afectados:**
+  - `src-tauri/src/{http_ws_server,session_hub,commands,network_interfaces}.rs`
+  - `packages/shared-protocol/src/schemas/{match-state,public-view,client-messages}.schema.ts`
+  - `apps/client-ui/src/{App.tsx,store/use-session-store.ts,host/host-peer-registry.ts,host/host-match-controller.ts,host/match-snapshot-storage.ts,adapters/tauri-platform-adapter.ts}`
+- **Barrera Anti-Regresión:**
+  - Nueva suite `apps/client-ui/tests/host-security-and-persistence.test.ts` + test unitario `defaults_to_wifi_when_coexisting_with_hotspot_and_rejects_cellular_or_virtual` en Rust.
+
+---
+
+### BUG-030 — Espacio de estados PRNG de 32 bits ($\ll 40!$), caza tardía de señas en `HAND_SHOWDOWN` y ajuste de confianza en `EXTREMA`
+- **Fecha:** 2026-12-26
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. El PRNG `mulberry32` mantenía solo 32 bits de estado interno ($4.29 \times 10^9$ estados frente a $40! \approx 8.16 \times 10^{47}$ barajados posibles).
+  2. `INTERCEPT_SIGNAL` seguía aceptándose después de descubrir las cartas en `HAND_SHOWDOWN`, y `EXTREMA` aplicaba `falseEps = 0.08` sobre señas pese a que el motor prohíbe mentir en señas (`isSignalValidForHand`).
+- **Solución Aplicada:**
+  1. Creado `packages/mus-engine/src/core/prng-256.ts` (CSPRNG ChaCha8 de 256 bits con *fast-key-erasure* y encadenamiento inmutable `rngState` en `MatchState`).
+  2. Creado `packages/mus-engine/src/phases/signal-phase.ts` bloqueando emisión/caza en `HAND_SHOWDOWN`/`GAME_FINISHED`/`MATCH_FINISHED` y post-descarte, añadida ventana en vivo `SIGNAL_INTERCEPT_WINDOW_MS = 5000` en `HostMatchController`, fijado `falseEps = 0` en `extreme-equity-eval.ts`, eliminada la penalización `untrustedPartner` en `extreme-mus-discard.ts` y aplicado decaimiento `0.65` entre vacas en `public-table-memory.ts`.
+- **Archivos Afectados:**
+  - `packages/mus-engine/src/{core/prng-256,core/deck,core/match-reducer,phases/signal-phase,bots/extreme-equity-eval,bots/extreme-mus-discard,bots/public-table-memory}.ts`
+  - `packages/shared-protocol/src/security/project-player-view.ts`
+  - `apps/client-ui/src/host/host-match-controller.ts`
+- **Barrera Anti-Regresión:**
+  - Suites `packages/mus-engine/tests/{crypto-shuffle-uniformity,extreme-cpu-and-signals}.test.ts` y `apps/client-ui/tests/host-security-and-persistence.test.ts`.
+
+---
+
+### BUG-031 — Colisión del mazo físico con el abanico propio en escritorio (`1280×800`) cuando el Postre ocupa la Silla 4 (`leftOf=0`)
+- **Fecha:** 2026-12-26
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  - Tras la ampliación previa de las cartas propias en escritorio (`clamp(116px, min(11.4vw, 18.2dvh), 146px)`), cuando la Mano recaía en el jugador inferior (`deckLeftOfSeat = 0`, `PostreSeat-3`), el mazo en reposo (`left: "8.2%", top: "63%"`) solapaba la esquina superior izquierda de la primera carta propia en `1280×800`. Además, el escalado inicial `0.96` en `HotspotGuideModal` y `TableQrInviteModal` reducía temporalmente el botón de cierre a `43.5×43.5px` durante la transición de apertura.
+- **Solución Aplicada:**
+  1. Reubicado el bolsillo inferior izquierdo de escritorio en `deck-choreography-anchors.ts` a `{ left: "4.2%", top: "66%" }` tanto para reposo a la izquierda del asiento inferior como para barajado/corte del asiento izquierdo.
+  2. Sustituida la animación de entrada con `scale: 0.96` por desplazamiento vertical limpio (`opacity` + `y`) en `HotspotGuideModal.tsx` y `TableQrInviteModal.tsx`, y sincronizado `visual-audit-scenarios.mjs` con el ciclo de velocidad `Normal (x1)` / `Rápida (x2)`.
+- **Archivos Afectados:**
+  - `apps/client-ui/src/components/table/{deck-choreography-anchors.ts,TableQrInviteModal.tsx}`
+  - `apps/client-ui/src/components/HotspotGuideModal.tsx`
+  - `apps/client-ui/tests/visual-audit-scenarios.mjs`
+- **Barrera Anti-Regresión:**
+  - Matriz completa `pnpm run test:visual` (`12/12` escenarios × `5` viewports, incluyendo las 20 combinaciones Postre × Viewport con `< 1px` de colisión).

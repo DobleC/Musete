@@ -23,7 +23,7 @@ export function HomeHeaderMasthead({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-2">
-        <h1 className="font-[var(--font-display)] text-[clamp(1.6rem,4vw,2.1rem)] font-bold leading-none tracking-[-0.02em] text-ivory-100">
+        <h1 className="font-display text-[clamp(1.6rem,4vw,2.1rem)] font-bold leading-none tracking-[-0.02em] text-ivory-100">
           Musete
         </h1>
 

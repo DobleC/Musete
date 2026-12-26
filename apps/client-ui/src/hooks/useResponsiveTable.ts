@@ -42,8 +42,8 @@ function readCurrentViewport(): ResponsiveTableViewport {
 
 /**
  * Detecta en tiempo real el contrato espacial de la mesa activa
- * ("portrait-mobile", "landscape-compact" o "desktop-table")
- * escuchando tanto window.resize como window.visualViewport.
+ * ("portrait-mobile", "landscape-compact" o "desktop-table"),
+ * disparando re-render únicamente cuando cambia efectivamente `mode`.
  */
 export function useResponsiveTable(): ResponsiveTableViewport {
   const [viewport, setViewport] = useState<ResponsiveTableViewport>(() =>
@@ -53,13 +53,7 @@ export function useResponsiveTable(): ResponsiveTableViewport {
   useEffect(() => {
     const handleViewportChange = (): void => {
       const next = readCurrentViewport();
-      setViewport((prev) =>
-        prev.mode === next.mode &&
-        prev.width === next.width &&
-        prev.height === next.height
-          ? prev
-          : next
-      );
+      setViewport((prev) => (prev.mode === next.mode ? prev : next));
     };
 
     window.addEventListener("resize", handleViewportChange, { passive: true });
@@ -68,32 +62,12 @@ export function useResponsiveTable(): ResponsiveTableViewport {
     });
     const vv = window.visualViewport;
     vv?.addEventListener("resize", handleViewportChange, { passive: true });
-
-    const portraitMql =
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(max-width: 767px)")
-        : null;
-    const landscapeMql =
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(max-height: 540px) and (orientation: landscape)")
-        : null;
-    portraitMql?.addEventListener?.("change", handleViewportChange);
-    landscapeMql?.addEventListener?.("change", handleViewportChange);
-
-    const ro =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => handleViewportChange())
-        : null;
-    ro?.observe(document.documentElement);
     handleViewportChange();
 
     return () => {
       window.removeEventListener("resize", handleViewportChange);
       window.removeEventListener("orientationchange", handleViewportChange);
       vv?.removeEventListener("resize", handleViewportChange);
-      portraitMql?.removeEventListener?.("change", handleViewportChange);
-      landscapeMql?.removeEventListener?.("change", handleViewportChange);
-      ro?.disconnect();
     };
   }, []);
 

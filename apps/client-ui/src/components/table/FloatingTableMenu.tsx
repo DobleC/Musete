@@ -53,11 +53,9 @@ export function FloatingTableMenu({
   onOpenQrInvite,
   onLeave,
 }: FloatingTableMenuProps) {
-  const {
-    animationSpeed,
-    showHandPoints,
-    toggleShowHandPoints,
-  } = useUiPreferencesStore();
+  const animationSpeed = useUiPreferencesStore((s) => s.animationSpeed);
+  const showHandPoints = useUiPreferencesStore((s) => s.showHandPoints);
+  const toggleShowHandPoints = useUiPreferencesStore((s) => s.toggleShowHandPoints);
   const updateAnimationSpeed = useSessionStore((s) => s.updateAnimationSpeed);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
