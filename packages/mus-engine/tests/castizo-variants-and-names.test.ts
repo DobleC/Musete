@@ -228,7 +228,7 @@ describe("T-GP-6.2: La Rebonita, El Perete, Castizo Hand Badges & Parallel Optim
       s = stRes.state;
 
       let guard = 0;
-      while (s.phase !== "MATCH_FINISHED") {
+      while (s.matchWinnerTeam === null) {
         guard++;
         if (guard > 6000) throw new Error(`Guard exceeded on match ${i}`);
         if (s.phase === "DISCARD" && s.hand) {

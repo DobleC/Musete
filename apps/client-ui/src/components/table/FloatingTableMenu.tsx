@@ -13,13 +13,16 @@ import {
   PiedraIcon,
   QrStampIcon,
   ReglamentoBookIcon,
+  VacaMarkIcon,
 } from "../icons/MusIcons.js";
 
 export interface FloatingTableMenuProps {
   readonly gameNumber: number;
   readonly deckMode: "8_REYES" | "4_REYES";
   readonly targetScore: TargetScore;
+  readonly scores?: TeamMap<number> | undefined;
   readonly gamesWon: TeamMap<number>;
+  readonly vacasWon?: TeamMap<number> | undefined;
   readonly viewerTeam: TeamId;
   readonly canControlSpeed?: boolean | undefined;
   readonly muted: boolean;
@@ -40,8 +43,9 @@ export function FloatingTableMenu({
   gameNumber,
   deckMode,
   targetScore,
+  scores,
   gamesWon,
-  viewerTeam,
+  vacasWon,
   canControlSpeed = true,
   muted,
   onToggleMute,
@@ -77,9 +81,8 @@ export function FloatingTableMenu({
   }, [menuOpen]);
 
   const deckModeLabel = deckMode === "8_REYES" ? "8 Reyes" : "4 Reyes";
-  const rivalTeam: TeamId = viewerTeam === "TEAM_A" ? "TEAM_B" : "TEAM_A";
-  const ourGames = gamesWon[viewerTeam];
-  const rivalGames = gamesWon[rivalTeam];
+  const resolvedScores: TeamMap<number> = scores ?? { TEAM_A: 0, TEAM_B: 0 };
+  const resolvedVacas: TeamMap<number> = vacasWon ?? { TEAM_A: 0, TEAM_B: 0 };
   const speedLabel = formatAnimationSpeedLabel(animationSpeed);
   const soundIcon = muted ? (
     <VolumeX className="h-4 w-4 text-terracotta-400" />
@@ -106,25 +109,50 @@ export function FloatingTableMenu({
       {menuOpen && (
         <div
           role="menu"
-          className="absolute top-12 right-0 z-40 w-56 rounded-[var(--radius-surface)] border border-wood-700 bg-wood-900 p-1.5 shadow-[var(--shadow-card-lifted)] tabular-nums"
+          className="absolute top-12 right-0 z-40 w-56 rounded-[var(--radius-surface)] border border-wood-700 bg-wood-900 p-1.5 shadow-[var(--shadow-card-lifted)] tabular-nums [@media(max-height:500px)]:top-0 [@media(max-height:500px)]:right-12"
         >
-          <div className="space-y-1 border-b border-wood-700/70 px-2.5 py-1.5 text-[11px] font-semibold text-ivory-300">
-            <div>
+          <div className="space-y-1.5 border-b border-wood-700/70 px-2 py-1.5 text-[11px] font-semibold text-ivory-300">
+            <div className="px-0.5">
               Juego {gameNumber} · {deckModeLabel} · a {targetScore}
             </div>
-            <div className="flex items-center gap-1.5 text-ivory-200">
-              <BarajaIcon size={12} className="text-brass-400" />
-              <span>
-                Juegos: Nosotros{" "}
-                <strong className={viewerTeam === "TEAM_A" ? "text-brass-300" : "text-silver-300"}>
-                  {ourGames}
-                </strong>{" "}
-                –{" "}
-                <strong className={rivalTeam === "TEAM_A" ? "text-brass-300" : "text-silver-300"}>
-                  {rivalGames}
-                </strong>{" "}
-                Ellos
-              </span>
+            <div
+              data-testid="table-menu-scoreboard"
+              className="grid grid-cols-2 gap-2 rounded-[var(--radius-inset)] border border-wood-700/75 bg-wood-800 px-2.5 py-1.5 text-[11px]"
+            >
+              <div>
+                <div className="font-bold leading-tight text-brass-300">Pareja A</div>
+                <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-ivory-100">
+                  <span className="inline-flex items-center gap-0.5" title="Piedras en el juego">
+                    <span>{resolvedScores.TEAM_A}</span>
+                    <PiedraIcon size={11} className="text-brass-300" />
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-brass-300" title="Juegos ganados">
+                    <span>{gamesWon.TEAM_A}</span>
+                    <BarajaIcon size={11} />
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-brass-300" title="Vacas ganadas">
+                    <span>{resolvedVacas.TEAM_A}</span>
+                    <VacaMarkIcon size={11} />
+                  </span>
+                </div>
+              </div>
+              <div className="border-l border-wood-700/70 pl-2">
+                <div className="font-bold leading-tight text-silver-300">Pareja B</div>
+                <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-ivory-100">
+                  <span className="inline-flex items-center gap-0.5" title="Piedras en el juego">
+                    <span>{resolvedScores.TEAM_B}</span>
+                    <PiedraIcon size={11} className="text-silver-300" />
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-silver-300" title="Juegos ganados">
+                    <span>{gamesWon.TEAM_B}</span>
+                    <BarajaIcon size={11} />
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 text-silver-300" title="Vacas ganadas">
+                    <span>{resolvedVacas.TEAM_B}</span>
+                    <VacaMarkIcon size={11} />
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 

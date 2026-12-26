@@ -32,7 +32,6 @@ export interface HandShowdownModalProps {
   readonly manoSeat: SeatIndex;
   readonly config?: RoomRulesConfig | undefined;
   readonly onContinue: () => void;
-  readonly onLeaveMatch?: (() => void) | undefined;
 }
 
 /**
@@ -50,7 +49,6 @@ export function HandShowdownModal({
   manoSeat,
   config = DEFAULT_ROOM_RULES,
   onContinue,
-  onLeaveMatch,
 }: HandShowdownModalProps) {
   const animationSpeed = useUiPreferencesStore((s) => s.animationSpeed);
   const isOff = animationSpeed === "OFF";
@@ -104,7 +102,7 @@ export function HandShowdownModal({
         className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[var(--radius-shell)] border border-wood-700 bg-wood-panel text-ivory-100 shadow-[var(--shadow-card-lifted)] tabular-nums lg:max-h-[88dvh] lg:w-[88vw] lg:max-w-5xl"
       >
         <header className="shrink-0 border-b border-wood-700/80 px-4 py-3.5 sm:px-5 lg:px-6 lg:py-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between [@media(orientation:portrait)]:flex-col">
             <div>
               <p className="text-xs font-semibold text-brass-300 lg:text-sm">
                 {subheadingText}
@@ -114,7 +112,7 @@ export function HandShowdownModal({
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 rounded-[var(--radius-inset)] border border-wood-700/75 bg-wood-800 px-3 py-1.5 text-xs lg:gap-4 lg:px-4 lg:py-2 lg:text-sm">
+            <div className="grid grid-cols-2 gap-2 self-center rounded-[var(--radius-inset)] border border-wood-700/75 bg-wood-800 px-3 py-1.5 text-xs sm:self-auto lg:gap-4 lg:px-4 lg:py-2 lg:text-sm [@media(orientation:portrait)]:self-center">
               <div>
                 <div className="font-bold text-brass-300">Pareja A</div>
                 <div className="mt-0.5 flex items-center gap-2 font-semibold text-ivory-100">
@@ -245,35 +243,23 @@ export function HandShowdownModal({
         </div>
 
         <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-wood-700/80 bg-wood-900 px-4 py-3 sm:px-5 lg:px-6 lg:py-3.5">
-          {isMatchOver ? (
-            onLeaveMatch ? (
-              <TactileButton
-                variant="brass"
-                size="lg"
-                onClick={onLeaveMatch}
-                className="w-full sm:w-auto"
-              >
+          <TactileButton
+            variant="brass"
+            size="lg"
+            onClick={onContinue}
+            className="w-full sm:w-auto"
+          >
+            {isMatchOver ? (
+              <>
                 <VacaMarkIcon size={18} />
-                <span>Volver al inicio</span>
-              </TactileButton>
+                <span>Iniciar siguiente vaca</span>
+              </>
+            ) : phase === "GAME_FINISHED" || showdown.gameWinnerTeam !== null ? (
+              "Iniciar siguiente juego"
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brass-300">
-                <VacaMarkIcon size={16} />
-                <span>Vaca finalizada</span>
-              </span>
-            )
-          ) : (
-            <TactileButton
-              variant="brass"
-              size="lg"
-              onClick={onContinue}
-              className="w-full sm:w-auto"
-            >
-              {phase === "GAME_FINISHED" || showdown.gameWinnerTeam !== null
-                ? "Iniciar siguiente juego"
-                : "Siguiente mano"}
-            </TactileButton>
-          )}
+              "Siguiente mano"
+            )}
+          </TactileButton>
         </footer>
       </motion.div>
     </motion.div>

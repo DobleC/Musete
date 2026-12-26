@@ -262,29 +262,25 @@ export function HandTurnCounterBadge({
   handNumber,
   compact = false,
 }: HandTurnCounterBadgeProps) {
-  const secondaryText = compact
-    ? "text-[8.5px] text-ivory-300"
-    : "text-[10.5px] text-ivory-300";
-
   return (
     <div
       data-testid="hand-turn-counter"
       className={`inline-grid shrink-0 grid-cols-[auto_auto] items-baseline rounded-[var(--radius-tight)] border border-wood-700/80 bg-wood-900/90 font-semibold text-ivory-200 tabular-nums ${
         compact
-          ? "gap-x-1.5 gap-y-0.5 px-2 py-0.5 text-[9.5px] leading-none"
-          : "gap-x-2 gap-y-0.5 px-2.5 py-1 text-xs leading-tight"
+          ? "gap-x-1.5 gap-y-0.5 px-2 py-0.5 text-[9px] leading-none"
+          : "gap-x-2 gap-y-0.5 px-2.5 py-1 text-[11px] leading-tight"
       }`}
     >
       <span className="text-left">Mano</span>
-      <strong className="text-right font-[var(--font-display)] font-bold text-brass-300">
+      <strong className="text-right font-bold text-brass-300">
         {handNumber}
       </strong>
-      <span className={`text-left ${secondaryText}`}>Juego</span>
-      <strong className={`text-right font-[var(--font-display)] font-bold text-ivory-100 ${secondaryText}`}>
+      <span className="text-left">Juego</span>
+      <strong className="text-right font-bold text-ivory-100">
         {gameNumber}
       </strong>
-      <span className={`text-left ${secondaryText}`}>Vaca</span>
-      <strong className={`text-right font-[var(--font-display)] font-bold text-ivory-100 ${secondaryText}`}>
+      <span className="text-left">Vaca</span>
+      <strong className="text-right font-bold text-ivory-100">
         {vacaNumber}
       </strong>
     </div>

@@ -76,7 +76,12 @@ export function LandscapeTableLayout({
           gameNumber={playerView.gameNumber}
           deckMode={playerView.config.deckMode}
           targetScore={playerView.config.targetScore}
+          scores={{
+            TEAM_A: amarracos.teams.TEAM_A.totalScore,
+            TEAM_B: amarracos.teams.TEAM_B.totalScore,
+          }}
           gamesWon={playerView.gamesWon}
+          vacasWon={playerView.vacasWon}
           viewerTeam={viewerTeam}
           canControlSpeed={!lobby || lobby.hostSeat === viewerSeat}
           muted={muted}

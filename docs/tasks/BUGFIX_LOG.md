@@ -34,6 +34,7 @@
 | **BUG-024** | Pruebas en vivo | Ajustes de reglamento y UX: Piara (4 cerdos), apertura de Grande por quien corta, vaca al mejor de 3/5 con contadores de juegos y vacas, colores Dorado/Plateado por pareja, aviso de lance en paso, limpieza de texto en dejada y acta en 3 columnas. | `[x]` Resuelto |
 | **BUG-025** | Fase PS-1 / GitHub Pages | Coexistencia de la App Web de Musete (`/Musete/`) y la Política de Privacidad (`/Musete/privacy/`) en GitHub Pages con resolución dinámica de ruta base (`BASE_URL`) para naipes, fuentes y Service Worker. | `[x]` Resuelto |
 | **BUG-026** | Fase PS-1 / Web GitHub Pages | Entrada directa a sala contra CPUs al abrir la web alojada (`!canHostLanServer()`), ocultando el pase QR y el botón «Salir de la sala» en ese modo, restringiendo las sillas a CPUs (`Profesional` de compañera y `Avanzada` de rivales) y eliminando el PIN redundante junto a «Anfitrión de mesa». | `[x]` Resuelto |
+| **BUG-027** | Pruebas en vivo | Al completarse una vaca no se podía seguir jugando otra vaca en la misma sala (solo volver al inicio y descartar la partida guardada) en vez de iniciar directamente la siguiente vaca respetando el contador de vacas y *Mus corrido y sin señas*. | `[x]` Resuelto |
 
 ---
 
@@ -634,3 +635,27 @@
   - `apps/client-ui/src/components/lobby/LobbySeatCard.tsx`
   - `apps/client-ui/src/components/lobby/LobbySeatCardControls.tsx`
   - `apps/client-ui/tests/lobby-ui.test.tsx`
+
+---
+
+### BUG-027 — Continuación directa de múltiples vacas consecutivas en la misma sala conservando el contador `vacasWon` y reiniciando *Mus corrido y sin señas*
+- **Fecha:** 2026-12-26
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  - Al completarse una vaca (`matchWinnerTeam !== null`), `HandShowdownModal` ocultaba el botón de continuación y solo mostraba `"Volver al inicio"` (o `"Vaca finalizada"`), impidiendo empezar otra vaca en la misma sala. Además, al volver al inicio el snapshot seguía guardado en estado de vaca concluida, por lo que al reanudarlo seguía bloqueado y la única acción útil era pulsar `"Descartar"`.
+- **Causa Raíz:**
+  1. `handleContinueAfterShowdown` en `packages/mus-engine/src/core/match-reducer.ts` transitaba a un estado terminal sin salida (`MATCH_FINISHED`) cuando `state.matchWinnerTeam !== null`, en lugar de abrir una nueva vaca reiniciando `gameNumber: 1`, `scores: 0-0` y `gamesWon: 0-0`.
+  2. `HandShowdownModal.tsx` reemplazaba el botón `onContinue` por `onLeaveMatch` (`"Volver al inicio"`) cuando `isMatchOver` era `true`.
+- **Solución Aplicada:**
+  1. Actualizado `handleContinueAfterShowdown` (`match-reducer.ts`) para aceptar también `"MATCH_FINISHED"` y, cuando `state.matchWinnerTeam !== null || state.phase === "MATCH_FINISHED"`, conservar `vacasWon`, reiniciar `gameNumber: 1`, `scores: { TEAM_A: 0, TEAM_B: 0 }`, `gamesWon: { TEAM_A: 0, TEAM_B: 0 }` y `matchWinnerTeam: null`, rotar el asiento inicial (`nextSeat(hand.manoSeat)`) y repartir la Mano 1 de la nueva vaca activando *Mus corrido y sin señas* según `state.config.enableMusCorridoFirstHand`.
+  2. Actualizados `HandShowdownModal.tsx` y `BettingActionBar.tsx` para ofrecer siempre la acción `"Iniciar siguiente vaca"` (`CONTINUE_AFTER_SHOWDOWN`), centrado en vertical el marcador del acta de recuento, reemplazado el marcador de `FloatingTableMenu.tsx` por el marcador de iconos en 2 columnas (`Pareja A` / `Pareja B` con piedras, juegos y vacas), creado `PostreCupcakeIcon` (`MusIcons.tsx`) para las insignias de `Postre`, unificado el tamaño de fuente de `Mano / Juego / Vaca` en `HandTurnCounterBadge` (`LanceTransitionPlaque.tsx`), y refrescada la semilla criptográfica en vivo al arrancar cada nueva vaca en `HostMatchController`.
+- **Archivos Afectados:**
+  - `packages/mus-engine/src/core/match-reducer.ts`
+  - `packages/mus-engine/src/bots/bot-runner.ts`
+  - `packages/shared-protocol/src/security/project-player-view.ts`
+  - `apps/client-ui/src/components/{GameTableScreen.tsx,icons/MusIcons.tsx}`
+  - `apps/client-ui/src/components/cards/{ViewerStatusStrip,TopPartnerPod,SideRivalRail}.tsx`
+  - `apps/client-ui/src/components/table/{HandShowdownModal,BettingActionBar,FloatingTableMenu,LanceTransitionPlaque,TableSeatAvatar,ShowdownRevealedHandsGrid,PortraitTableLayout,DesktopTableLayout,LandscapeTableLayout}.tsx`
+  - `apps/client-ui/src/host/{host-match-controller,host-lobby-commands}.ts`
+- **Barrera Anti-Regresión:**
+  - Tests actualizados en `packages/mus-engine/tests/{scoring-adentro,bot-simulation,castizo-variants-and-names}.test.ts` y `apps/client-ui/tests/qr-guest-and-inactivity.test.tsx`, más ajuste de parada por vaca (`state.matchWinnerTeam !== null`) en `scripts/cpu-arena/match-driver.mjs` y `scripts/calibrate-optimal-cpu.mjs`.

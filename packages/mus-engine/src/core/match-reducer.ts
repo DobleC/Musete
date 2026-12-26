@@ -74,7 +74,8 @@ function handleContinueAfterShowdown(state: MatchState): EngineResult {
   if (
     state.phase !== "HAND_SHOWDOWN" &&
     state.phase !== "ORDAGO_SHOWDOWN" &&
-    state.phase !== "GAME_FINISHED"
+    state.phase !== "GAME_FINISHED" &&
+    state.phase !== "MATCH_FINISHED"
   ) {
     return {
       ok: false,
@@ -84,20 +85,40 @@ function handleContinueAfterShowdown(state: MatchState): EngineResult {
   }
 
   const events: EngineDomainEvent[] = [];
-  if (state.matchWinnerTeam !== null) {
-    events.push({
-      type: "PHASE_CHANGED",
-      from: state.phase,
-      to: "MATCH_FINISHED",
-    });
-    return {
-      ok: true,
-      state: { ...state, phase: "MATCH_FINISHED" },
-      events,
+  const hand = state.hand;
+
+  if (state.matchWinnerTeam !== null || state.phase === "MATCH_FINISHED") {
+    const nextVacaMano = hand
+      ? nextSeat(hand.manoSeat)
+      : nextSeat(state.nextInitialManoSeat);
+    const preservedVacas =
+      state.vacasWon ??
+      (state.matchWinnerTeam
+        ? {
+            TEAM_A: state.matchWinnerTeam === "TEAM_A" ? 1 : 0,
+            TEAM_B: state.matchWinnerTeam === "TEAM_B" ? 1 : 0,
+          }
+        : { TEAM_A: 0, TEAM_B: 0 });
+    const resetVacaState: MatchState = {
+      ...state,
+      gameNumber: 1,
+      scores: { TEAM_A: 0, TEAM_B: 0 },
+      gamesWon: { TEAM_A: 0, TEAM_B: 0 },
+      vacasWon: preservedVacas,
+      nextInitialManoSeat: nextVacaMano,
+      matchWinnerTeam: null,
+      lastSignal: null,
     };
+    const nextState = dealNewHand(
+      resetVacaState,
+      1,
+      nextVacaMano,
+      state.config.enableMusCorridoFirstHand,
+      events
+    );
+    return { ok: true, state: nextState, events };
   }
 
-  const hand = state.hand;
   const gameJustEnded = hand?.showdown?.gameWinnerTeam !== null;
 
   if (gameJustEnded) {

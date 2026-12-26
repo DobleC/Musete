@@ -1,12 +1,12 @@
-import { applyGameAction, createMatch, generateCryptoSeed, type EngineDomainEvent, type GameAction, type MatchState, type RoomRulesConfig } from "@musete/mus-engine";
+import { applyGameAction, createMatch, type EngineDomainEvent, type GameAction, type MatchState, type RoomRulesConfig } from "@musete/mus-engine";
 import { ClientMessageSchema, ROOM_INACTIVITY_TIMEOUT_MS, type ClientMessage, type LobbyState, type RoomClosedReason } from "@musete/shared-protocol";
 import type { HostInboundEvent, PlatformAdapter } from "../adapters/platform-adapter.types.js";
 import { LocalLoopbackTransport } from "../adapters/local-loopback-transport.js";
 import { useUiPreferencesStore, type AnimationSpeed } from "../store/use-ui-preferences-store.js";
 import { CpuTurnScheduler } from "./cpu-turn-scheduler.js";
 import { scheduleHostBotTurns } from "./host-bot-coordinator.js";
-import { executeHostLobbyCommand } from "./host-lobby-commands.js";
-import { autoFillEmptySeatsWithCpus, bindActionToCallerSeat, canHostStartMatch, createInitialLobbyState, hasAnyConnectedHuman, isSingleHumanWithThreeCpus } from "./host-lobby-manager.js";
+import { executeHostLobbyCommand, prepareHostGameActionTransition } from "./host-lobby-commands.js";
+import { bindActionToCallerSeat, createInitialLobbyState, hasAnyConnectedHuman } from "./host-lobby-manager.js";
 import { HostOutboundMessenger } from "./host-outbound-messenger.js";
 import { HostPeerRegistry, LOCAL_HOST_PEER_ID, normalizeRestoredLobbyConnections, type PeerTransitionResult } from "./host-peer-registry.js";
 import { clearHostMatchSnapshot, saveHostMatchSnapshot, type HostMatchSnapshot, type SnapshotStorageBackend } from "./match-snapshot-storage.js";
@@ -97,11 +97,7 @@ export class HostMatchController {
         ? "La sala se ha cerrado tras 10 minutos de inactividad."
         : "El anfitrión ha cerrado la sala.";
     this.messenger.broadcastToRemotePeers({ type: "ROOM_CLOSED", reason, message });
-    if (
-      reason === "INACTIVITY_TIMEOUT" ||
-      this.matchState.phase === "LOBBY" ||
-      this.matchState.phase === "MATCH_FINISHED"
-    ) {
+    if (reason === "INACTIVITY_TIMEOUT" || this.matchState.phase === "LOBBY") {
       clearHostMatchSnapshot(this.storage);
     }
     this.dispose();
@@ -226,32 +222,18 @@ export class HostMatchController {
     const callerSeat = this.peers.getSeatByPeer(peerId);
     if (callerSeat === undefined || seq <= this.peers.lastProcessedSeqBySeat[callerSeat]) return;
 
-    if (rawAction.type === "START_MATCH") {
-      if (callerSeat !== this.lobby.hostSeat) {
-        this.messenger.rejectPeer(peerId, "ONLY_HOST_CAN_START", "Solo el anfitrión puede iniciar la partida.");
-        return;
-      }
-      if (this.matchState.phase === "LOBBY") {
-        if (!canHostStartMatch(this.lobby)) {
-          this.messenger.rejectPeer(peerId, "GUEST_DISCONNECTED", "Hay un jugador desconectado en la mesa. Espera su reconexión para repartir.");
-          return;
-        }
-        const { lobby: filledLobby, filledSeats } = autoFillEmptySeatsWithCpus(this.lobby, "OPTIMA");
-        const enforceTactile = isSingleHumanWithThreeCpus(filledLobby) && filledLobby.rules.signalsMode !== "DIGITAL_TACTIL";
-        const effectiveLobby = enforceTactile
-          ? { ...filledLobby, rules: { ...filledLobby.rules, signalsMode: "DIGITAL_TACTIL" as const } }
-          : filledLobby;
-        if (filledSeats.length > 0 || enforceTactile) {
-          this.lobby = effectiveLobby;
-          this.messenger.broadcastLobbyUpdate(this.lobby);
-        }
-        this.matchState = {
-          ...this.matchState,
-          config: this.lobby.rules,
-          ...(this.options.rngSeed === undefined ? { rngSeed: generateCryptoSeed() } : {}),
-        };
-      }
-    }
+    const prep = prepareHostGameActionTransition({
+      peerId,
+      callerSeat,
+      rawAction,
+      lobby: this.lobby,
+      matchState: this.matchState,
+      fixedRngSeed: this.options.rngSeed,
+      messenger: this.messenger,
+    });
+    if (!prep.ok) return;
+    this.lobby = prep.lobby;
+    this.matchState = prep.matchState;
 
     const result = applyGameAction(this.matchState, bindActionToCallerSeat(rawAction, callerSeat));
     if (!result.ok) {

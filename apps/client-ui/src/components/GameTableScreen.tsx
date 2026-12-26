@@ -170,7 +170,6 @@ export function GameTableScreen() {
           onContinue={() =>
             void dispatchGameAction({ type: "CONTINUE_AFTER_SHOWDOWN" })
           }
-          onLeaveMatch={handleLeave}
         />
       )}
 

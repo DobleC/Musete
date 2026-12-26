@@ -57,7 +57,7 @@ function playFullMatch(
   state = started.state;
 
   let safetySteps = 0;
-  while (state.phase !== "MATCH_FINISHED") {
+  while (state.matchWinnerTeam === null) {
     safetySteps++;
     if (safetySteps > 5000) {
       throw new Error(`Seed ${seed} exceeded 5000 transitions in phase ${state.phase}`);
@@ -106,7 +106,7 @@ describe("500-Match Automated Bot Stress Simulation & OPTIMA Benchmark", () => {
       state = startRes.state;
 
       let safetySteps = 0;
-      while (state.phase !== "MATCH_FINISHED") {
+      while (state.matchWinnerTeam === null) {
         safetySteps++;
         if (safetySteps > 5000) {
           throw new Error(`Match ${i} exceeded 5000 transitions in phase ${state.phase}`);

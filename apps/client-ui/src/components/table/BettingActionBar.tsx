@@ -78,17 +78,15 @@ export function BettingActionBar({
         <span className="truncate text-xs font-semibold text-ivory-200 lg:text-sm">
           {phase === "MATCH_FINISHED" ? "Vaca concluida." : "Mano liquidada."}
         </span>
-        {phase !== "MATCH_FINISHED" && (
-          <TactileButton
-            variant="brass"
-            size="md"
-            disabled={disabledByChoreography}
-            onClick={() => onDispatchAction({ type: "CONTINUE_AFTER_SHOWDOWN" })}
-            className="shrink-0 px-3.5 text-xs sm:text-sm"
-          >
-            Siguiente mano
-          </TactileButton>
-        )}
+        <TactileButton
+          variant="brass"
+          size="md"
+          disabled={disabledByChoreography}
+          onClick={() => onDispatchAction({ type: "CONTINUE_AFTER_SHOWDOWN" })}
+          className="shrink-0 px-3.5 text-xs sm:text-sm"
+        >
+          {phase === "MATCH_FINISHED" ? "Iniciar siguiente vaca" : "Siguiente mano"}
+        </TactileButton>
       </div>
     );
   }

@@ -100,8 +100,33 @@ describe("Sacred Settlement Order, 'Estar Adentro' & Signals", () => {
     expect(s.matchWinnerTeam).toBe("TEAM_A");
     expect(s.hand?.showdown?.revealedHands).toBeNull();
 
+    // Continue after vaca win starts the next vaca (game 1, hand 1, corrido & no signals when enabled)
     s = must(s, { type: "CONTINUE_AFTER_SHOWDOWN" });
-    expect(s.phase).toBe("MATCH_FINISHED");
+    expect(s.phase).toBe("SPEAK_MUS");
+    expect(s.gameNumber).toBe(1);
+    expect(s.hand?.handNumber).toBe(1);
+    expect(s.scores).toEqual({ TEAM_A: 0, TEAM_B: 0 });
+    expect(s.gamesWon).toEqual({ TEAM_A: 0, TEAM_B: 0 });
+    expect(s.vacasWon).toEqual({ TEAM_A: 1, TEAM_B: 0 });
+    expect(s.matchWinnerTeam).toBeNull();
+    expect(s.hand?.musCorridoActive).toBe(true);
+    expect(s.hand?.signalsProhibited).toBe(true);
+
+    // When enableMusCorridoFirstHand is false, starting the next vaca skips corrido & allows signals
+    const noCorridoFinished: MatchState = {
+      ...s,
+      config: { ...s.config, enableMusCorridoFirstHand: false, signalsMode: "DIGITAL_TACTIL" },
+      phase: "HAND_SHOWDOWN",
+      scores: { TEAM_A: 40, TEAM_B: 12 },
+      gamesWon: { TEAM_A: 2, TEAM_B: 0 },
+      vacasWon: { TEAM_A: 2, TEAM_B: 0 },
+      matchWinnerTeam: "TEAM_A",
+    };
+    const nextVacaNoCorrido = must(noCorridoFinished, { type: "CONTINUE_AFTER_SHOWDOWN" });
+    expect(nextVacaNoCorrido.phase).toBe("SPEAK_MUS");
+    expect(nextVacaNoCorrido.vacasWon).toEqual({ TEAM_A: 2, TEAM_B: 0 });
+    expect(nextVacaNoCorrido.hand?.musCorridoActive).toBe(false);
+    expect(nextVacaNoCorrido.hand?.signalsProhibited).toBe(false);
 
     // In best-of-5 (gamesPerVaca: 5), winning 2nd game continues to Game 3, and 3rd game wins the Vaca
     let s5 = must(createMatch({ initialManoSeat: 0, rngSeed: 1337, config: { gamesPerVaca: 5 } }), { type: "START_MATCH" });

@@ -1,7 +1,7 @@
 import { getTeamOfSeat, type SeatIndex } from "@musete/mus-engine";
 import type { PublicSeatStatus, SeatOccupant } from "@musete/shared-protocol";
 import { User, WifiOff } from "lucide-react";
-import { AutomataSeatIcon, ManoCrownIcon } from "../icons/MusIcons.js";
+import { AutomataSeatIcon, ManoCrownIcon, PostreCupcakeIcon } from "../icons/MusIcons.js";
 import { SeatVoiceBubble } from "./SeatVoiceBubble.js";
 import {
   formatBotProfileLabel,
@@ -126,13 +126,15 @@ export function TableSeatAvatar({
                   : `Asiento ${seat + 1}`}
             </span>
             {isMano && (
-              <span className="inline-flex items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 font-bold text-ivory-100">
-                <ManoCrownIcon size={11} className="text-brass-300" /> Mano
+              <span className="inline-flex items-center justify-center gap-1 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 py-0.5 font-bold leading-none text-ivory-100">
+                <ManoCrownIcon size={11} className="block text-brass-300" />
+                <span className="translate-y-[0.5px] leading-none">Mano</span>
               </span>
             )}
             {isPostre && (
-              <span className="rounded-[var(--radius-tight)] border border-wood-700 bg-wood-800 px-1 font-semibold text-ivory-200">
-                Postre
+              <span className="inline-flex items-center justify-center gap-1 rounded-[var(--radius-tight)] border border-wood-700 bg-wood-800 px-1 py-0.5 font-semibold leading-none text-ivory-200">
+                <PostreCupcakeIcon size={11} className="block text-ivory-300" />
+                <span className="translate-y-[0.5px] leading-none">Postre</span>
               </span>
             )}
           </div>

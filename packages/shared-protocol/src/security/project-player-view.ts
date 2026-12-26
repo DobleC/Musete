@@ -67,7 +67,9 @@ export function projectPlayerView(
   if (state.hand) {
     const h = state.hand;
     const isLegalShowdown =
-      state.phase === "HAND_SHOWDOWN" || state.phase === "ORDAGO_SHOWDOWN";
+      state.phase === "HAND_SHOWDOWN" ||
+      state.phase === "ORDAGO_SHOWDOWN" ||
+      state.phase === "MATCH_FINISHED";
 
     projectedHand = {
       handNumber: h.handNumber,

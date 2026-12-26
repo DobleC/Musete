@@ -1,6 +1,17 @@
-import type { MatchState, RoomRulesConfig } from "@musete/mus-engine";
+import {
+  generateCryptoSeed,
+  type GameAction,
+  type MatchState,
+  type RoomRulesConfig,
+  type SeatIndex,
+} from "@musete/mus-engine";
 import type { ClientMessage, LobbyState } from "@musete/shared-protocol";
-import { createBotSeatOccupant } from "./host-lobby-manager.js";
+import {
+  autoFillEmptySeatsWithCpus,
+  canHostStartMatch,
+  createBotSeatOccupant,
+  isSingleHumanWithThreeCpus,
+} from "./host-lobby-manager.js";
 import { recomputeLobbyDisplayNames, renameLobbyOccupant } from "./host-lobby-names.js";
 import type { HostOutboundMessenger } from "./host-outbound-messenger.js";
 import type { HostPeerRegistry } from "./host-peer-registry.js";
@@ -105,4 +116,57 @@ export function executeHostLobbyCommand(params: {
       return { lobby: nextLobby, matchState, changed: true };
     }
   }
+}
+
+export function prepareHostGameActionTransition(params: {
+  readonly peerId: string;
+  readonly callerSeat: SeatIndex;
+  readonly rawAction: GameAction;
+  readonly lobby: LobbyState;
+  readonly matchState: MatchState;
+  readonly fixedRngSeed: number | undefined;
+  readonly messenger: HostOutboundMessenger;
+}): { readonly ok: true; readonly lobby: LobbyState; readonly matchState: MatchState } | { readonly ok: false } {
+  const { peerId, callerSeat, rawAction, fixedRngSeed, messenger } = params;
+  let { lobby, matchState } = params;
+
+  if (rawAction.type === "START_MATCH") {
+    if (callerSeat !== lobby.hostSeat) {
+      messenger.rejectPeer(peerId, "ONLY_HOST_CAN_START", "Solo el anfitrión puede iniciar la partida.");
+      return { ok: false };
+    }
+    if (matchState.phase === "LOBBY") {
+      if (!canHostStartMatch(lobby)) {
+        messenger.rejectPeer(
+          peerId,
+          "GUEST_DISCONNECTED",
+          "Hay un jugador desconectado en la mesa. Espera su reconexión para repartir."
+        );
+        return { ok: false };
+      }
+      const { lobby: filledLobby, filledSeats } = autoFillEmptySeatsWithCpus(lobby, "OPTIMA");
+      const enforceTactile =
+        isSingleHumanWithThreeCpus(filledLobby) && filledLobby.rules.signalsMode !== "DIGITAL_TACTIL";
+      const effectiveLobby = enforceTactile
+        ? { ...filledLobby, rules: { ...filledLobby.rules, signalsMode: "DIGITAL_TACTIL" as const } }
+        : filledLobby;
+      if (filledSeats.length > 0 || enforceTactile) {
+        lobby = effectiveLobby;
+        messenger.broadcastLobbyUpdate(lobby);
+      }
+      matchState = {
+        ...matchState,
+        config: lobby.rules,
+        ...(fixedRngSeed === undefined ? { rngSeed: generateCryptoSeed() } : {}),
+      };
+    }
+  } else if (
+    rawAction.type === "CONTINUE_AFTER_SHOWDOWN" &&
+    (matchState.matchWinnerTeam !== null || matchState.phase === "MATCH_FINISHED") &&
+    fixedRngSeed === undefined
+  ) {
+    matchState = { ...matchState, rngSeed: generateCryptoSeed() };
+  }
+
+  return { ok: true, lobby, matchState };
 }

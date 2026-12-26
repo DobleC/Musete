@@ -141,7 +141,12 @@ export function chooseBotActionForSeat(
   optimalParams: OptimalCpuParams = CALIBRATED_OPTIMAL_PARAMS,
   options?: BotExecutionOptions
 ): GameAction | null {
-  if (state.phase === "HAND_SHOWDOWN" || state.phase === "ORDAGO_SHOWDOWN" || state.phase === "GAME_FINISHED") {
+  if (
+    state.phase === "HAND_SHOWDOWN" ||
+    state.phase === "ORDAGO_SHOWDOWN" ||
+    state.phase === "GAME_FINISHED" ||
+    state.phase === "MATCH_FINISHED"
+  ) {
     return { type: "CONTINUE_AFTER_SHOWDOWN" };
   }
 
@@ -218,7 +223,12 @@ export function chooseBotActionForMatchState(
   optimalParams: OptimalCpuParams = CALIBRATED_OPTIMAL_PARAMS,
   options?: BotExecutionOptions
 ): GameAction | null {
-  if (state.phase === "HAND_SHOWDOWN" || state.phase === "ORDAGO_SHOWDOWN" || state.phase === "GAME_FINISHED") {
+  if (
+    state.phase === "HAND_SHOWDOWN" ||
+    state.phase === "ORDAGO_SHOWDOWN" ||
+    state.phase === "GAME_FINISHED" ||
+    state.phase === "MATCH_FINISHED"
+  ) {
     return { type: "CONTINUE_AFTER_SHOWDOWN" };
   }
 

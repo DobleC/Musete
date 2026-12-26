@@ -66,7 +66,7 @@ function playSingleVaca(seed, initialManoSeat, config, teamAProfile, teamBProfil
   let handsCount = 1;
   let steps = 0;
 
-  while (state.phase !== "MATCH_FINISHED") {
+  while (state.matchWinnerTeam === null) {
     steps++;
     if (steps > 6000) {
       throw new Error(`Simulation deadlock at seed=${seed}, phase=${state.phase}`);

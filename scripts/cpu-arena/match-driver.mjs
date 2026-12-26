@@ -73,6 +73,8 @@ export function playInstrumentedVaca({
         }
       }
 
+      if (state.matchWinnerTeam !== null) break;
+
       const contRes = applyGameAction(state, { type: "CONTINUE_AFTER_SHOWDOWN" });
       if (!contRes.ok) throw new Error(`CONTINUE_AFTER_SHOWDOWN failed: ${contRes.message}`);
       state = contRes.state;

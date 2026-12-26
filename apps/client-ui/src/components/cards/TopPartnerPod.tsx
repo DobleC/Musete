@@ -6,7 +6,7 @@ import {
 } from "@musete/mus-engine";
 import type { PublicSeatStatus, SeatOccupant } from "@musete/shared-protocol";
 import { WifiOff } from "lucide-react";
-import { AutomataSeatIcon, ManoCrownIcon } from "../icons/MusIcons.js";
+import { AutomataSeatIcon, ManoCrownIcon, PostreCupcakeIcon } from "../icons/MusIcons.js";
 import { RivalCardBackFan } from "../table/RivalCardBackFan.js";
 import {
   TableCoinCluster,
@@ -113,13 +113,15 @@ export function TopPartnerPod({
           <div className="mt-0.5 flex max-w-full items-center gap-1.5 whitespace-nowrap text-[10px] font-semibold leading-tight text-ivory-300 tabular-nums">
             <span className={`shrink-0 ${accentText}`}>Compañero</span>
             {isMano && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 font-bold text-ivory-100">
-                <ManoCrownIcon size={10} className="text-brass-300" /> Mano
+              <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-[var(--radius-tight)] border border-brass-300/65 bg-brass-500/20 px-1 py-0.5 font-bold leading-none text-ivory-100">
+                <ManoCrownIcon size={10} className="block text-brass-300" />
+                <span className="translate-y-[0.5px] leading-none">Mano</span>
               </span>
             )}
             {isPostre && (
-              <span className="shrink-0 rounded-[var(--radius-tight)] border border-wood-700 bg-wood-800 px-1 text-ivory-200">
-                Postre
+              <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-[var(--radius-tight)] border border-wood-700 bg-wood-800 px-1 py-0.5 leading-none text-ivory-200">
+                <PostreCupcakeIcon size={10} className="block text-ivory-300" />
+                <span className="translate-y-[0.5px] leading-none">Postre</span>
               </span>
             )}
             {seatStatus.pendingDiscardCount !== null && (

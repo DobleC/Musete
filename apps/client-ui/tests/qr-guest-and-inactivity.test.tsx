@@ -166,11 +166,12 @@ describe("Direct QR Web Guest Entry, Token Hygiene & 10-Min Room Inactivity", ()
     });
     expect(localStorage.getItem("musete.animationSpeed")).toBe("FAST");
 
-    // Match finishes -> HandShowdownModal shows "Vaca finalizada" without "Volver al inicio"
+    // Vaca finishes -> HandShowdownModal offers "Iniciar siguiente vaca" (never "Volver al inicio")
     const finishedState = {
       ...started.state,
-      phase: "MATCH_FINISHED" as const,
-      gamesWon: { TEAM_A: 3, TEAM_B: 0 },
+      phase: "ORDAGO_SHOWDOWN" as const,
+      gamesWon: { TEAM_A: 2, TEAM_B: 0 },
+      vacasWon: { TEAM_A: 1, TEAM_B: 0 },
       matchWinnerTeam: "TEAM_A" as const,
       hand: {
         ...started.state.hand!,
@@ -192,7 +193,8 @@ describe("Direct QR Web Guest Entry, Token Hygiene & 10-Min Room Inactivity", ()
       });
     });
 
-    expect(screen.getByTestId("hand-showdown-modal").textContent).toContain("Vaca finalizada");
+    expect(screen.getByTestId("hand-showdown-modal").textContent).toContain("Pareja A gana la vaca");
+    expect(screen.getByRole("button", { name: /Iniciar siguiente vaca/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Volver al inicio/i })).toBeNull();
 
     // When room closes, guest lands on QrGuestStatusScreen (not HomeScreen) and stops reconnecting

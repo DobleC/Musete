@@ -12,9 +12,9 @@ import {
 } from "@musete/mus-engine";
 import type { LobbyState } from "@musete/shared-protocol";
 import { useUiPreferencesStore } from "../../store/use-ui-preferences-store.js";
-import { ManoCrownIcon } from "../icons/MusIcons.js";
+import { ManoCrownIcon, PostreCupcakeIcon } from "../icons/MusIcons.js";
 import { SpanishCard } from "./SpanishCard.js";
-import { getSeatDisplayName } from "./table-helpers.js";
+import { getPostreSeat, getSeatDisplayName } from "./table-helpers.js";
 
 export interface ShowdownRevealedHandsGridProps {
   readonly revealedHands: SeatMap<PlayerHand>;
@@ -95,6 +95,7 @@ export function ShowdownRevealedHandsGrid({
           if (!cards) return null;
           const team = getTeamOfSeat(seat);
           const isMano = seat === manoSeat;
+          const isPostre = getPostreSeat(manoSeat) === seat;
           const handBadge = detectCastizoHandBadge(cards, config);
           const breakdownItems = buildHandBreakdownItems(cards, config);
           const badgeToneClass =
@@ -132,8 +133,15 @@ export function ShowdownRevealedHandsGrid({
                       </span>
                     )}
                     {isMano && (
-                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-[var(--radius-tight)] border border-brass-300/75 bg-brass-500/20 px-1 py-px text-[9px] font-bold text-ivory-100 lg:px-1.5 lg:py-0.5 lg:text-xs">
-                        <ManoCrownIcon size={11} className="text-brass-300" /> M
+                      <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-[var(--radius-tight)] border border-brass-300/75 bg-brass-500/20 px-1 py-0.5 text-[9px] font-bold leading-none text-ivory-100 lg:px-1.5 lg:text-xs">
+                        <ManoCrownIcon size={11} className="block text-brass-300" />
+                        <span className="translate-y-[0.5px] leading-none">M</span>
+                      </span>
+                    )}
+                    {isPostre && (
+                      <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-[var(--radius-tight)] border border-wood-700 bg-wood-900 px-1 py-0.5 text-[9px] font-semibold leading-none text-ivory-200 lg:px-1.5 lg:text-xs">
+                        <PostreCupcakeIcon size={11} className="block text-ivory-300" />
+                        <span className="translate-y-[0.5px] leading-none">P</span>
                       </span>
                     )}
                   </div>
