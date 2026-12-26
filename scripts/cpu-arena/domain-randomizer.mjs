@@ -6,7 +6,7 @@ export const COLOSSEUM_MASTER_SEED = 0x143f6a88;
 export const TRAINING_MASTER_SEED = 0x55a308d3;
 export const HOLDOUT_MASTER_SEED = 0x93198a2e;
 export const SIGNAL_SWEEP_MASTER_SEED = 0xd3707344;
-export const TRAINING_STRATA_COUNT = 16;
+export const TRAINING_STRATA_COUNT = 20;
 
 const DEFAULT_RIVALS = Object.freeze(["OPTIMA", "ESTANDAR", "PRUDENTE", "FAROLERO"]);
 const SWEEP_PROBS = [0.0, 0.1, 0.2, 0.25, 0.35, 0.5, 0.75];
@@ -174,22 +174,25 @@ export function buildTrainingStrataTasks(
     list.includes(n) ? n : list[idx % list.length]
   );
   const C = candidateProfile;
+  const socios = [farolero, prudente, estandar, optima];
   const templates = [
-    ["PURE_OPTIMA", "PURE_2V2", [C, C], () => [optima, optima]],
-    ["PURE_ESTANDAR", "PURE_2V2", [C, C], () => [estandar, estandar]],
-    ["PURE_PRUDENTE", "PURE_2V2", [C, C], () => [prudente, prudente]],
-    ["PURE_FAROLERO", "PURE_2V2", [C, C], () => [farolero, farolero]],
-    ["MIX_FAROLERO", "MIXED_2V2", [C, farolero], () => [optima, farolero]],
-    ["MIX_PRUDENTE", "MIXED_2V2", [C, prudente], () => [optima, prudente]],
-    ["MIX_ESTANDAR", "MIXED_2V2", [C, estandar], () => [optima, estandar]],
-    ["MIX_OPTIMA", "MIXED_2V2", [C, optima], (p) => (p % 2 === 0 ? [optima, farolero] : [estandar, prudente])],
+    ["PURE_EXTREMA_V1", "PURE_2V2", () => [C, C], () => ["EXTREMA_V1", "EXTREMA_V1"]],
+    ["PURE_OPTIMA", "PURE_2V2", () => [C, C], () => [optima, optima]],
+    ["PURE_ESTANDAR", "PURE_2V2", () => [C, C], () => [estandar, estandar]],
+    ["PURE_PRUDENTE", "PURE_2V2", () => [C, C], () => [prudente, prudente]],
+    ["PURE_FAROLERO", "PURE_2V2", () => [C, C], () => [farolero, farolero]],
+    ["MIX_EXTREMA_V1", "MIXED_2V2", (p) => [C, socios[p % 4]], (p) => ["EXTREMA_V1", socios[p % 4]]],
+    ["MIX_FAROLERO", "MIXED_2V2", () => [C, farolero], () => [optima, farolero]],
+    ["MIX_PRUDENTE", "MIXED_2V2", () => [C, prudente], () => [optima, prudente]],
+    ["MIX_ESTANDAR", "MIXED_2V2", () => [C, estandar], () => [optima, estandar]],
+    ["MIX_OPTIMA", "MIXED_2V2", () => [C, optima], (p) => (p % 2 === 0 ? ["EXTREMA_V1", farolero] : [estandar, prudente])],
   ];
   const [flagSalt, manoSalt, tasks] = [rng.nextInt(8), rng.nextInt(4), []];
 
   for (let pairIdx = 0; pairIdx < numPairsPerStratum; pairIdx++) {
     for (let s = 0; s < TRAINING_STRATA_COUNT; s++) {
-      const deckMode = s < 8 ? "8_REYES" : "4_REYES";
-      const [suffix, tableKind, teamA, teamBFn] = templates[s % 8];
+      const deckMode = s < 10 ? "8_REYES" : "4_REYES";
+      const [suffix, tableKind, teamAFn, teamBFn] = templates[s % 10];
       const castizoMask = (s * 3 + pairIdx * 5 + flagSalt) & 7;
       const config = Object.freeze({
         deckMode,
@@ -207,7 +210,7 @@ export function buildTrainingStrataTasks(
         matchSeed: drawPartitionedMatchSeed(rng, generationSeed), signalSeed: (rng.nextUint32() | 1) | 0,
         initialManoSeat: (s + pairIdx + manoSalt) % 4, config,
         interceptProb: Number((0.15 + rng.nextFloat() * 0.2).toFixed(4)),
-        teamA: [...teamA], teamB: teamBFn(pairIdx),
+        teamA: teamAFn(pairIdx), teamB: teamBFn(pairIdx),
       });
     }
   }

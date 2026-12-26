@@ -106,7 +106,11 @@ export function createInitialTableMemory(viewerSeat: SeatIndex): PublicTableMemo
   };
 }
 
-export function getPosteriorSeatProfile(memory: PublicTableMemory, seat: SeatIndex): PosteriorSeatProfile {
+export function getPosteriorSeatProfile(
+  memory: PublicTableMemory,
+  seat: SeatIndex,
+  fastAdapt = true
+): PosteriorSeatProfile {
   const s = memory.seats[seat];
   const totalObs = s.musOpportunities + s.noBetOpportunities + s.defensesFaced + 2 * s.showdownBetsObserved;
   return {
@@ -114,7 +118,7 @@ export function getPosteriorSeatProfile(memory: PublicTableMemory, seat: SeatInd
     aggrRate: (s.betOpens + 6 * 0.32) / (s.noBetOpportunities + 6),
     foldRate: (s.foldsToBet + 6 * 0.74) / (s.defensesFaced + 6),
     bluffRate: (s.showdownLightBetsObserved + 4 * 0.12) / (s.showdownBetsObserved + 4),
-    sampleWeight: totalObs / (totalObs + 14),
+    sampleWeight: totalObs / (totalObs + (fastAdapt ? 10 : 14)),
   };
 }
 

@@ -7,23 +7,42 @@ import { loadMusEngine } from "./ts-loader-hook.mjs";
 
 const engine = await loadMusEngine();
 const {
-  CALIBRATED_EXTREME_PARAMS, CALIBRATED_OPTIMAL_PARAMS, applyGameAction, chooseBotActionForSeat,
-  chooseBotSignalForSeat, createInitialTableMemory, createMatch, getEligibleMusSpeakers,
-  getSpeakingOrder, recordPublicMatchTransition, shouldAttemptSignalInterception,
+  CALIBRATED_EXTREME_PARAMS, CALIBRATED_OPTIMAL_PARAMS, LEGACY_EXTREME_V1_PARAMS, applyGameAction,
+  chooseBotActionForSeat, chooseBotSignalForSeat, createInitialTableMemory, createMatch,
+  getEligibleMusSpeakers, getPartnerSeat, getSpeakingOrder, recordPublicMatchTransition, shouldAttemptSignalInterception,
 } = engine;
 
 const SHOWDOWN_PHASES = new Set(["HAND_SHOWDOWN", "ORDAGO_SHOWDOWN", "GAME_FINISHED"]);
+
+function toEngineProfile(profile) {
+  return profile === "EXTREMA_V1" ? "EXTREMA" : profile;
+}
+
+function resolveExtremeParamsForProfile(profile, candidateExtremeParams) {
+  if (profile === "EXTREMA_V1") return LEGACY_EXTREME_V1_PARAMS;
+  return profile === "EXTREMA" ? candidateExtremeParams : undefined;
+}
 
 function updateAllMemories(memories, state, events) {
   for (let s = 0; s < 4; s++) memories[s] = recordPublicMatchTransition(memories[s], state, events);
 }
 
-function resolveActingSeat(state) {
+function resolveActingSeat(state, memories, humanProxyFlags) {
   const hand = state.hand;
   if (!hand) return null;
   if (state.phase === "DISCARD") return getSpeakingOrder(hand.manoSeat).find((s) => hand.pendingDiscards[s] === null) ?? null;
   if (state.phase === "SPEAK_MUS") {
-    return hand.activeSeat ?? getEligibleMusSpeakers(hand.manoSeat, hand.musCorridoActive, hand.musResponses, hand.peretePrioritySeats)[0] ?? null;
+    const eligible = getEligibleMusSpeakers(hand.manoSeat, hand.musCorridoActive, hand.musResponses, hand.peretePrioritySeats);
+    if (!hand.musCorridoActive && humanProxyFlags && eligible.length > 1) {
+      const ready = eligible.find((s) => {
+        if (humanProxyFlags[s]) return true;
+        const p = getPartnerSeat(s);
+        if (!humanProxyFlags[p] || !eligible.includes(p) || hand.musResponses[p] !== null) return true;
+        return Boolean(memories[s].emittedSignalBySeatInRound[p] || state.lastSignal?.fromSeat === p);
+      });
+      if (ready !== undefined) return ready;
+    }
+    return hand.activeSeat !== null && eligible.includes(hand.activeSeat) ? hand.activeSeat : (eligible[0] ?? null);
   }
   return hand.activeSeat;
 }
@@ -33,7 +52,7 @@ function resolveActingSeat(state) {
  * instances and an independent PRNG stream for signal emission and stochastic interception.
  */
 export function playInstrumentedVaca({
-  matchSeed, signalSeed = 1, initialManoSeat = 0, config, interceptProb, seatProfiles,
+  matchSeed, signalSeed = 1, initialManoSeat = 0, config, interceptProb, seatProfiles, humanProxyFlags = null,
   extremeParams = CALIBRATED_EXTREME_PARAMS, optimalParams = CALIBRATED_OPTIMAL_PARAMS,
   collectTelemetry = false, telemetryBucket = null,
 }) {
@@ -88,16 +107,17 @@ export function playInstrumentedVaca({
       continue;
     }
 
-    const seat = resolveActingSeat(state);
+    const seat = resolveActingSeat(state, memories, humanProxyFlags);
     if (seat === null) throw new Error(`No acting seat found in phase ${state.phase}`);
     const [hand, profile] = [state.hand, seatProfiles[seat]];
-    const seatExtremeParams = profile === "EXTREMA" ? extremeParams : undefined;
+    const engineProfile = toEngineProfile(profile);
+    const seatExtremeParams = resolveExtremeParamsForProfile(profile, extremeParams);
 
     if (
       state.phase === "SPEAK_MUS" && state.config.signalsMode === "DIGITAL_TACTIL" &&
       !hand.signalsProhibited && !hand.musCorridoActive && !memories[seat].emittedSignalBySeatInRound[seat]
     ) {
-      const sigAction = chooseBotSignalForSeat(state, seat, profile, memories[seat], seatExtremeParams, sigRng.nextUint32() | 0);
+      const sigAction = chooseBotSignalForSeat(state, seat, engineProfile, memories[seat], seatExtremeParams, sigRng.nextUint32() | 0);
       if (recordTel) recordSignalAttemptTelemetry(telemetryBucket, tracker, engine, state, seat, profile, sigAction);
 
       if (sigAction) {
@@ -110,7 +130,7 @@ export function playInstrumentedVaca({
         for (const r of [(seat + 1) % 4, (seat + 3) % 4]) {
           const u = sigRng.nextFloat();
           const canIntercept = state.lastSignal !== null && state.lastSignal.interceptedBySeat === null;
-          if (shouldAttemptSignalInterception({ viewerSeat: r, signalFromSeat: seat, canIntercept, profile: seatProfiles[r], randomUnit: u, overrideProb: interceptProb })) {
+          if (shouldAttemptSignalInterception({ viewerSeat: r, signalFromSeat: seat, canIntercept, profile: toEngineProfile(seatProfiles[r]), randomUnit: u, overrideProb: interceptProb })) {
             const intRes = applyGameAction(state, { type: "INTERCEPT_SIGNAL", seat: r });
             if (!intRes.ok) throw new Error(`INTERCEPT_SIGNAL failed: ${intRes.errorCode} ${intRes.message}`);
             state = intRes.state;
@@ -119,13 +139,17 @@ export function playInstrumentedVaca({
             if (recordTel) recordSignalInterceptedTelemetry(telemetryBucket, tracker, state, seat, profile);
           }
         }
+        if (caughtBy === null && state.lastSignal) {
+          state = { ...state, lastSignal: null };
+        }
         if (hand1Trace && state.gameNumber === 1 && state.hand?.handNumber === 1) {
           hand1Trace.signals.push({ seat, profile, signal: sigAction.signal, caughtBy });
         }
+        continue;
       }
     }
 
-    const action = chooseBotActionForSeat(state, seat, profile, optimalParams, { extremeParams: seatExtremeParams, tableMemory: memories[seat] });
+    const action = chooseBotActionForSeat(state, seat, engineProfile, optimalParams, { extremeParams: seatExtremeParams, tableMemory: memories[seat] });
     if (!action) throw new Error(`Null bot action returned for seat ${seat} (${profile}) in phase ${state.phase}`);
 
     if (recordTel) {
@@ -164,9 +188,10 @@ export function playInstrumentedVaca({
  */
 export function playMirroredPair(task, options = {}) {
   const { teamA, teamB } = task;
+  const humanProxyFlags = task.tableKind === "MIXED_2V2" ? [false, false, true, true] : null;
   const baseArgs = {
     matchSeed: task.matchSeed, signalSeed: task.signalSeed, initialManoSeat: task.initialManoSeat,
-    config: task.config, interceptProb: task.interceptProb, extremeParams: options.extremeParams,
+    config: task.config, interceptProb: task.interceptProb, humanProxyFlags, extremeParams: options.extremeParams,
     optimalParams: options.optimalParams, collectTelemetry: options.collectTelemetry === true,
     telemetryBucket: options.telemetryBucket ?? null,
   };

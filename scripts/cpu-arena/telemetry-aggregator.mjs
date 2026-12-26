@@ -37,8 +37,7 @@ export function recordSignalAttemptTelemetry(bucket, tracker, engine, state, sea
   if (!sigAction) return;
   rec.emitted += 1;
   rec.byCode[sigAction.signal] = (rec.byCode[sigAction.signal] ?? 0) + 1;
-  const truth = engine.detectTruthfulHandSignal(hand.hands[seat], state.config);
-  if (truth && truth.signal === sigAction.signal) rec.truthful += 1; else rec.deceptive += 1;
+  if (engine.isSignalValidForHand(hand.hands[seat], sigAction.signal, state.config)) rec.truthful += 1; else rec.deceptive += 1;
   tracker.signalStatus[seat] = "EMITTED_CLEAN";
 }
 

@@ -1,5 +1,5 @@
 import type { LanceId, SeatIndex, SignalCode } from "../types/state.types.js";
-import { getOpposingTeam, getPartnerSeat, getSpeakingOrder, getTeamOfSeat } from "../core/turn-order.js";
+import { getOpposingTeam, getPartnerSeat, getSeatPrecedenceIndex, getSpeakingOrder, getTeamOfSeat } from "../core/turn-order.js";
 import { getEffectiveRank } from "../evaluators/card-ranks.js";
 import type { BotTurnView } from "./bot-types.js";
 import { CALIBRATED_EXTREME_PARAMS, type ExtremeCpuParams } from "./extreme-params.js";
@@ -25,7 +25,7 @@ const DEFAULT_PROFILE: PosteriorSeatProfile = {
 };
 
 interface RivalBucketProbs {
-  readonly pSN: number; readonly pTN: number; readonly pSC: number; readonly pSA: number; readonly pTA: number;
+  readonly pSN: number; readonly pTN: number; readonly pSC: number; readonly pTC: number; readonly pSA: number; readonly pTA: number;
 }
 
 const BUCKET_CACHE = new Map<string, RivalBucketProbs>();
@@ -77,7 +77,7 @@ function evalExtremeRivalBucket(
   }
 
   const is4R = view.config.deckMode === "4_REYES";
-  let totNorm = 0, strictNorm = 0, tieNorm = 0, totChk = 0, strictChk = 0, totAtt = 0, strictAtt = 0, tieAtt = 0;
+  let totNorm = 0, strictNorm = 0, tieNorm = 0, totChk = 0, strictChk = 0, tieChk = 0, totAtt = 0, strictAtt = 0, tieAtt = 0;
   for (const h of getHandUniverse(view.config)) {
     if ((lance === "PARES" && !h.hasPares) || (lance === "JUEGO" && !h.hasJuego) || (lance === "PUNTO" && h.hasJuego)) continue;
     if (paresFilter !== null && h.hasPares !== paresFilter) continue;
@@ -103,26 +103,50 @@ function evalExtremeRivalBucket(
 
     totNorm += w; totChk += wChk; totAtt += wAtt;
     if (myKey > hKey) { strictNorm += w; strictChk += wChk; strictAtt += wAtt; }
-    if (myKey >= hKey) { tieNorm += w; tieAtt += wAtt; }
+    if (myKey >= hKey) { tieNorm += w; tieChk += wChk; tieAtt += wAtt; }
   }
 
   const res: RivalBucketProbs = totNorm <= 0
-    ? { pSN: 0.5, pTN: 0.5, pSC: 0.5, pSA: 0.5, pTA: 0.5 }
-    : { pSN: strictNorm / totNorm, pTN: tieNorm / totNorm, pSC: totChk > 0 ? strictChk / totChk : strictNorm / totNorm, pSA: totAtt > 0 ? strictAtt / totAtt : strictNorm / totNorm, pTA: totAtt > 0 ? tieAtt / totAtt : tieNorm / totNorm };
+    ? { pSN: 0.5, pTN: 0.5, pSC: 0.5, pTC: 0.5, pSA: 0.5, pTA: 0.5 }
+    : {
+      pSN: strictNorm / totNorm, pTN: tieNorm / totNorm,
+      pSC: totChk > 0 ? strictChk / totChk : strictNorm / totNorm,
+      pTC: totChk > 0 ? tieChk / totChk : tieNorm / totNorm,
+      pSA: totAtt > 0 ? strictAtt / totAtt : strictNorm / totNorm,
+      pTA: totAtt > 0 ? tieAtt / totAtt : tieNorm / totNorm,
+    };
   if (cacheKey) { if (BUCKET_CACHE.size >= 32768) BUCKET_CACHE.clear(); BUCKET_CACHE.set(cacheKey, res); }
   return res;
 }
 
-function combineBuckets(b0: RivalBucketProbs, b1: RivalBucketProbs, cnt: number, ahead: number, behind: number, betInt: number): number {
-  if (cnt === 1) return ahead === 1 ? (betInt <= 0 ? b0.pSC : b0.pSA) : (betInt <= 0 ? b0.pTN : b0.pTA);
-  if (betInt <= 0) return ahead === 2 ? b0.pSC * b1.pSC : behind === 2 ? b0.pTN * b1.pTN : b0.pSC * b1.pTN;
-  if (ahead === 2) return 0.5 * (b0.pSA * b1.pSN + b0.pSN * b1.pSA);
-  if (behind === 2) return 0.5 * (b0.pTA * b1.pTN + b0.pTN * b1.pTA);
-  return 0.5 * (b0.pSA * b1.pTN + b0.pSN * b1.pTA);
+interface V2CombineMeta {
+  readonly c0: boolean; readonly w0: boolean; readonly c1: boolean; readonly w1: boolean;
+  readonly a0: boolean; readonly a1: boolean; readonly r0ChkBeforeAtt: boolean; readonly r1ChkBeforeAtt: boolean;
+}
+
+function combineBuckets(
+  b0: RivalBucketProbs, b1: RivalBucketProbs, cnt: number, ahead: number, behind: number, betInt: number, v2?: V2CombineMeta
+): number {
+  if (!v2) {
+    if (cnt === 1) return ahead === 1 ? (betInt <= 0 ? b0.pSC : b0.pSA) : (betInt <= 0 ? b0.pTN : b0.pTA);
+    if (betInt <= 0) return ahead === 2 ? b0.pSC * b1.pSC : behind === 2 ? b0.pTN * b1.pTN : b0.pSC * b1.pTN;
+    if (ahead === 2) return 0.5 * (b0.pSA * b1.pSN + b0.pSN * b1.pSA);
+    if (behind === 2) return 0.5 * (b0.pTA * b1.pTN + b0.pTN * b1.pTA);
+    return 0.5 * (b0.pSA * b1.pTN + b0.pSN * b1.pTA);
+  }
+  const chk0 = v2.c0 ? (v2.w0 ? b0.pSC : b0.pTC) : (v2.w0 ? b0.pSN : b0.pTN);
+  const att0 = v2.w0 ? b0.pSA : b0.pTA;
+  if (cnt === 1) return betInt <= 0 ? chk0 : att0;
+  const chk1 = v2.c1 ? (v2.w1 ? b1.pSC : b1.pTC) : (v2.w1 ? b1.pSN : b1.pTN);
+  if (betInt <= 0) return chk0 * chk1;
+  const norm0 = v2.w0 ? b0.pSN : b0.pTN, norm1 = v2.w1 ? b1.pSN : b1.pTN, att1 = v2.w1 ? b1.pSA : b1.pTA;
+  if (v2.a0 && !v2.a1) return att0 * (v2.r1ChkBeforeAtt ? (v2.w1 ? b1.pSC : b1.pTC) : norm1);
+  if (v2.a1 && !v2.a0) return (v2.r0ChkBeforeAtt ? (v2.w0 ? b0.pSC : b0.pTC) : norm0) * att1;
+  return 0.5 * (att0 * norm1 + norm0 * att1);
 }
 
 function applyCalibratedPartnerBoost(
-  soloEq: number, view: BotTurnView, lance: LanceId, pSeat: SeatIndex, pEligible: boolean, betIntensity: number
+  soloEq: number, view: BotTurnView, lance: LanceId, pSeat: SeatIndex, pEligible: boolean, betIntensity: number, isV1: boolean
 ): number {
   if (!pEligible || !view.partnerSignal) return soloEq;
   const betting = view.currentBetting;
@@ -131,14 +155,15 @@ function applyCalibratedPartnerBoost(
 
   const sig = view.partnerSignal;
   const is4R = view.config.deckMode === "4_REYES";
+  const pManoBonus = !isV1 && getSeatPrecedenceIndex(pSeat, view.manoSeat ?? 0) === 0 ? 0.05 : 0;
   let baseEq = 0;
   if (
     (lance === "GRANDE" && sig === "TRES_REYES") || (lance === "CHICA" && sig === "TRES_ASES") ||
     (lance === "PARES" && sig === "DUPLES") || (lance === "JUEGO" && sig === "TREINTA_Y_UNA") ||
     (lance === "PUNTO" && sig === "TREINTA_PUNTO")
-  ) baseEq = betting?.status === "AWAITING_ORDAGO_DEFENSE" && !is4R && (lance === "GRANDE" || lance === "CHICA") ? 0.74 : 0.88;
+  ) baseEq = (betting?.status === "AWAITING_ORDAGO_DEFENSE" && !is4R && (lance === "GRANDE" || lance === "CHICA") ? 0.74 : 0.88) + pManoBonus;
   else if ((lance === "GRANDE" && sig === "DOS_REYES") || (lance === "CHICA" && sig === "DOS_ASES")) {
-    baseEq = betting?.status === "AWAITING_ORDAGO_DEFENSE" ? 0.25 : is4R ? 0.74 : betIntensity > 0 ? 0.58 : 0.68;
+    baseEq = (betting?.status === "AWAITING_ORDAGO_DEFENSE" ? 0.25 : is4R ? 0.74 : betIntensity > 0 ? 0.58 : 0.68) + pManoBonus;
   } else if (lance === "PARES" && (sig === "MEDIAS" || sig === "TRES_REYES" || sig === "TRES_ASES")) {
     baseEq = betting?.status === "AWAITING_ORDAGO_DEFENSE" ? 0.55 : 0.72;
   } else if (lance === "JUEGO" && sig === "TRES_REYES") {
@@ -146,7 +171,7 @@ function applyCalibratedPartnerBoost(
   }
   if (baseEq <= 0) return soloEq;
 
-  const effPartner = baseEq * (partnerAlreadyFolded ? 0.72 : 1);
+  const effPartner = Math.min(0.95, baseEq) * (partnerAlreadyFolded ? 0.72 : 1);
   return Math.max(effPartner, 1 - (1 - soloEq) * (1 - effPartner * 0.42));
 }
 
@@ -180,13 +205,19 @@ export function computeExtremeLanceEquity(
   const cnt = rivalSeats.length;
   if (cnt === 0) return { equity: 1, soloEquity: 1, allRivalsChecked: true, eligibleRivalCount: 0, avgRivalFoldRate: 0.74, avgRivalAggrRate: 0.32, avgRivalBluffRate: 0.12, avgRivalSampleWeight: 0 };
 
+  const isV1 = params.legacyV1 === true;
+  const manoSeat = view.manoSeat ?? 0;
+  const myPrec = getSeatPrecedenceIndex(view.seat, manoSeat);
   const [r0Seat, r1Seat] = [rivalSeats[0]!, rivalSeats[1] ?? rivalSeats[0]!];
-  const r0Prof = view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, r0Seat) : DEFAULT_PROFILE;
-  const r1Prof = cnt > 1 && view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, r1Seat) : r0Prof;
+  const r0Prof = view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, r0Seat, !isV1) : DEFAULT_PROFILE;
+  const r1Prof = cnt > 1 && view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, r1Seat, !isV1) : r0Prof;
+  const lanceAtt = !isV1 && betIntensity > 0 ? (view.tableMemory?.activeHandAttackers[lance] ?? []) : [];
+  const a0 = lanceAtt.includes(r0Seat), a1 = cnt > 1 && lanceAtt.includes(r1Seat);
+  const focusR0 = a0 && !a1, focusR1 = a1 && !a0;
   const avgRivalFoldRate = cnt === 1 ? r0Prof.foldRate : 0.5 * (r0Prof.foldRate + r1Prof.foldRate);
-  const avgRivalAggrRate = cnt === 1 ? r0Prof.aggrRate : 0.5 * (r0Prof.aggrRate + r1Prof.aggrRate);
-  const avgRivalBluffRate = cnt === 1 ? r0Prof.bluffRate : 0.5 * (r0Prof.bluffRate + r1Prof.bluffRate);
-  const avgRivalSampleWeight = cnt === 1 ? r0Prof.sampleWeight : 0.5 * (r0Prof.sampleWeight + r1Prof.sampleWeight);
+  const avgRivalAggrRate = cnt === 1 || focusR0 ? r0Prof.aggrRate : focusR1 ? r1Prof.aggrRate : 0.5 * (r0Prof.aggrRate + r1Prof.aggrRate);
+  const avgRivalBluffRate = cnt === 1 || focusR0 ? r0Prof.bluffRate : focusR1 ? r1Prof.bluffRate : 0.5 * (r0Prof.bluffRate + r1Prof.bluffRate);
+  const avgRivalSampleWeight = cnt === 1 || focusR0 ? r0Prof.sampleWeight : focusR1 ? r1Prof.sampleWeight : 0.5 * (r0Prof.sampleWeight + r1Prof.sampleWeight);
 
   const rem = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   for (const r of DISTINCT_RANKS_4) rem[r] = baseDeckCount(r, view.config.deckMode);
@@ -211,15 +242,24 @@ export function computeExtremeLanceEquity(
   const evalFor = (deckRem: readonly number[], prof: PosteriorSeatProfile, pFilt: boolean | null, dSig: SignalCode | null, cacheOk: boolean): RivalBucketProbs =>
     evalExtremeRivalBucket(view, lance, params, betIntensity, discardRounds, grandeSignalMode, myEnc, myKey, deckRem, pFilt, prof, dSig, falseEps, cacheOk);
 
+  const [idx0, idx1] = [eligible.indexOf(r0Seat), eligible.indexOf(r1Seat)];
+  const v2Meta: V2CombineMeta | undefined = isV1 ? undefined : {
+    c0: idx0 < myIdx, w0: getSeatPrecedenceIndex(r0Seat, manoSeat) < myPrec,
+    c1: idx1 < myIdx, w1: getSeatPrecedenceIndex(r1Seat, manoSeat) < myPrec,
+    a0, a1, r0ChkBeforeAtt: focusR1 && idx0 < idx1, r1ChkBeforeAtt: focusR0 && idx1 < idx0,
+  };
+  const comb = (b0: RivalBucketProbs, b1: RivalBucketProbs, n: number): number =>
+    combineBuckets(b0, b1, n, ahead, behind, betIntensity, v2Meta);
+
   let soloEquity: number;
   if (sig === null) {
     const b0 = evalFor(rem, r0Prof, r0Pares, null, true);
     const sameProf = cnt === 1 || (r0Pares === r1Pares && Math.abs(r0Prof.aggrRate - r1Prof.aggrRate) < 1e-3 && Math.abs(r0Prof.bluffRate - r1Prof.bluffRate) < 1e-3);
-    soloEquity = combineBuckets(b0, sameProf ? b0 : evalFor(rem, r1Prof, r1Pares, null, true), cnt, ahead, behind, betIntensity);
+    soloEquity = comb(b0, sameProf ? b0 : evalFor(rem, r1Prof, r1Pares, null, true), cnt);
   } else if (sigSeat !== null && rivalSeats.includes(sigSeat)) {
     const b0 = evalFor(sigSeat === r0Seat ? rem : remSpill, r0Prof, r0Pares, sigSeat === r0Seat ? sig : null, false);
     const b1 = cnt === 1 ? b0 : evalFor(sigSeat === r1Seat ? rem : remSpill, r1Prof, r1Pares, sigSeat === r1Seat ? sig : null, false);
-    soloEquity = combineBuckets(b0, b1, cnt, ahead, behind, betIntensity);
+    soloEquity = comb(b0, b1, cnt);
   } else {
     const nonEligDeclaredOut =
       sigSeat !== null &&
@@ -228,21 +268,21 @@ export function computeExtremeLanceEquity(
     if (nonEligDeclaredOut) {
       const b0 = evalFor(remSpill, r0Prof, r0Pares, null, false);
       const b1 = cnt === 1 ? b0 : evalFor(remSpill, r1Prof, r1Pares, null, false);
-      soloEquity = combineBuckets(b0, b1, cnt, ahead, behind, betIntensity);
+      soloEquity = comb(b0, b1, cnt);
     } else if (cnt === 1) {
       const b0 = evalFor(rem, r0Prof, r0Pares, sig, false);
-      soloEquity = combineBuckets(b0, b0, 1, ahead, behind, betIntensity);
+      soloEquity = comb(b0, b0, 1);
     } else {
       const b0Sig = evalFor(rem, r0Prof, r0Pares, sig, false), b1Spill = evalFor(remSpill, r1Prof, r1Pares, null, false);
       const b0Spill = evalFor(remSpill, r0Prof, r0Pares, null, false), b1Sig = evalFor(rem, r1Prof, r1Pares, sig, false);
-      soloEquity = 0.5 * combineBuckets(b0Sig, b1Spill, 2, ahead, behind, betIntensity) + 0.5 * combineBuckets(b0Spill, b1Sig, 2, ahead, behind, betIntensity);
+      soloEquity = 0.5 * comb(b0Sig, b1Spill, 2) + 0.5 * comb(b0Spill, b1Sig, 2);
     }
   }
 
   const partnerSeat = getPartnerSeat(view.seat);
   const partnerEligible = eligible.includes(partnerSeat);
-  let equity = applyCalibratedPartnerBoost(soloEquity, view, lance, partnerSeat, partnerEligible, betIntensity);
-  if (betIntensity > 0 && partnerEligible && betting?.defendingResponses[partnerSeat] === "NO_QUIERO") {
+  let equity = applyCalibratedPartnerBoost(soloEquity, view, lance, partnerSeat, partnerEligible, betIntensity, isV1);
+  if (betIntensity > 0 && partnerEligible && betting?.defendingResponses[partnerSeat] === "NO_QUIERO" && (isV1 || view.partnerSignal !== "CIEGO")) {
     equity = 1 - (1 - equity) * 0.95;
     soloEquity = 1 - (1 - soloEquity) * 0.95;
   }

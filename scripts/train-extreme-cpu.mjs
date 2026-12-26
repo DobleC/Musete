@@ -62,6 +62,12 @@ function printExecutiveSummary(colosseum, holdout, sweep) {
     for (const r of holdout.elo.global.ranking) {
       console.log(`  ${r.profile.padEnd(10)} Elo ${r.elo.toFixed(1)} [${r.ci95Low.toFixed(1)}, ${r.ci95High.toFixed(1)}] | W=${(r.vacaWinRate * 100).toFixed(2)}%`);
     }
+    if (holdout.eloWithV1?.global?.ranking) {
+      console.log("\n--- Out-of-Sample 6-Way Elo Including EXTREMA_V1 (ESTANDAR = 1500) ---");
+      for (const r of holdout.eloWithV1.global.ranking) {
+        console.log(`  ${r.profile.padEnd(12)} Elo ${r.elo.toFixed(1)} [${r.ci95Low.toFixed(1)}, ${r.ci95High.toFixed(1)}] | W=${(r.vacaWinRate * 100).toFixed(2)}%`);
+      }
+    }
     console.log("\n--- EXTREMA Pure 2v2 & Mixed-Partner Holdout Headlines ---");
     for (const [label, s] of Object.entries(holdout.extremaHeadline)) {
       console.log(
@@ -113,7 +119,7 @@ async function main() {
 
     let activeEvalVector = null;
     if (mode === "all" || mode === "train") {
-      console.log("\n[Stage 2] Running Antithetic Sep-CEM Minimax-CVaR Evolution (32 parameters x 16 strata)...");
+      console.log("\n[Stage 2] Running Antithetic Sep-CEM Minimax-CVaR Co-Evolution (32 parameters x 20 strata incl. EXTREMA_V1)...");
       const trained = await runEvolutionStage(pool, engine, { isQuick });
       evolution = trained.evolutionArtifact;
       bestParams = trained.bestParamsArtifact;

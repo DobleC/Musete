@@ -114,6 +114,7 @@ export {
 export {
   CALIBRATED_EXTREME_PARAMS,
   EXTREME_PARAM_SPECS,
+  LEGACY_EXTREME_V1_PARAMS,
   extremeParamsToVector,
   paramsToVector,
   vectorToExtremeParams,

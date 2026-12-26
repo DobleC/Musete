@@ -35,13 +35,14 @@ export interface ExtremeCpuParams {
   readonly adaptTightRespectGain: number;
   readonly partnerCompensationGain: number;
 
-  // Block D — Information Warfare: Signals & Interception (6)
+  // Block D — Information Warfare, Cutter Tax & Tempo (6)
   readonly signalEmitMinUtility: number;
   readonly manoSilencePenalty: number;
-  readonly deceptiveSignalFreq: number;
+  readonly cutterGrandeOutPosTax: number;
   readonly cazaExploitConfidence: number;
   readonly partnerBaitBetFreq: number;
   readonly score30TempoScale: number;
+  readonly legacyV1?: boolean | undefined;
 }
 
 export interface ExtremeParamSpec {
@@ -52,45 +53,45 @@ export interface ExtremeParamSpec {
 }
 
 export const EXTREME_PARAM_SPECS: readonly ExtremeParamSpec[] = [
-  // Block A (0..9)
-  { key: "cutMano8R", min: 1.40, max: 3.50, init: 2.32 },
-  { key: "cutPostre8R", min: 1.80, max: 4.10, init: 2.84 },
-  { key: "cutMano4R", min: 1.40, max: 3.60, init: 2.44 },
-  { key: "cutPostre4R", min: 1.80, max: 4.20, init: 2.96 },
-  { key: "cutCorridoOffset", min: -0.60, max: 0.80, init: 0.12 },
-  { key: "corridoRoundDecay", min: 0.00, max: 0.65, init: 0.26 },
-  { key: "drawUpgradeDiscount8R", min: 0.10, max: 0.90, init: 0.44 },
-  { key: "drawUpgradeDiscount4R", min: 0.05, max: 0.85, init: 0.36 },
-  { key: "musNegroTrapProb", min: 0.00, max: 0.35, init: 0.04 },
-  { key: "partnerMusRespect", min: 0.00, max: 0.90, init: 0.28 },
+  // Block A (0..9) — init = EXTREMA v1 baseline
+  { key: "cutMano8R", min: 1.40, max: 3.50, init: 1.8794 },
+  { key: "cutPostre8R", min: 1.80, max: 4.10, init: 2.4867 },
+  { key: "cutMano4R", min: 1.40, max: 3.60, init: 1.9521 },
+  { key: "cutPostre4R", min: 1.80, max: 4.20, init: 2.9045 },
+  { key: "cutCorridoOffset", min: -0.60, max: 0.80, init: 0.2092 },
+  { key: "corridoRoundDecay", min: 0.00, max: 0.65, init: 0.2022 },
+  { key: "drawUpgradeDiscount8R", min: 0.10, max: 0.90, init: 0.3026 },
+  { key: "drawUpgradeDiscount4R", min: 0.05, max: 0.85, init: 0.1117 },
+  { key: "musNegroTrapProb", min: 0.00, max: 0.35, init: 0.0644 },
+  { key: "partnerMusRespect", min: 0.00, max: 0.90, init: 0.2270 },
 
   // Block B (10..19)
-  { key: "openValueEdge8R", min: 0.48, max: 0.80, init: 0.61 },
-  { key: "openValueEdge4R", min: 0.46, max: 0.78, init: 0.59 },
-  { key: "postCheckStealEdge", min: 0.34, max: 0.68, init: 0.47 },
-  { key: "bluffRateBase", min: 0.00, max: 0.35, init: 0.11 },
-  { key: "callMarginBase", min: -0.06, max: 0.18, init: 0.04 },
-  { key: "firstDefenderDeferMargin", min: 0.00, max: 0.28, init: 0.13 },
-  { key: "reenvidoEdge", min: 0.68, max: 0.96, init: 0.82 },
-  { key: "ordagoAttackWinProb", min: 0.74, max: 0.99, init: 0.89 },
-  { key: "ordagoCallWinProb", min: 0.55, max: 0.94, init: 0.78 },
-  { key: "endgameDesperationBoost", min: 0.00, max: 0.45, init: 0.18 },
+  { key: "openValueEdge8R", min: 0.48, max: 0.80, init: 0.6297 },
+  { key: "openValueEdge4R", min: 0.42, max: 0.78, init: 0.4799 },
+  { key: "postCheckStealEdge", min: 0.34, max: 0.68, init: 0.4436 },
+  { key: "bluffRateBase", min: 0.00, max: 0.35, init: 0.1087 },
+  { key: "callMarginBase", min: -0.06, max: 0.18, init: 0.1374 },
+  { key: "firstDefenderDeferMargin", min: 0.00, max: 0.28, init: 0.1132 },
+  { key: "reenvidoEdge", min: 0.68, max: 0.96, init: 0.8164 },
+  { key: "ordagoAttackWinProb", min: 0.74, max: 0.99, init: 0.9072 },
+  { key: "ordagoCallWinProb", min: 0.55, max: 0.94, init: 0.8731 },
+  { key: "endgameDesperationBoost", min: 0.00, max: 0.45, init: 0.2482 },
 
   // Block C (20..25)
-  { key: "baseRivalBetSkew", min: 1.00, max: 4.20, init: 2.35 },
-  { key: "baseRivalPassCap", min: 0.20, max: 0.90, init: 0.58 },
-  { key: "adaptBluffCatchGain", min: 0.00, max: 0.80, init: 0.34 },
-  { key: "adaptFoldExploitGain", min: 0.00, max: 0.80, init: 0.32 },
-  { key: "adaptTightRespectGain", min: 0.00, max: 0.80, init: 0.30 },
-  { key: "partnerCompensationGain", min: 0.00, max: 0.60, init: 0.24 },
+  { key: "baseRivalBetSkew", min: 1.20, max: 4.80, init: 4.1713 },
+  { key: "baseRivalPassCap", min: 0.20, max: 0.90, init: 0.3022 },
+  { key: "adaptBluffCatchGain", min: 0.00, max: 0.80, init: 0.3442 },
+  { key: "adaptFoldExploitGain", min: 0.00, max: 0.80, init: 0.4270 },
+  { key: "adaptTightRespectGain", min: 0.00, max: 0.80, init: 0.5426 },
+  { key: "partnerCompensationGain", min: 0.00, max: 0.60, init: 0.1544 },
 
   // Block D (26..31)
-  { key: "signalEmitMinUtility", min: 0.05, max: 0.85, init: 0.32 },
-  { key: "manoSilencePenalty", min: 0.00, max: 0.95, init: 0.45 },
-  { key: "deceptiveSignalFreq", min: 0.00, max: 0.25, init: 0.04 },
-  { key: "cazaExploitConfidence", min: 0.30, max: 1.00, init: 0.86 },
-  { key: "partnerBaitBetFreq", min: 0.00, max: 0.75, init: 0.38 },
-  { key: "score30TempoScale", min: 0.80, max: 1.35, init: 1.06 },
+  { key: "signalEmitMinUtility", min: 0.05, max: 0.85, init: 0.3063 },
+  { key: "manoSilencePenalty", min: 0.00, max: 0.95, init: 0.7371 },
+  { key: "cutterGrandeOutPosTax", min: 0.00, max: 0.55, init: 0.0000 },
+  { key: "cazaExploitConfidence", min: 0.35, max: 1.35, init: 0.9360 },
+  { key: "partnerBaitBetFreq", min: 0.00, max: 0.75, init: 0.5616 },
+  { key: "score30TempoScale", min: 0.80, max: 1.35, init: 1.1398 },
 ];
 
 function clampSpecAt(vec: readonly number[], index: number): number {
@@ -130,7 +131,7 @@ export function vectorToExtremeParams(vec: readonly number[]): ExtremeCpuParams 
     partnerCompensationGain: clampSpecAt(vec, 25),
     signalEmitMinUtility: clampSpecAt(vec, 26),
     manoSilencePenalty: clampSpecAt(vec, 27),
-    deceptiveSignalFreq: clampSpecAt(vec, 28),
+    cutterGrandeOutPosTax: clampSpecAt(vec, 28),
     cazaExploitConfidence: clampSpecAt(vec, 29),
     partnerBaitBetFreq: clampSpecAt(vec, 30),
     score30TempoScale: clampSpecAt(vec, 31),
@@ -138,13 +139,14 @@ export function vectorToExtremeParams(vec: readonly number[]): ExtremeCpuParams 
 }
 
 export function extremeParamsToVector(params: ExtremeCpuParams): number[] {
-  return EXTREME_PARAM_SPECS.map((spec) => params[spec.key]);
+  return EXTREME_PARAM_SPECS.map((spec) => params[spec.key] as number);
 }
 
 export const paramsToVector = extremeParamsToVector;
 export const vectorToParams = vectorToExtremeParams;
 
-export const CALIBRATED_EXTREME_PARAMS: ExtremeCpuParams = {
+/** Frozen EXTREMA v1 baseline genome (Dec 23) kept for direct self-play benchmarking. */
+export const LEGACY_EXTREME_V1_PARAMS: ExtremeCpuParams = {
   cutMano8R: 1.8794,
   cutPostre8R: 2.4867,
   cutMano4R: 1.9521,
@@ -173,8 +175,44 @@ export const CALIBRATED_EXTREME_PARAMS: ExtremeCpuParams = {
   partnerCompensationGain: 0.1544,
   signalEmitMinUtility: 0.3063,
   manoSilencePenalty: 0.7371,
-  deceptiveSignalFreq: 0.0824,
+  cutterGrandeOutPosTax: 0,
   cazaExploitConfidence: 0.9360,
   partnerBaitBetFreq: 0.5616,
   score30TempoScale: 1.1398,
+  legacyV1: true,
+};
+
+export const CALIBRATED_EXTREME_PARAMS: ExtremeCpuParams = {
+  cutMano8R: 1.8640,
+  cutPostre8R: 2.4452,
+  cutMano4R: 1.9400,
+  cutPostre4R: 2.8158,
+  cutCorridoOffset: 0.2400,
+  corridoRoundDecay: 0.2259,
+  drawUpgradeDiscount8R: 0.2585,
+  drawUpgradeDiscount4R: 0.1105,
+  musNegroTrapProb: 0.0750,
+  partnerMusRespect: 0.2259,
+  openValueEdge8R: 0.6002,
+  openValueEdge4R: 0.4691,
+  postCheckStealEdge: 0.4428,
+  bluffRateBase: 0.1109,
+  callMarginBase: 0.1383,
+  firstDefenderDeferMargin: 0.1076,
+  reenvidoEdge: 0.8125,
+  ordagoAttackWinProb: 0.9018,
+  ordagoCallWinProb: 0.8866,
+  endgameDesperationBoost: 0.2474,
+  baseRivalBetSkew: 4.2558,
+  baseRivalPassCap: 0.3097,
+  adaptBluffCatchGain: 0.3581,
+  adaptFoldExploitGain: 0.3978,
+  adaptTightRespectGain: 0.5224,
+  partnerCompensationGain: 0.1474,
+  signalEmitMinUtility: 0.2767,
+  manoSilencePenalty: 0.7440,
+  cutterGrandeOutPosTax: 0.0670,
+  cazaExploitConfidence: 1.0142,
+  partnerBaitBetFreq: 0.4951,
+  score30TempoScale: 1.1135,
 };

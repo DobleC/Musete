@@ -72,7 +72,12 @@ export function chooseExtremeCpuBettingAction(
     const totalBet = prev + offer;
     const dejadaLoss = prev === 0 ? 1 : prev;
 
-    const betSkewScale = offer >= 4 || prev >= 2 ? 1.45 : lance === "JUEGO" ? 0.58 : 1.0;
+    const attSeats = params.legacyV1 !== true ? view.tableMemory?.activeHandAttackers[lance] : undefined;
+    const lastAtt = attSeats?.[attSeats.length - 1];
+    const isLastSeatSteal =
+      lastAtt !== undefined && offer <= 2 && prev === 0 && lance !== "JUEGO" &&
+      betting.eligibleSeats.indexOf(lastAtt) === betting.eligibleSeats.length - 1;
+    const betSkewScale = offer >= 4 || prev >= 2 ? 1.45 : lance === "JUEGO" ? 0.58 : isLastSeatSteal ? 0.68 : 1.0;
     const { equity, eligibleRivalCount, avgRivalFoldRate, avgRivalAggrRate, avgRivalBluffRate, avgRivalSampleWeight } =
       computeExtremeLanceEquity(view, lance, params, params.baseRivalBetSkew * betSkewScale, myEnc);
 

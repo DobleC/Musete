@@ -8,6 +8,7 @@ import { getEffectiveRank } from "../evaluators/card-ranks.js";
 import { isMusNegroHand } from "../evaluators/hand-names.js";
 import { evaluateHandPoints } from "../evaluators/juego-punto.js";
 import { evaluatePares } from "../evaluators/pares.js";
+import { getValidSignalsForHand } from "../evaluators/signals.js";
 import type { BotProfile, BotTurnView } from "./bot-types.js";
 import { CALIBRATED_EXTREME_PARAMS, type ExtremeCpuParams } from "./extreme-params.js";
 import { evaluateHandCompositeEv } from "./optimal-mus-discard.js";
@@ -123,18 +124,28 @@ export function chooseBotSignalForView(
 
   if (!truthful) return null;
 
+  let chosenTruthful = truthful;
+  if (extremeParams.legacyV1 !== true && view.partnerSignal === truthful.signal) {
+    const alts = getValidSignalsForHand(view.myHand, view.config).filter((s) => s !== truthful.signal && s !== "CIEGO");
+    if (alts.includes("TRES_REYES")) chosenTruthful = { signal: "TRES_REYES", baseUtility: 0.70 };
+    else if (alts.includes("TRES_ASES")) chosenTruthful = { signal: "TRES_ASES", baseUtility: 0.68 };
+    else if (alts.includes("DUPLES")) chosenTruthful = { signal: "DUPLES", baseUtility: 0.75 };
+    else if (alts.includes("DOS_REYES")) chosenTruthful = { signal: "DOS_REYES", baseUtility: 0.48 };
+    else if (alts.includes("DOS_ASES")) chosenTruthful = { signal: "DOS_ASES", baseUtility: 0.46 };
+  }
+
   const tempoScale = view.config.targetScore === 30 ? extremeParams.score30TempoScale : 1;
   const closeEndgame = myRem <= 6 || oppRem <= 6;
 
   const cutThreshold = view.config.deckMode === "8_REYES" ? extremeParams.cutMano8R : extremeParams.cutMano4R;
   const manoCanCutAlone =
     precIndex === 0 &&
-    (truthful.signal === "TREINTA_Y_UNA" ||
-      truthful.signal === "DUPLES" ||
+    (chosenTruthful.signal === "TREINTA_Y_UNA" ||
+      chosenTruthful.signal === "DUPLES" ||
       evaluateHandCompositeEv(view.myHand, view.config, 0) >= cutThreshold);
 
   const manoSelfCutPenalty = manoCanCutAlone && !closeEndgame ? extremeParams.manoSilencePenalty : 0;
-  const isMajor = STRONG_SIGNALS.has(truthful.signal);
+  const isMajor = STRONG_SIGNALS.has(chosenTruthful.signal);
   const endgameCoordinationBonus = closeEndgame
     ? 0.26 * tempoScale
     : partnerMus === null ? 0.06 : myMus === "MUS" ? -0.26 : 0;
@@ -144,9 +155,9 @@ export function chooseBotSignalForView(
     : 0.36;
   const estInterceptRisk = mem?.ownSignalInterceptedInRound ? Math.max(0.58, posteriorCazaRisk) : posteriorCazaRisk;
   const leakCost = isMajor ? 0.36 : 0.42;
-  const netUtility = truthful.baseUtility + endgameCoordinationBonus - manoSelfCutPenalty - estInterceptRisk * leakCost;
+  const netUtility = chosenTruthful.baseUtility + endgameCoordinationBonus - manoSelfCutPenalty - estInterceptRisk * leakCost;
 
-  return netUtility >= extremeParams.signalEmitMinUtility ? truthful.signal : null;
+  return netUtility >= extremeParams.signalEmitMinUtility ? chosenTruthful.signal : null;
 }
 
 export function chooseBotSignalForSeat(

@@ -14,6 +14,9 @@ import {
 } from "./stats-and-elo.mjs";
 import { finalizeTelemetryReport } from "./telemetry-aggregator.mjs";
 
+const ALL_6_PROFILES = Object.freeze(["EXTREMA", "EXTREMA_V1", "OPTIMA", "ESTANDAR", "PRUDENTE", "FAROLERO"]);
+const V1_MIX_SOCIOS = Object.freeze(["FAROLERO", "PRUDENTE", "ESTANDAR", "OPTIMA"]);
+
 function makeOrthogonalSeriesTasks({ tag, tableKind, teamA, teamB, numPairs, seed }) {
   const rng = createDeterministicRng(seed);
   const partition = (seed >>> 0) & 0xc0000000;
@@ -93,8 +96,29 @@ function buildHoldoutPlan(isQuick) {
     .filter((t) => t.tableKind === "MIXED_2V2")
     .slice(0, randomMixedColosseumPairs)
     .map((t) => ({ ...t, stratumKey: "MIX_COLOSSEUM_5CPU", seriesTag: "MIX_COLOSSEUM_5CPU" }));
-
   tasks.push(...mixedColosseumRaw);
+
+  const v1PureTasks = makeOrthogonalSeriesTasks({
+    tag: "PURE_EXTREMA_VS_EXTREMA_V1",
+    tableKind: "PURE_2V2",
+    teamA: ["EXTREMA", "EXTREMA"],
+    teamB: ["EXTREMA_V1", "EXTREMA_V1"],
+    numPairs: extremaPurePairs,
+    seed: deriveSubSeed(HOLDOUT_MASTER_SEED, 701),
+  });
+  const v1MixBase = makeOrthogonalSeriesTasks({
+    tag: "MIX_EXTREMA_VS_EXTREMA_V1",
+    tableKind: "MIXED_2V2",
+    teamA: ["EXTREMA", "FAROLERO"],
+    teamB: ["EXTREMA_V1", "FAROLERO"],
+    numPairs: isQuick ? 128 : 1024,
+    seed: deriveSubSeed(HOLDOUT_MASTER_SEED, 702),
+  }).map((t, idx) => {
+    const socio = V1_MIX_SOCIOS[idx % V1_MIX_SOCIOS.length];
+    return { ...t, teamA: ["EXTREMA", socio], teamB: ["EXTREMA_V1", socio] };
+  });
+  tasks.push(...v1PureTasks, ...v1MixBase);
+
   return { pureSeriesDefs, mixedBenchmarkDefs, tasks };
 }
 
@@ -176,13 +200,21 @@ export async function runHoldoutEvaluation(pool, candidateVector = null, { isQui
     };
   });
 
-  const extremaPureOutcomes = outcomes.filter((o) => o.tableKind === "PURE_2V2" && o.teamA[0] === "EXTREMA");
+  const extremaPureOutcomes = outcomes.filter(
+    (o) => o.tableKind === "PURE_2V2" && o.teamA[0] === "EXTREMA" && o.teamB[0] !== "EXTREMA_V1"
+  );
+  const outcomes5Cpu = outcomes.filter(
+    (o) => !o.teamA.includes("EXTREMA_V1") && !o.teamB.includes("EXTREMA_V1")
+  );
+  const v1PureList = byTag.get("PURE_EXTREMA_VS_EXTREMA_V1") ?? [];
+  const v1MixList = byTag.get("MIX_EXTREMA_VS_EXTREMA_V1") ?? [];
   const extremaMixedReplacementOutcomes = mixedBenchmarkDefs
     .slice(0, 4)
     .flatMap((d) => byTag.get(d.tag) ?? []);
 
   const horizonSeed = deriveSubSeed(HOLDOUT_MASTER_SEED, 909);
   const horizonConvergence = {
+    EXTREMA_VS_EXTREMA_V1: computeHorizonConvergenceCurve(v1PureList, horizonSeed ^ 55),
     EXTREMA_VS_OPTIMA: computeHorizonConvergenceCurve(byTag.get("PURE_EXTREMA_VS_OPTIMA") ?? [], horizonSeed),
     EXTREMA_VS_ESTANDAR: computeHorizonConvergenceCurve(byTag.get("PURE_EXTREMA_VS_ESTANDAR") ?? [], horizonSeed ^ 11),
     EXTREMA_VS_PRUDENTE: computeHorizonConvergenceCurve(byTag.get("PURE_EXTREMA_VS_PRUDENTE") ?? [], horizonSeed ^ 22),
@@ -196,15 +228,34 @@ export async function runHoldoutEvaluation(pool, candidateVector = null, { isQui
     elapsedSec: Number(((performance.now() - t0) / 1000).toFixed(2)),
     mirroredPairs: tasks.length,
     totalVacas: batch.vacasCompleted,
+    totalVacas5Cpu: outcomes5Cpu.length * 2,
     totalHands: batch.handsCompleted,
     elo: {
-      global: fitTeamBradleyTerryElo(outcomes, ALL_5_PROFILES, "ESTANDAR", 1500),
-      pure2v2: fitTeamBradleyTerryElo(outcomes.filter((o) => o.tableKind === "PURE_2V2"), ALL_5_PROFILES, "ESTANDAR", 1500),
-      mixed2v2: fitTeamBradleyTerryElo(outcomes.filter((o) => o.tableKind === "MIXED_2V2"), ALL_5_PROFILES, "ESTANDAR", 1500),
-      reyes8: fitTeamBradleyTerryElo(outcomes.filter((o) => o.config.deckMode === "8_REYES"), ALL_5_PROFILES, "ESTANDAR", 1500),
-      reyes4: fitTeamBradleyTerryElo(outcomes.filter((o) => o.config.deckMode === "4_REYES"), ALL_5_PROFILES, "ESTANDAR", 1500),
+      global: fitTeamBradleyTerryElo(outcomes5Cpu, ALL_5_PROFILES, "ESTANDAR", 1500),
+      pure2v2: fitTeamBradleyTerryElo(outcomes5Cpu.filter((o) => o.tableKind === "PURE_2V2"), ALL_5_PROFILES, "ESTANDAR", 1500),
+      mixed2v2: fitTeamBradleyTerryElo(outcomes5Cpu.filter((o) => o.tableKind === "MIXED_2V2"), ALL_5_PROFILES, "ESTANDAR", 1500),
+      reyes8: fitTeamBradleyTerryElo(outcomes5Cpu.filter((o) => o.config.deckMode === "8_REYES"), ALL_5_PROFILES, "ESTANDAR", 1500),
+      reyes4: fitTeamBradleyTerryElo(outcomes5Cpu.filter((o) => o.config.deckMode === "4_REYES"), ALL_5_PROFILES, "ESTANDAR", 1500),
+    },
+    eloWithV1: {
+      global: fitTeamBradleyTerryElo(outcomes, ALL_6_PROFILES, "ESTANDAR", 1500),
+      reyes8: fitTeamBradleyTerryElo(outcomes.filter((o) => o.config.deckMode === "8_REYES"), ALL_6_PROFILES, "ESTANDAR", 1500),
+      reyes4: fitTeamBradleyTerryElo(outcomes.filter((o) => o.config.deckMode === "4_REYES"), ALL_6_PROFILES, "ESTANDAR", 1500),
+    },
+    extremaVsV1: {
+      pureOverall: summarizeDirectedSeries(v1PureList),
+      pure8Reyes: summarizeDirectedSeries(v1PureList, (o) => o.config.deckMode === "8_REYES"),
+      pure4Reyes: summarizeDirectedSeries(v1PureList, (o) => o.config.deckMode === "4_REYES"),
+      pureTactil: summarizeDirectedSeries(v1PureList, (o) => o.config.signalsMode === "DIGITAL_TACTIL"),
+      pureFisico: summarizeDirectedSeries(v1PureList, (o) => o.config.signalsMode === "PRESENCIAL_FISICO"),
+      mixedOverall: summarizeDirectedSeries(v1MixList),
+      mixedBySocio: Object.fromEntries(
+        V1_MIX_SOCIOS.map((socio) => [socio, summarizeDirectedSeries(v1MixList, (o) => o.teamA[1] === socio)])
+      ),
     },
     extremaHeadline: {
+      pureVsExtremaV1: summarizeDirectedSeries(v1PureList),
+      mixedVsExtremaV1: summarizeDirectedSeries(v1MixList),
       pureVsAllRivals: summarizeDirectedSeries(extremaPureOutcomes),
       pureVsOptima: summarizeDirectedSeries(byTag.get("PURE_EXTREMA_VS_OPTIMA") ?? []),
       pureVsEstandar: summarizeDirectedSeries(byTag.get("PURE_EXTREMA_VS_ESTANDAR") ?? []),

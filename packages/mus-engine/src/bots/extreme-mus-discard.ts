@@ -182,10 +182,11 @@ export function shouldExtremeCpuCutMus(
   if ((myRem <= 2 || oppRem <= 2) && (kings >= 3 || (kings >= 2 && (precIfCut === 0 || is4R)))) return true;
   if (oppRem <= 2 && pitos >= 3 && kings >= 1) return true;
 
+  const isV1 = params.legacyV1 === true;
   const earlyLancesExposed = kings <= 1 && pitos <= 1 && pares.categoryStrength < 2;
   const partnerSig = view.partnerSignal ?? null;
   const partnerSeat = getPartnerSeat(view.seat);
-  const partnerProf = view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, partnerSeat) : null;
+  const partnerProf = view.tableMemory ? getPosteriorSeatProfile(view.tableMemory, partnerSeat, !isV1) : null;
 
   if (partnerSig === "TREINTA_Y_UNA" || partnerSig === "DUPLES" || partnerSig === "TRES_REYES" || partnerSig === "TRES_ASES" || partnerSig === "MEDIAS") {
     const dangerousLateCut = oppRem <= 2 && !corrido && earlyLancesExposed && partnerSig !== "TRES_REYES";
@@ -229,6 +230,9 @@ export function shouldExtremeCpuCutMus(
     : precIfCut === 0 ? cutMano : precIfCut === 3 ? cutPostre : (cutMano + cutPostre) * (precIfCut === 2 ? 0.48 : 0.54);
 
   if (view.config.targetScore === 30) threshold /= params.score30TempoScale;
+  if (!isV1 && !corrido && precIfCut >= 2 && kings === 0 && !pts.hasJuego) {
+    threshold += params.cutterGrandeOutPosTax;
+  }
   if (!corrido && view.musResponses) {
     if (view.musResponses[partnerSeat] === "MUS") threshold += params.partnerMusRespect;
     if (rivalsBothSaidMus) threshold -= 0.14;

@@ -1,7 +1,7 @@
 import { TRAINING_MASTER_SEED, createDeterministicRng, deriveSubSeed } from "./domain-randomizer.mjs";
 import { computeCompositeMinimaxFitness } from "./stats-and-elo.mjs";
 
-const [INIT_STD_RATIO, MIN_STD_RATIO, MAX_STD_RATIO, ALPHA_MEAN, ALPHA_STD] = [0.24, 0.025, 0.45, 0.68, 0.48];
+const [DEFAULT_INIT_STD_RATIO, MIN_STD_RATIO, MAX_STD_RATIO, ALPHA_MEAN, ALPHA_STD] = [0.09, 0.02, 0.32, 0.58, 0.42];
 
 function clampFloat(val, min, max) {
   return Math.min(max, Math.max(min, val));
@@ -92,7 +92,7 @@ function compareCandidatesDesc(a, b) {
  * with Two-Stage Successive Halving (*Racing*) and CMA-ES log-rank Polyak updates.
  */
 export async function runSepCemOptimizer({
-  paramSpecs, initialVector, generations = 12, pairsStage1 = 2, pairsStage2 = 4,
+  paramSpecs, initialVector, generations = 12, pairsStage1 = 2, pairsStage2 = 4, initStdRatio = DEFAULT_INIT_STD_RATIO,
   numAntitheticPairs = 12, eliteCount = 6, evaluateCandidateFn, seed = TRAINING_MASTER_SEED, onGenerationDone,
 }) {
   if (!Array.isArray(paramSpecs) || paramSpecs.length === 0) throw new Error("paramSpecs must be non-empty.");
@@ -103,10 +103,11 @@ export async function runSepCemOptimizer({
   const ranges = paramSpecs.map((s) => Math.max(1e-9, s.max - s.min));
   const [minStds, maxStds] = [ranges.map((r) => MIN_STD_RATIO * r), ranges.map((r) => MAX_STD_RATIO * r)];
   const mean = paramSpecs.map((s, d) => clampToSpec(initialVector[d], s));
-  const std = ranges.map((r, d) => clampFloat(INIT_STD_RATIO * r, minStds[d], maxStds[d]));
+  const std = ranges.map((r, d) => clampFloat(initStdRatio * r, minStds[d], maxStds[d]));
 
   let [championVector, bestFitnessSummary] = [[...mean], null];
-  const [history, nextNormal] = [[], createBoxMullerSampler(createDeterministicRng(seed))];
+  const [history, archive, rng] = [[], [], createDeterministicRng(seed)];
+  const nextNormal = createBoxMullerSampler(rng);
 
   for (let g = 0; g < generations; g++) {
     const [stage1Seed, stage2Seed] = [deriveSubSeed(seed, g * 2 + 1), deriveSubSeed(seed, g * 2 + 2)];
@@ -115,7 +116,8 @@ export async function runSepCemOptimizer({
     for (let k = 0; k < numAntitheticPairs; k++) {
       const [posVec, negVec] = [new Array(dim), new Array(dim)];
       for (let d = 0; d < dim; d++) {
-        const eps = nextNormal();
+        const active = initStdRatio > 0.12 || rng.nextFloat() < 0.5;
+        const eps = active ? nextNormal() : 0;
         posVec[d] = clampToSpec(mean[d] + std[d] * eps, paramSpecs[d]);
         negVec[d] = clampToSpec(mean[d] - std[d] * eps, paramSpecs[d]);
       }
@@ -143,9 +145,15 @@ export async function runSepCemOptimizer({
 
     const stage2Ranked = [...stage2Pool].sort(compareCandidatesDesc);
     const winner = stage2Ranked[0];
-    const championReplaced = !winner.isChampion;
-    championVector = [...winner.vector];
-    bestFitnessSummary = winner.finalEval;
+    const champEval = champEntry?.finalEval ?? null;
+    const championReplaced = !winner.isChampion && (!champEval || winner.finalEval.fitness >= champEval.fitness + 0.0025);
+    if (championReplaced || bestFitnessSummary === null) {
+      championVector = [...winner.vector];
+      bestFitnessSummary = winner.finalEval;
+    } else {
+      bestFitnessSummary = champEval;
+    }
+    archive.push({ generation: g + 1, fitness: winner.finalEval.fitness, meanWinRate: winner.finalEval.meanWinRate, vector: [...winner.vector] });
 
     const m = Math.min(eliteCount, stage2Ranked.length);
     const elites = stage2Ranked.slice(0, m);
@@ -178,5 +186,6 @@ export async function runSepCemOptimizer({
     if (typeof onGenerationDone === "function") await onGenerationDone(genSummary);
   }
 
-  return { bestVector: championVector, bestFitnessSummary, finalMean: [...mean], finalStd: [...std], history };
+  archive.sort((a, b) => b.fitness - a.fitness || b.meanWinRate - a.meanWinRate);
+  return { bestVector: championVector, bestFitnessSummary, finalMean: [...mean], finalStd: [...std], topGenVectors: archive.slice(0, 3), history };
 }

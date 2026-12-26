@@ -22,10 +22,10 @@ function mkLV(cfg, seat, hand, lance, status, offer = null, prevBet = 0, partner
 
 function evalBlock4Lances(hm, eng, baseRules) {
   const benchSpecs = {
-    GRANDE: [[[12, 12, 12, 12], "Barco"], [[12, 12, 12, 11], "3R+Cab"], [[12, 12, 12, 1], "Solomillo"], [[12, 12, 11, 10], "2R+Cab+Sota"], [[12, 12, 7, 4], "2R+7+4"], [[12, 11, 11, 10], "R+2Cab+Sota"], [[12, 11, 7, 4], "R+Cab+7+4"], [[12, 7, 6, 4], "R+7+6+4"], [[11, 11, 10, 7], "2Cab+Sota+7"]],
+    GRANDE: [[[12, 12, 12, 12], "Piara"], [[12, 12, 12, 11], "3R+Cab"], [[12, 12, 12, 1], "Solomillo"], [[12, 12, 11, 10], "2R+Cab+Sota"], [[12, 12, 7, 4], "2R+7+4"], [[12, 11, 11, 10], "R+2Cab+Sota"], [[12, 11, 7, 4], "R+Cab+7+4"], [[12, 7, 6, 4], "R+7+6+4"], [[11, 11, 10, 7], "2Cab+Sota+7"]],
     CHICA: [[[1, 1, 1, 1], "4 Pitos"], [[12, 1, 1, 1], "Besugo"], [[5, 1, 1, 1], "3P+5"], [[4, 4, 1, 1], "2P+2Cuatros"], [[12, 7, 1, 1], "2P+R+7"], [[5, 4, 4, 1], "P+4-4-5"], [[12, 6, 4, 1], "P+4-6-R"], [[12, 11, 7, 1], "P+7-Cab-R"]],
     PARES: [[[12, 12, 12, 12], "4 Reyes"], [[12, 12, 11, 11], "Duples Cast."], [[12, 12, 1, 1], "Duples Gall."], [[10, 10, 5, 5], "Duples Sota-5"], [[12, 12, 12, 5], "Medias Reyes"], [[10, 10, 10, 4], "Medias Sotas"], [[6, 6, 6, 1], "Medias 6s"], [[12, 12, 7, 4], "Par Reyes"], [[11, 11, 7, 4], "Par Caballos"], [[10, 10, 7, 4], "Par Sotas"], [[6, 6, 7, 4], "Par 6s"]],
-    JUEGO: [[[10, 7, 7, 7, true], "La Rebonita"], [[12, 12, 12, 1], "31 Solomillo"], [[12, 11, 10, 1], "31 La Ley"], [[12, 12, 7, 1], "32 con Reyes"], [[11, 10, 7, 4], "32 limpia"], [[12, 12, 12, 12], "40 Barco"], [[12, 11, 10, 7], "37 Madrid"], [[12, 10, 7, 6], "35 Juego"], [[12, 10, 7, 4], "33 Juego"]],
+    JUEGO: [[[10, 7, 7, 7, true], "La Rebonita"], [[12, 12, 12, 1], "31 Solomillo"], [[12, 11, 10, 1], "31 La Ley"], [[12, 10, 7, 4], "31 sin Reyes"], [[12, 12, 7, 5], "32 con Cerdos"], [[11, 10, 7, 5], "32 limpia"], [[12, 12, 12, 12], "40 Piara"], [[12, 11, 10, 7], "37 Madrid"], [[12, 11, 10, 6], "36 Juego"], [[12, 10, 10, 5], "35 Juego"], [[12, 10, 7, 6], "33 Juego"]],
     PUNTO: [[[12, 10, 6, 4], "30 Punto"], [[12, 10, 5, 4], "29 Punto"], [[12, 11, 7, 1], "28 Punto"], [[12, 11, 6, 1], "27 Punto"], [[12, 11, 5, 1], "26 Punto"], [[12, 11, 4, 1], "25 Punto"], [[12, 7, 6, 1], "24 Punto"]],
   };
   const prm = eng.CALIBRATED_EXTREME_PARAMS, tables = {}, trapHands = {}, puntoMaster = {};
@@ -178,9 +178,7 @@ function evalBlock3BAnd6SignalsAndCaza(eng, baseRules) {
     }
     return { signal: code, ranks: rks, byContext };
   });
-  let decCnt = 0; const bHand = buildHandFromRanks([12, 7, 6, 4], "8_REYES");
-  for (let sd = 1; sd <= 500; sd++) if (eng.chooseBotSignalForView({ config: cfg, phase: "SPEAK_MUS", scores: { TEAM_A: 14, TEAM_B: 32 }, seat: 2, myHand: bHand, currentBetting: null, decisionSeed: sd, manoSeat: 0, tableMemory: { ...eng.createInitialTableMemory(2), ownSignalInterceptedInRound: true } }, "EXTREMA", prm)) decCnt++;
-  const h31 = buildHandFromRanks([12, 11, 10, 1], "8_REYES"), h32 = buildHandFromRanks([12, 12, 7, 1], "8_REYES"), h2R = buildHandFromRanks([12, 12, 11, 7], "8_REYES");
+  const h31 = buildHandFromRanks([12, 11, 10, 1], "8_REYES"), h32 = buildHandFromRanks([12, 12, 7, 5], "8_REYES"), h2R = buildHandFromRanks([12, 12, 11, 7], "8_REYES");
   const cazaExploitation = sigHands.map(([sig]) => {
     const vGC = mkLV(cfg, 0, h2R, "GRANDE", "AWAITING_DEFENSE", 2, 0, true, { interceptedRivalSignal: sig, interceptedRivalSeat: 1 });
     return {
@@ -194,7 +192,14 @@ function evalBlock3BAnd6SignalsAndCaza(eng, baseRules) {
       spilloverEqVsOtherRival: r4(eng.computeExtremeLanceEquity(mkLV(cfg, 0, h2R, "GRANDE", "NO_BET", null, 0, false, { eligibleSeats: [0, 3], interceptedRivalSignal: sig, interceptedRivalSeat: 1 }), "GRANDE", prm, 0).soloEquity),
     };
   });
-  return { emissionMatrix, deceptiveSignalEmpiricalRateAt14_32: r4(decCnt / 500), deceptiveSignalParam: prm.deceptiveSignalFreq, manoSilencePenaltyParam: prm.manoSilencePenalty, cazaExploitation };
+  return {
+    emissionMatrix,
+    truthfulSignalsOnly: true,
+    cutterGrandeOutPosTaxParam: prm.cutterGrandeOutPosTax,
+    cazaExploitConfidenceParam: prm.cazaExploitConfidence,
+    manoSilencePenaltyParam: prm.manoSilencePenalty,
+    cazaExploitation,
+  };
 }
 
 export async function extractLancesAndSignalsStats() {
