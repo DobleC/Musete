@@ -12,7 +12,7 @@ export function HomeHeaderMasthead({
   return (
     <WoodShellCard
       as="header"
-      className="flex h-full items-center gap-3.5 p-3.5 sm:p-4"
+      className="flex items-center gap-3.5 p-3.5 sm:p-4"
     >
       <div className="relative shrink-0 rounded-[var(--radius-control)] border border-brass-400/35 bg-felt-800 p-1 shadow-[var(--shadow-card)]">
         <img

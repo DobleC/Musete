@@ -12,6 +12,7 @@ export { LA_REBONITA_CARD_IDS, isLaRebonitaCards };
 
 export type CastizoHandId =
   | "LA_REBONITA"
+  | "LA_REAL_GITANA"
   | "BARCO"
   | "PERRERA"
   | "EL_BANCO_BILBAO"
@@ -83,7 +84,7 @@ export function detectCastizoHandBadge(
   config: RoomRulesConfig
 ): CastizoHandBadge | null {
   if (isLaRebonitaCards(hand)) {
-    return { id: "LA_REBONITA", label: "La Rebonita", subtitle: "Real verdadera (31)" };
+    return { id: "LA_REBONITA", label: "Real verdadera", subtitle: "La Rebonita (31)" };
   }
 
   let cerdos = 0;
@@ -108,6 +109,9 @@ export function detectCastizoHandBadge(
   }
 
   // Jugadas de 4 cartas exactas
+  if (sietes === 3 && (cerdos === 1 || caballos === 1 || sotas === 1)) {
+    return { id: "LA_REAL_GITANA", label: "Real gitana", subtitle: "Tres sietes y una figura (31)" };
+  }
   if (cerdos === 4) {
     return { id: "BARCO", label: "Piara", subtitle: "Cuatro cerdos" };
   }

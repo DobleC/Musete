@@ -7,7 +7,7 @@ import type { HostMatchController } from "../host/host-match-controller.js";
 import { clearHostMatchSnapshot, loadHostMatchSnapshot, type HostMatchSnapshot } from "../host/match-snapshot-storage.js";
 import { RESET_ROOM_STATE, createSessionMessageHandler, syncSpeedIfChanged } from "./session-message-reducer.js";
 import { sessionRuntime } from "./session-runtime.js";
-import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, generateCryptoRoomPin, getSavedDisplayName, getSavedGuestReconnectToken, getSavedRoomName, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
+import { buildHttpInviteUrlFromWsUrl, buildWsUrlFromHostInput, clearSavedGuestReconnectToken, generateCryptoRoomPin, getSavedDisplayName, getSavedGuestReconnectToken, getSavedRoomName, mergeDiscoveredLanRooms, purgeStaleOrOtherRoomGuestTokens, saveDisplayName, saveGuestReconnectToken } from "./session-url-helpers.js";
 
 export type SessionRole = "NONE" | "HOST_LAN" | "SOLO_LOCAL" | "GUEST_LAN";
 
@@ -39,6 +39,7 @@ export interface SessionStoreState {
   leaveSession: () => Promise<void>;
 
   startRoomDiscovery: () => Promise<void>;
+  refreshRoomDiscovery: () => Promise<void>;
   stopRoomDiscovery: () => Promise<void>;
 
   selectSeat: (targetSeat: SeatIndex) => Promise<void>;
@@ -97,6 +98,27 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     } catch (err) {
       sessionRuntime.cleanupAll();
       set({ errorBanner: err instanceof Error ? err.message : "Error al iniciar la sala" });
+    }
+  };
+
+  const beginDiscoveryScan = async (preserveExisting: boolean): Promise<void> => {
+    const adapter = getPlatformAdapter();
+    await get().stopRoomDiscovery();
+    const scanEpoch = sessionRuntime.nextMdnsScanEpoch();
+    set((prev) => ({
+      discoveredRooms: preserveExisting ? prev.discoveredRooms : [],
+      isScanningMdns: true,
+    }));
+    try {
+      const stopFn = await adapter.scanLanRooms((room) => {
+        if (sessionRuntime.getMdnsScanEpoch() !== scanEpoch) return;
+        set((state) => ({
+          discoveredRooms: mergeDiscoveredLanRooms(state.discoveredRooms, room),
+        }));
+      });
+      sessionRuntime.setMdnsStopFn(stopFn, scanEpoch);
+    } catch {
+      if (sessionRuntime.getMdnsScanEpoch() === scanEpoch) set({ isScanningMdns: false });
     }
   };
 
@@ -233,7 +255,12 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
     leaveSession: async () => {
       const adapter = getPlatformAdapter();
       const activeRole = get().role;
+      const activePin = get().lobby?.pin;
       const activeCtrl = sessionRuntime.getController();
+      if (activeRole === "GUEST_LAN") {
+        if (activePin) clearSavedGuestReconnectToken(activePin);
+        await sessionRuntime.send({ type: "LEAVE_ROOM" }).catch(() => {});
+      }
       if (activeCtrl) await activeCtrl.closeRoom("HOST_CLOSED");
       if (activeRole === "HOST_LAN" && adapter.canHostLanServer()) {
         await adapter.stopLanHost().catch(() => {});
@@ -242,22 +269,8 @@ export const useSessionStore = create<SessionStoreState>()((set, get) => {
       set({ ...RESET_ROOM_STATE, errorBanner: null, savedSnapshot: loadHostMatchSnapshot() });
     },
 
-    startRoomDiscovery: async () => {
-      const adapter = getPlatformAdapter();
-      await get().stopRoomDiscovery();
-      const scanEpoch = sessionRuntime.nextMdnsScanEpoch();
-      set({ discoveredRooms: [], isScanningMdns: true });
-      try {
-        const stopFn = await adapter.scanLanRooms((room) => {
-          if (sessionRuntime.getMdnsScanEpoch() !== scanEpoch) return;
-          set((state) => ({ discoveredRooms: [...state.discoveredRooms.filter((r) => r.fullname !== room.fullname), room] }));
-        });
-        sessionRuntime.setMdnsStopFn(stopFn, scanEpoch);
-      } catch {
-        if (sessionRuntime.getMdnsScanEpoch() === scanEpoch) set({ isScanningMdns: false });
-      }
-    },
-
+    startRoomDiscovery: async () => beginDiscoveryScan(false),
+    refreshRoomDiscovery: async () => beginDiscoveryScan(true),
     stopRoomDiscovery: async () => { await sessionRuntime.stopMdns(); set({ isScanningMdns: false }); },
     selectSeat: async (targetSeat) => sendSafe({ type: "SELECT_SEAT", targetSeat }),
     swapSeats: async (seatA, seatB) => sendSafe({ type: "SWAP_SEATS", seatA, seatB }),

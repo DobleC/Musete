@@ -174,7 +174,10 @@ export function LobbySeatCard({
         </div>
 
         {!editingName && (canRename || canHostKickHuman) && (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            className="flex shrink-0 items-center gap-1.5"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             {canRename && (
               <TactileButton
                 variant="wood"

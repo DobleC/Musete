@@ -39,6 +39,8 @@
 | **BUG-029** | Auditoría Técnica / M2-M5 | Recarga en Web autónoma ignoraba partidas activas guardadas, `tryJoinRoom` permitía reclamar sillas desconectadas sin ventana de gracia por token y `network_interfaces.rs` filtraba `softap0` por subcadena `"tap"`. | `[x]` Resuelto |
 | **BUG-030** | Auditoría Técnica / M11-M12 | Estado PRNG de 32 bits insuficiente frente a $40!$ permutaciones de baraja, caza de señas abierta durante `HAND_SHOWDOWN` y desconfianza residual en `EXTREMA` tras prohibirse mentir en señas. | `[x]` Resuelto |
 | **BUG-031** | Auditoría Visual / `1280×800` | En escritorio (`1280×800`), cuando el Postre ocupaba la Silla 4 (`leftOf=0`), `table-physical-deck` (`left: 8.2%`) solapaba la esquina superior izquierda del abanico propio ampliado (`my-hand-card-*`). | `[x]` Resuelto |
+| **BUG-032** | Conectividad Android / LAN & Sala | Fallos intermitentes al conectar desde navegadores a salas en Android (bloqueo de WebView en segundo plano y ausencia de `WifiLock` inicial), necesidad de reiniciar la app para descubrir salas abiertas y demora/rebote al expulsar jugadores desconectados o salidos. | `[x]` Resuelto |
+| **BUG-033** | UX Móvil / Escritorio (Android & `HomeScreen`) | Solapamiento de las barras del sistema Android sobre los menús (`LobbyScreen` / `HomeScreen`), botón grande redundante *"Echar de la sala"* en sillas desconectadas, botón *"Sentarme"* activo en salas llenas (`4/4`) y hueco vacío vertical en `Crear sala` en escritorio al listarse varias salas. | `[x]` Resuelto |
 
 ---
 
@@ -737,3 +739,65 @@
   - `apps/client-ui/tests/visual-audit-scenarios.mjs`
 - **Barrera Anti-Regresión:**
   - Matriz completa `pnpm run test:visual` (`12/12` escenarios × `5` viewports, incluyendo las 20 combinaciones Postre × Viewport con `< 1px` de colisión).
+
+---
+
+### BUG-032 — Fallo intermitente al conectar desde navegadores a salas en Android (segundo plano / `WifiLock`), descubrimiento discontinuo de salas y demora/rebote al expulsar jugadores
+- **Fecha:** 2026-12-27
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. Al crear una sala desde Android, a menudo no era posible conectarse desde navegadores web (ni en el propio teléfono ni desde un ordenador), funcionando inicialmente solo desde otras instancias de Musete y logrando conectar desde el navegador únicamente pasados unos minutos.
+  2. En ocasiones era necesario reiniciar la aplicación para detectar salas que ya estaban abiertas en la red local.
+  3. Cuando un jugador salía de la sala (voluntariamente o por corte/error), pasaban unos segundos hasta que el anfitrión podía expulsarle de forma efectiva (o rebotaba dentro de la silla / no podía ser expulsado con la partida empezada).
+- **Causa Raíz:**
+  1. **Congelación de `RustWebView` en segundo plano y `WifiLock` inactivo al abrir sala en Android:**
+     - `MainActivity.kt` solo evaluaba `isLanHostActive()` en `onCreate`/`onResume` (antes de que el usuario pulsara *"Abrir mesa local"*) y no comprobaba las subrutas `externalCacheDir`/`com.musete.app`: mientras el móvil permanecía en pantalla esperando conexiones, `WIFI_MODE_FULL_LOW_LATENCY` y `PARTIAL_WAKE_LOCK` no llegaban a adquirirse, dejando que el ahorro DTIM Wi-Fi descartara tramas ARP/SYN entrantes desde navegadores hasta que tráfico posterior refrescaba ARP.
+     - Al cambiar en el mismo móvil Android de Musete al navegador (o a otra app), `WryActivity.onPause()` ejecutaba `mWebView.onPause()` después de `MainActivity.syncNetworkLocksForLifecycle`, pausando el `HostMatchController` en JS de modo que el handshake `JOIN_ROOM` expiraba en el navegador.
+     - Además, abrir `http://<ip>:6498` en un navegador sin `?pin=XXXX` activaba por error el modo solitario offline (`isStandaloneWeb`), y `AssetResolver::get` de Tauri en Android devolvía `index.html` ante rutas inexistentes si no se filtraban las claves embebidas exactas.
+  2. **Silencio de re-anuncio mDNS y ausencia de sonda unicast LAN:**
+     - `MdnsAdvertiser` (`src-tauri/src/mdns_service.rs`) solo re-registraba el servicio cuando cambiaba la IP (`if active_ips != &last_ips`), quedando mudo tras el anuncio inicial si se perdían paquetes UDP multicast `224.0.0.251:5353`, y `start_mdns_browser` ignoraba `ServiceRemoved` sin respaldo unicast ni refresco al volver de segundo plano en `HomeScreen.tsx`.
+  3. **Reingreso automático tras expulsión (`INVALID_RECONNECT_TOKEN -> JOIN_ROOM`), ausencia de `LEAVE_ROOM` y bloqueo de `KICK_PLAYER` fuera de `LOBBY`:**
+     - `leaveSession()` no enviaba `LEAVE_ROOM` ni borraba el token local del invitado, dejando su asiento en `"Reconectando"`.
+     - Si un jugador desconectado por error era expulsado mientras su `WsClientTransport` reintentaba reconectar, `HostPeerRegistry` rotaba el token sin guardar el token expulsado en `kickedTokens`, devolviendo `INVALID_RECONNECT_TOKEN`; `WsClientTransport` reaccionaba enviando `JOIN_ROOM` automáticamente y volviendo a sentar al jugador expulsado durante varios segundos.
+     - Además, `HostMatchController.canExecuteLobbyCommand` bloqueaba `KICK_PLAYER` en cuanto `matchState.phase !== "LOBBY"`.
+- **Solución Aplicada:**
+  1. **Android + HTTP/WS (`MainActivity.kt`, `commands.rs`, `state.rs`, `http_ws_server.rs`, `App.tsx`, `QrGuestStatusScreen.tsx`):** Adquisición inmediata de `WifiLock` de baja latencia + `MulticastLock` en primer plano, sincronización periódica cada `2s` de `musete_lan_host.active` en todas las rutas de caché/datos, reactivación `appWebView?.onResume()` + `resumeTimers()` tras `super.onPause()`/`onStop()` cuando hay sala activa, filtrado exacto de claves en `asset_resolver()`, detección automática de `/api/health` al abrir `http://<ip>:6498` sin `?pin=` mostrando entrada de PIN en `QrGuestStatusScreen`, y latido WS más ágil (`ping 4s`, `idle 12s`).
+  2. **Descubrimiento continuo híbrido (`mdns_service.rs`, `lan_discovery_probe.rs`, `HomeScreen.tsx`, `JoinRoomPanel.tsx`, `use-session-store.ts`):** Re-anuncio mDNS incondicional cada `3s` con metadatos vivos (`update_lan_host_metadata`), renovación periódica del demonio mDNS + manejo de `ServiceRemoved`, nuevo escáner paralelo unicast `lan_discovery_probe.rs` sobre `/api/health` en la subred `/24` y puertas Hotspot cada `4s` (con purga automática de salas cerradas), y auto-refresco en `focus`/`online`/`visibilitychange`.
+  3. **Expulsión instantánea siempre y salida limpia (`client-messages.schema.ts`, `host-peer-registry.ts`, `host-lobby-commands.ts`, `host-match-controller.ts`, `ws-client-keepalive.ts`, `LobbySeatCardControls.tsx`, `FloatingTableMenu.tsx`):** Añadido mensaje `LEAVE_ROOM` al salir voluntariamente, conjunto `kickedTokens` que responde `KICKED_FROM_ROOM` deteniendo en seco cualquier reconexión automática, botón explícito *"Echar de la sala"* también en estado `"Reconectando"`, y soporte completo de `KICK_PLAYER` durante la partida activa desde `FloatingTableMenu` relevando al instante el asiento con `CPU · Profesional` (`EXTREMA`).
+- **Archivos Afectados:**
+  - `src-tauri/gen/android/app/src/main/java/com/musete/app/MainActivity.kt`
+  - `src-tauri/src/{lib,state,commands,http_ws_server,mdns_service,lan_discovery_probe,network_interfaces}.rs`
+  - `packages/shared-protocol/src/schemas/client-messages.schema.ts`
+  - `apps/client-ui/src/adapters/{platform-adapter.types,tauri-platform-adapter,ws-client-keepalive}.ts`
+  - `apps/client-ui/src/host/{host-peer-registry,host-outbound-messenger,host-lobby-commands,host-match-controller}.ts`
+  - `apps/client-ui/src/store/{session-url-helpers,use-session-store}.ts`
+  - `apps/client-ui/src/{App.tsx,components/HomeScreen.tsx,components/JoinRoomPanel.tsx,components/QrGuestStatusScreen.tsx,components/lobby/LobbySeatCard.tsx,components/lobby/LobbySeatCardControls.tsx,components/table/FloatingTableMenu.tsx}`
+- **Barrera Anti-Regresión:**
+  - Nuevos casos en `apps/client-ui/tests/host-security-and-persistence.test.ts` validando `LEAVE_ROOM` inmediato, bloqueo de reconexión boomerang con `kickedTokens` y expulsión en mitad de partida con relevo por CPU.
+
+---
+
+### BUG-033 — Solapamiento de barras táctiles Android en menús, botón redundante de expulsión, salas `4/4` y maquetación 50/50 en escritorio
+- **Fecha:** 2026-12-27
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. En `LobbySeatCardControls.tsx`, al desconectarse un invitado aparecía un segundo botón ancho *"Echar de la sala"* redundante con el botón compacto de expulsión a la derecha del icono de editar nombre.
+  2. En Android (`targetSdk = 36` con *Edge-to-Edge* obligatorio), la barra inferior de botones táctiles del sistema (`|||  O  <`) y la barra superior se superponían sobre `LobbyScreen` (incluyendo la barra flotante *"Empezar"*), `HomeScreen` y modales, mientras que el tablero activo (`GameTableScreen`) sí respetaba el área segura.
+  3. Cuando una sala descubierta tenía ya `4/4` asientos ocupados, el botón amarillo *"Sentarme"* seguía apareciendo activo en `JoinRoomPanel.tsx`.
+  4. En la vista de escritorio de `HomeScreen.tsx`, al aparecer múltiples salas en *"Unirse a sala"*, la rejilla estiraba la tarjeta *"Crear sala"* dejando un gran hueco vacío interior y dando anchura desigual (`7/12` vs `5/12`) a las columnas.
+- **Solución Aplicada:**
+  1. Eliminado el botón inferior redundante *"Echar de la sala"* en `LobbySeatCardControls.tsx` y `LobbySeatCard.tsx`, dejando exclusivamente el botón compacto `kick-seat-btn-*` junto al de editar nombre.
+  2. Aplicado `ViewCompat.setOnApplyWindowInsetsListener` (`systemBars() | displayCutout()`, consumiendo insets con fondo `#16110E` e iconos claros de sistema) sobre `android.R.id.content` en `MainActivity.kt`, y añadidas utilidades `.safe-menu-screen`, `.safe-lobby-screen`, `.safe-sticky-bottom`, `.safe-modal-overlay` y `.safe-bottom-sheet` en `styles.css` para navegadores móviles.
+  3. Deshabilitado el botón amarillo *"Sentarme"* (`disabled={room.occupiedSeats >= 4}`, renderizado semitransparente en su tono latón) en `JoinRoomPanel.tsx` cuando la sala está completa, contabilizando en `syncHostDiscoveryMetadata` (`host-outbound-messenger.ts`) asientos ocupados activos (`BOT` o `HUMAN` conectado).
+  4. Reestructurado `HomeScreen.tsx` en escritorio en dos columnas de igual anchura (`md:grid-cols-2 md:items-start`): columna izquierda con `HomeHeaderMasthead` (*Musete* + *Reglamento*) arriba del todo, seguida de *Nombre* y *Crear sala* sin estiramiento artificial; columna derecha dedicada íntegramente a `JoinRoomPanel` (*Unirse a sala*) para crecer libremente con múltiples salas sin generar huecos vacíos.
+- **Archivos Afectados:**
+  - `src-tauri/gen/android/app/src/main/java/com/musete/app/MainActivity.kt`
+  - `apps/client-ui/src/styles.css`
+  - `apps/client-ui/src/components/{HomeScreen,JoinRoomPanel,LobbyScreen,QrGuestStatusScreen,HotspotGuideModal}.tsx`
+  - `apps/client-ui/src/components/home/HomeHeaderMasthead.tsx`
+  - `apps/client-ui/src/components/lobby/{LobbySeatCard,LobbySeatCardControls}.tsx`
+  - `apps/client-ui/src/components/rules/RulesManualModal.tsx`
+  - `apps/client-ui/src/components/table/{HandShowdownModal,TableQrInviteModal,TactileSignalsDrawer}.tsx`
+  - `apps/client-ui/src/host/host-outbound-messenger.ts`
+- **Barrera Anti-Regresión:**
+  - Aserciones añadidas en `apps/client-ui/tests/lobby-ui.test.tsx` verificando ausencia del botón redundante *"Echar de la sala"* en sillas desconectadas y estado `disabled` en salas `4/4`.

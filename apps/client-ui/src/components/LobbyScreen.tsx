@@ -50,7 +50,7 @@ export function LobbyScreen() {
     role === "GUEST_LAN" ? "Invitado en mesa" : "Anfitrión de mesa";
 
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-4 pt-5 pb-28 sm:pt-7 sm:pb-28">
+    <main className="safe-lobby-screen mx-auto max-w-5xl space-y-5">
       <WoodShellCard
         as="header"
         className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
@@ -121,7 +121,7 @@ export function LobbyScreen() {
 
       <WoodSurfacePanel
         as="section"
-        className="sticky bottom-3 z-20 flex items-center justify-center border-brass-400/35 p-4 sm:p-5"
+        className="safe-sticky-bottom sticky z-20 flex items-center justify-center border-brass-400/35 p-4 sm:p-5"
       >
         {isHost ? (
           <TactileButton

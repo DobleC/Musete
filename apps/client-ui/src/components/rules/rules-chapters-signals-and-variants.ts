@@ -20,10 +20,10 @@ export const SIGNALS_AND_VARIANTS_CHAPTERS: readonly RulesManualChapter[] = [
       },
     ],
     signalsTable: [
-      { name: "2 Reyes", meaning: "Pareja exacta de Cerdos", gesture: "Morder el centro del labio inferior" },
-      { name: "3 Reyes", meaning: "Medias (o cuatro) de Cerdos", gesture: "Morder un lado del labio inferior" },
-      { name: "2 Pitos", meaning: "Pareja exacta de Pitos", gesture: "Sacar la punta de la lengua al centro" },
-      { name: "3 Pitos", meaning: "Medias (o cuatro) de Pitos", gesture: "Sacar la lengua hacia un lado" },
+      { name: "2 Reyes", meaning: "Pareja de Cerdos", gesture: "Morder el centro del labio inferior" },
+      { name: "3 Reyes", meaning: "Medias de Cerdos", gesture: "Morder un lado del labio inferior" },
+      { name: "2 Pitos", meaning: "Pareja de Pitos", gesture: "Sacar la punta de la lengua al centro" },
+      { name: "3 Pitos", meaning: "Medias de Pitos", gesture: "Sacar la lengua hacia un lado" },
       { name: "Medias", meaning: "Tres cartas iguales", gesture: "Torcer la boca hacia un lado" },
       { name: "Duples", meaning: "Doble pareja o cuatro iguales", gesture: "Elevar ambas cejas a la vez" },
       { name: "31 — La Una", meaning: "Juego máximo de 31 puntos", gesture: "Guiñar un ojo" },
@@ -46,8 +46,8 @@ export const SIGNALS_AND_VARIANTS_CHAPTERS: readonly RulesManualChapter[] = [
         body: "Es la fórmula tradicional para adjudicar sobre el paño quién lleva la primera Mano al comenzar una vaca. En esa mano inicial nadie es Mano todavía y las señas están prohibidas hasta que termine la ronda. Los jugadores hablan de uno en uno hacia la derecha; cada vez que los cuatro piden Mus y se descartan, el mazo corre un puesto a la derecha. El primer jugador que dice «Corto» queda proclamado Mano oficial de esa ronda (y el de su izquierda, Postre).",
       },
       {
-        heading: "La Rebonita (o 31 Real verdadera)",
-        body: "En reglamentos estrictos como el de Fournier todas las combinaciones de 31 puntos empatan entre sí y se resuelven por la Mano. Sin embargo, en numerosas regiones se reconoce la 31 Real o Rebonita: reunir exactamente el 7 de Bastos, el 7 de Espadas, el 7 de Copas y la Sota de Oros. Es la única jugada del Mus donde importan los palos y vence en el Juego a cualquier otro 31 aunque vaya de Postre contra la Mano.",
+        heading: "Real verdadera (La Rebonita)",
+        body: "En reglamentos estrictos como el de Fournier todas las combinaciones de 31 puntos empatan entre sí y se resuelven por la Mano. Sin embargo, en numerosas regiones se reconoce la 31 Real verdadera (La Rebonita): reunir exactamente el 7 de Bastos, el 7 de Espadas, el 7 de Copas y la Sota de Oros. Es la única jugada del Mus donde importan los palos y vence en el Juego a cualquier otro 31 aunque vaya de Postre contra la Mano.",
       },
       {
         heading: "El Perete (Tanganete o Peterete)",

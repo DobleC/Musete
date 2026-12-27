@@ -19,12 +19,7 @@ export const MAX_AUTH_FAILURES_PER_PEER = 5;
 
 export type PeerTransitionResult =
   | { readonly ok: true; readonly seat: SeatIndex; readonly lobby: LobbyState }
-  | {
-      readonly ok: false;
-      readonly code: string;
-      readonly message: string;
-      readonly shouldDisconnectPeer?: boolean;
-    };
+  | { readonly ok: false; readonly code: string; readonly message: string; readonly shouldDisconnectPeer?: boolean };
 
 export interface SeatSwapPeerUpdate {
   readonly lobby: LobbyState;
@@ -43,6 +38,7 @@ export class HostPeerRegistry {
   private readonly peerToSeat = new Map<string, SeatIndex>();
   private readonly seatToPeer = new Map<SeatIndex, string>();
   private readonly bannedPeers = new Set<string>();
+  private readonly kickedTokens = new Set<string>();
   private readonly failedAuthByPeer = new Map<string, number>();
 
   public constructor(
@@ -52,15 +48,8 @@ export class HostPeerRegistry {
   ) {
     this.seatTokens = initialTokens
       ? { ...initialTokens }
-      : {
-          0: generateReconnectToken(0),
-          1: generateReconnectToken(1),
-          2: generateReconnectToken(2),
-          3: generateReconnectToken(3),
-        };
-    this.lastProcessedSeqBySeat = initialSeqBySeat
-      ? { ...initialSeqBySeat }
-      : { 0: -1, 1: -1, 2: -1, 3: -1 };
+      : { 0: generateReconnectToken(0), 1: generateReconnectToken(1), 2: generateReconnectToken(2), 3: generateReconnectToken(3) };
+    this.lastProcessedSeqBySeat = initialSeqBySeat ? { ...initialSeqBySeat } : { 0: -1, 1: -1, 2: -1, 3: -1 };
     this.bindPeerToSeat(LOCAL_HOST_PEER_ID, initialHostSeat);
   }
 
@@ -86,9 +75,7 @@ export class HostPeerRegistry {
 
   public getSeatByPeer(peerId: string): SeatIndex | undefined { return this.peerToSeat.get(peerId); }
   public getPeerBySeat(seat: SeatIndex): string | undefined { return this.seatToPeer.get(seat); }
-  public findSeatByToken(token: string): SeatIndex | undefined {
-    return SEATS.find((s) => this.seatTokens[s] === token);
-  }
+  public findSeatByToken(token: string): SeatIndex | undefined { return SEATS.find((s) => this.seatTokens[s] === token); }
 
   private recordAuthFailure(peerId: string): boolean {
     if (peerId === LOCAL_HOST_PEER_ID) return false;
@@ -98,12 +85,7 @@ export class HostPeerRegistry {
   }
 
   private rejectBanned(): PeerTransitionResult {
-    return {
-      ok: false,
-      code: "KICKED_FROM_ROOM",
-      message: "El anfitrión te ha retirado de la mesa.",
-      shouldDisconnectPeer: true,
-    };
+    return { ok: false, code: "KICKED_FROM_ROOM", message: "El anfitrión te ha retirado de la mesa.", shouldDisconnectPeer: true };
   }
 
   public tryJoinRoom(
@@ -115,26 +97,16 @@ export class HostPeerRegistry {
   ): PeerTransitionResult {
     if (this.bannedPeers.has(peerId)) return this.rejectBanned();
     if (msg.pin !== lobby.pin) {
-      return {
-        ok: false,
-        code: "INVALID_PIN",
-        message: "El código PIN de 4 dígitos no coincide con la sala.",
-        shouldDisconnectPeer: this.recordAuthFailure(peerId),
-      };
+      return { ok: false, code: "INVALID_PIN", message: "El código PIN de 4 dígitos no coincide con la sala.", shouldDisconnectPeer: this.recordAuthFailure(peerId) };
     }
 
     const existingSeat = this.getSeatByPeer(peerId);
     if (existingSeat !== undefined) return { ok: true, seat: existingSeat, lobby };
 
     const emptySeat = findAvailableSeatForJoin(lobby, msg.preferredSeat);
-    const disconnectedSeat =
-      emptySeat === null
-        ? findDisconnectedHumanSeatForRejoin(lobby, msg.displayName, {
-            disconnectedAtBySeat: this.disconnectedAtBySeat,
-            nowMs,
-            isActiveMatch,
-          })
-        : null;
+    const disconnectedSeat = emptySeat === null
+      ? findDisconnectedHumanSeatForRejoin(lobby, msg.displayName, { disconnectedAtBySeat: this.disconnectedAtBySeat, nowMs, isActiveMatch })
+      : null;
     const seat = emptySeat ?? disconnectedSeat;
 
     if (seat === null) {
@@ -150,9 +122,7 @@ export class HostPeerRegistry {
       return {
         ok: true,
         seat,
-        lobby: prevOcc.kind === "HUMAN"
-          ? { ...lobby, seats: { ...lobby.seats, [seat]: { ...prevOcc, connected: true } } }
-          : lobby,
+        lobby: prevOcc.kind === "HUMAN" ? { ...lobby, seats: { ...lobby.seats, [seat]: { ...prevOcc, connected: true } } } : lobby,
       };
     }
 
@@ -162,17 +132,7 @@ export class HostPeerRegistry {
       seat,
       lobby: recomputeLobbyDisplayNames({
         ...lobby,
-        seats: {
-          ...lobby.seats,
-          [seat]: {
-            kind: "HUMAN",
-            seat,
-            baseName,
-            displayName: baseName,
-            connected: true,
-            isHost: seat === lobby.hostSeat,
-          },
-        },
+        seats: { ...lobby.seats, [seat]: { kind: "HUMAN", seat, baseName, displayName: baseName, connected: true, isHost: seat === lobby.hostSeat } },
       }),
     };
   }
@@ -182,38 +142,20 @@ export class HostPeerRegistry {
     lobby: LobbyState,
     msg: Extract<ClientMessage, { type: "RECONNECT_SESSION" }>
   ): PeerTransitionResult {
-    if (this.bannedPeers.has(peerId)) return this.rejectBanned();
+    if (this.bannedPeers.has(peerId) || this.kickedTokens.has(msg.reconnectToken)) return this.rejectBanned();
     if (msg.pin !== lobby.pin) {
-      return {
-        ok: false,
-        code: "INVALID_PIN",
-        message: "El PIN de reconexión no coincide.",
-        shouldDisconnectPeer: this.recordAuthFailure(peerId),
-      };
+      return { ok: false, code: "INVALID_PIN", message: "El PIN de reconexión no coincide.", shouldDisconnectPeer: this.recordAuthFailure(peerId) };
     }
 
     const matchedSeat = this.findSeatByToken(msg.reconnectToken);
-    if (
-      matchedSeat === undefined ||
-      (matchedSeat === lobby.hostSeat && peerId !== LOCAL_HOST_PEER_ID) ||
-      lobby.seats[matchedSeat].kind !== "HUMAN"
-    ) {
-      return {
-        ok: false,
-        code: "INVALID_RECONNECT_TOKEN",
-        message: "Sesión expirada o token inválido.",
-        shouldDisconnectPeer: this.recordAuthFailure(peerId),
-      };
+    if (matchedSeat === undefined || (matchedSeat === lobby.hostSeat && peerId !== LOCAL_HOST_PEER_ID) || lobby.seats[matchedSeat].kind !== "HUMAN") {
+      return { ok: false, code: "INVALID_RECONNECT_TOKEN", message: "Sesión expirada o token inválido.", shouldDisconnectPeer: this.recordAuthFailure(peerId) };
     }
 
     this.bindPeerToSeat(peerId, matchedSeat);
     this.lastProcessedSeqBySeat[matchedSeat] = -1;
     const occ = lobby.seats[matchedSeat];
-    return {
-      ok: true,
-      seat: matchedSeat,
-      lobby: { ...lobby, seats: { ...lobby.seats, [matchedSeat]: { ...occ, connected: true } } },
-    };
+    return { ok: true, seat: matchedSeat, lobby: { ...lobby, seats: { ...lobby.seats, [matchedSeat]: { ...occ, connected: true } } } };
   }
 
   public trySelectSeat(peerId: string, lobby: LobbyState, targetSeat: SeatIndex): PeerTransitionResult | null {
@@ -239,18 +181,13 @@ export class HostPeerRegistry {
       seat: targetSeat,
       lobby: recomputeLobbyDisplayNames({
         ...lobby,
-        seats: {
-          ...lobby.seats,
-          [currentSeat]: { kind: "EMPTY", seat: currentSeat },
-          [targetSeat]: { ...currentOcc, seat: targetSeat },
-        },
+        seats: { ...lobby.seats, [currentSeat]: { kind: "EMPTY", seat: currentSeat }, [targetSeat]: { ...currentOcc, seat: targetSeat } },
       }),
     };
   }
 
   public swapSeats(lobby: LobbyState, seatA: SeatIndex, seatB: SeatIndex): SeatSwapPeerUpdate | null {
-    if (seatA === seatB) return null;
-    if (lobby.seats[seatA].kind === "EMPTY" && lobby.seats[seatB].kind === "EMPTY") return null;
+    if (seatA === seatB || (lobby.seats[seatA].kind === "EMPTY" && lobby.seats[seatB].kind === "EMPTY")) return null;
 
     const [peerA, peerB] = [this.seatToPeer.get(seatA), this.seatToPeer.get(seatB)];
     this.seatToPeer.delete(seatA);
@@ -269,8 +206,23 @@ export class HostPeerRegistry {
     return { lobby: swapLobbySeats(lobby, seatA, seatB), movedPeers };
   }
 
+  public leaveSeat(peerId: string, lobby: LobbyState, isActiveMatch: boolean): LobbyState | null {
+    const seat = this.unbindPeer(peerId, 0);
+    if (seat === undefined || seat === lobby.hostSeat) return null;
+    this.seatTokens[seat] = generateReconnectToken(seat);
+    this.lastProcessedSeqBySeat[seat] = -1;
+    this.disconnectedAtBySeat[seat] = 0;
+
+    if (!isActiveMatch) {
+      return recomputeLobbyDisplayNames({ ...lobby, seats: { ...lobby.seats, [seat]: { kind: "EMPTY", seat } } });
+    }
+    const occ = lobby.seats[seat];
+    return occ.kind === "HUMAN" ? { ...lobby, seats: { ...lobby.seats, [seat]: { ...occ, connected: false } } } : lobby;
+  }
+
   public kickSeat(lobby: LobbyState, targetSeat: SeatIndex): KickSeatResult | null {
     if (targetSeat === lobby.hostSeat || lobby.seats[targetSeat].kind === "EMPTY") return null;
+    this.kickedTokens.add(this.seatTokens[targetSeat]);
     const kickedPeerId = this.seatToPeer.get(targetSeat);
     if (kickedPeerId !== undefined) {
       this.peerToSeat.delete(kickedPeerId);
@@ -282,10 +234,7 @@ export class HostPeerRegistry {
     this.disconnectedAtBySeat[targetSeat] = 0;
 
     return {
-      lobby: recomputeLobbyDisplayNames({
-        ...lobby,
-        seats: { ...lobby.seats, [targetSeat]: { kind: "EMPTY", seat: targetSeat } },
-      }),
+      lobby: recomputeLobbyDisplayNames({ ...lobby, seats: { ...lobby.seats, [targetSeat]: { kind: "EMPTY", seat: targetSeat } } }),
       kickedPeerId,
     };
   }

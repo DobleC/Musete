@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { getPlatformAdapter } from "./adapters/index.js";
 import { preloadAllCardAssets } from "./presentation/card-asset-preloader.js";
-import { resolveQrWebGuestParams, useSessionStore } from "./store/index.js";
+import {
+  isPotentialLanHostHttpOrigin,
+  probeSameOriginLanHostRoom,
+  resolveQrWebGuestParams,
+  useSessionStore,
+  type HostedLanHealthInfo,
+} from "./store/index.js";
 import { sessionRuntime } from "./store/session-runtime.js";
 import { HomeScreen } from "./components/HomeScreen.js";
 import { LobbyScreen } from "./components/LobbyScreen.js";
@@ -30,10 +36,32 @@ export function App() {
   const qrWsUrl = qrGuestParams?.wsUrl ?? null;
   const qrPin = qrGuestParams?.pin ?? null;
   const autoJoinedQrKeyRef = useRef<string | null>(null);
-  const isStandaloneWeb = !canHostLan && qrGuestParams === null;
+
+  const [probingLanOrigin, setProbingLanOrigin] = useState<boolean>(
+    () => !canHostLan && qrGuestParams === null && isPotentialLanHostHttpOrigin()
+  );
+  const [detectedLanHost, setDetectedLanHost] = useState<HostedLanHealthInfo | null>(null);
+  const [manualBrowserPin, setManualBrowserPin] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (canHostLan || qrGuestParams !== null || !probingLanOrigin) return undefined;
+    let cancelled = false;
+    void probeSameOriginLanHostRoom().then((found) => {
+      if (cancelled) return;
+      setDetectedLanHost(found);
+      setProbingLanOrigin(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canHostLan, qrGuestParams, probingLanOrigin]);
+
+  const isLanBrowserGuest =
+    qrGuestParams !== null || probingLanOrigin || detectedLanHost !== null;
+  const isStandaloneWeb = !canHostLan && !isLanBrowserGuest;
 
   const isWaitingQrEntry =
-    qrGuestParams !== null && (role === "NONE" || !hasLobby);
+    isLanBrowserGuest && (role === "NONE" || !hasLobby);
 
   useEffect(() => {
     if (isWaitingQrEntry) return;
@@ -74,6 +102,9 @@ export function App() {
     role === "NONE" &&
     errorBanner === null;
 
+  const activeGuestPin = qrGuestParams?.pin ?? manualBrowserPin;
+  const activeGuestWsUrl = qrGuestParams?.wsUrl ?? detectedLanHost?.wsUrl ?? null;
+
   return (
     <div className="min-h-dvh bg-wood-950 text-ivory-100">
       {!isWaitingQrEntry && connectionState === "RECONNECTING" && (
@@ -107,19 +138,40 @@ export function App() {
 
       {isWaitingQrEntry ? (
         <QrGuestStatusScreen
-          pin={qrGuestParams.pin}
+          pin={activeGuestPin}
+          roomName={detectedLanHost?.roomName}
           isConnecting={
+            probingLanOrigin ||
             isQrBootstrapPending ||
             connectionState === "CONNECTING" ||
             connectionState === "RECONNECTING"
           }
           statusMessage={errorBanner}
+          onSubmitPin={
+            detectedLanHost
+              ? (enteredPin) => {
+                  clearError();
+                  setManualBrowserPin(enteredPin);
+                  if (typeof window !== "undefined") {
+                    window.history.replaceState({}, "", `/?pin=${enteredPin}`);
+                  }
+                  void joinRemoteLanRoom({
+                    wsUrl: detectedLanHost.wsUrl,
+                    pin: enteredPin,
+                  });
+                }
+              : undefined
+          }
           onRetry={() => {
             clearError();
-            void joinRemoteLanRoom({
-              wsUrl: qrGuestParams.wsUrl,
-              pin: qrGuestParams.pin,
-            });
+            if (activeGuestWsUrl && activeGuestPin) {
+              void joinRemoteLanRoom({
+                wsUrl: activeGuestWsUrl,
+                pin: activeGuestPin,
+              });
+            } else if (detectedLanHost) {
+              setManualBrowserPin(null);
+            }
           }}
         />
       ) : role === "NONE" || !hasLobby ? (

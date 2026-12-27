@@ -13,6 +13,7 @@ import {
   type ReleaseWakeLockFn,
   type StartLanHostConfig,
   type StopScanFn,
+  type UpdateLanHostMetadataConfig,
 } from "./platform-adapter.types.js";
 import { acquireScreenWakeLock } from "./wake-lock.js";
 
@@ -57,6 +58,19 @@ export class TauriPlatformAdapter implements PlatformAdapter {
     });
 
     return HostServerInfoSchema.parse(rawInfo);
+  }
+
+  public async updateLanHostMetadata(
+    config: UpdateLanHostMetadataConfig
+  ): Promise<void> {
+    await invoke<void>("update_lan_host_metadata", {
+      params: {
+        roomName: config.roomName,
+        occupiedSeats: config.occupiedSeats,
+        deckMode: config.deckMode,
+        targetScore: config.targetScore,
+      },
+    });
   }
 
   public async stopLanHost(): Promise<void> {

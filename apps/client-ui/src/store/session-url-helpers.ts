@@ -1,11 +1,13 @@
 import { formatRoomPin, ROOM_INACTIVITY_TIMEOUT_MS } from "@musete/shared-protocol";
-import { getPlatformAdapter } from "../adapters/index.js";
+import { getPlatformAdapter, type DiscoveredLanRoom } from "../adapters/index.js";
 import { normalizeBasePlayerName, normalizeRoomName } from "../host/host-lobby-names.js";
 
 const RECONNECT_TOKEN_PREFIX = "musete:guest-reconnect-token:";
 const DISPLAY_NAME_KEY = "musete:player-display-name";
 const ROOM_NAME_KEY = "musete:room-name";
 const SAFE_HOST_PORT_REGEX = /^(?:\[[0-9a-fA-F:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/;
+const PRIVATE_IPV4_HOST_REGEX =
+  /^(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|127\.0\.0\.1)$/;
 
 export function generateCryptoRoomPin(): string {
   const buf = new Uint32Array(1);
@@ -25,15 +27,16 @@ export interface UrlRoomParams {
   readonly hostAddress: string;
 }
 
+export interface HostedLanHealthInfo {
+  readonly roomName: string;
+  readonly wsUrl: string;
+}
+
 interface StoredGuestTokenRecord {
   readonly token: string;
   readonly savedAt: number;
 }
 
-/**
- * Inspects `window.location` when a mobile guest scans the Host's QR code
- * (e.g. `http://192.168.43.1:6498/?pin=4821`) and derives the WebSocket URL.
- */
 export function parseQrRoomParamsFromLocation(
   loc: Pick<Location, "search" | "host" | "protocol"> | null = typeof window !== "undefined"
     ? window.location
@@ -57,10 +60,6 @@ export function parseQrRoomParamsFromLocation(
   };
 }
 
-/**
- * Returns QR room parameters exclusively when running in the Web / PWA client
- * (non-Tauri environment) opened from a room QR link (`?pin=XXXX`).
- */
 export function resolveQrWebGuestParams(
   loc: Pick<Location, "search" | "host" | "protocol"> | null = typeof window !== "undefined"
     ? window.location
@@ -68,6 +67,100 @@ export function resolveQrWebGuestParams(
 ): UrlRoomParams | null {
   if (getPlatformAdapter().canHostLanServer()) return null;
   return parseQrRoomParamsFromLocation(loc);
+}
+
+export function isPotentialLanHostHttpOrigin(
+  loc: Pick<Location, "protocol" | "hostname" | "port" | "host"> | null = typeof window !== "undefined"
+    ? window.location
+    : null
+): boolean {
+  if (!loc || getPlatformAdapter().canHostLanServer()) return false;
+  if (loc.protocol !== "http:") return false;
+  if (loc.hostname === "tauri.localhost" || !SAFE_HOST_PORT_REGEX.test(loc.host)) return false;
+  return (
+    loc.port === "6498" ||
+    PRIVATE_IPV4_HOST_REGEX.test(loc.hostname) ||
+    loc.hostname.endsWith(".local")
+  );
+}
+
+export async function probeSameOriginLanHostRoom(
+  loc: Pick<Location, "protocol" | "hostname" | "port" | "host"> | null = typeof window !== "undefined"
+    ? window.location
+    : null
+): Promise<HostedLanHealthInfo | null> {
+  if (!loc || !isPotentialLanHostHttpOrigin(loc) || typeof fetch !== "function") {
+    return null;
+  }
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 1200) : null;
+  try {
+    const resp = await fetch("/api/health", {
+      cache: "no-store",
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (!resp.ok) return null;
+    const raw: unknown = await resp.json();
+    if (
+      typeof raw === "object" &&
+      raw !== null &&
+      (raw as { app?: unknown }).app === "Musete"
+    ) {
+      const name =
+        typeof (raw as { roomName?: unknown }).roomName === "string"
+          ? ((raw as { roomName: string }).roomName || "Musete")
+          : "Musete";
+      return { roomName: name, wsUrl: `ws://${loc.host}/ws` };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
+export function mergeDiscoveredLanRooms(
+  current: readonly DiscoveredLanRoom[],
+  incoming: DiscoveredLanRoom
+): DiscoveredLanRoom[] {
+  const incomingKey =
+    incoming.addresses[0] && incoming.port > 0
+      ? `${incoming.addresses[0]}:${incoming.port}`
+      : null;
+
+  if (incoming.removed) {
+    return current.filter((r) => {
+      if (r.fullname === incoming.fullname) return false;
+      const rKey = r.addresses[0] && r.port > 0 ? `${r.addresses[0]}:${r.port}` : null;
+      return !(incomingKey && rKey === incomingKey);
+    });
+  }
+
+  let matched = false;
+  const updated = current.map((existing) => {
+    const existingKey =
+      existing.addresses[0] && existing.port > 0
+        ? `${existing.addresses[0]}:${existing.port}`
+        : null;
+    const isSameRoom =
+      existing.fullname === incoming.fullname ||
+      (incomingKey !== null && existingKey === incomingKey);
+    if (!isSameRoom) return existing;
+    matched = true;
+    const effectivePin = incoming.pin.length === 4 ? incoming.pin : existing.pin;
+    const effectiveFullname =
+      incoming.pin.length === 4 ? incoming.fullname : existing.fullname;
+    return {
+      ...existing,
+      ...incoming,
+      fullname: effectiveFullname,
+      pin: effectivePin,
+      removed: false,
+    };
+  });
+
+  return matched ? updated : [...updated, { ...incoming, removed: false }];
 }
 
 export function buildWsUrlFromHostInput(rawHost: string, defaultPort = 6498): string {
@@ -130,11 +223,7 @@ export function saveRoomName(name: string): void {
   }
 }
 
-function parseStoredToken(
-  raw: string,
-  nowMs: number,
-  maxAgeMs: number
-): string | null {
+function parseStoredToken(raw: string, nowMs: number, maxAgeMs: number): string | null {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (
@@ -176,15 +265,10 @@ export function getSavedGuestReconnectToken(
   }
 }
 
-export function saveGuestReconnectToken(
-  pin: string,
-  token: string,
-  nowMs: number = Date.now()
-): void {
+export function saveGuestReconnectToken(pin: string, token: string, nowMs: number = Date.now()): void {
   if (typeof localStorage === "undefined") return;
   try {
-    const payload: StoredGuestTokenRecord = { token, savedAt: nowMs };
-    localStorage.setItem(`${RECONNECT_TOKEN_PREFIX}${pin}`, JSON.stringify(payload));
+    localStorage.setItem(`${RECONNECT_TOKEN_PREFIX}${pin}`, JSON.stringify({ token, savedAt: nowMs }));
   } catch {
     // Ignore storage errors
   }
@@ -199,11 +283,6 @@ export function clearSavedGuestReconnectToken(pin: string): void {
   }
 }
 
-/**
- * Purges reconnect tokens belonging to any other room PIN or expired (> 10 min),
- * ensuring closing the web browser and joining a different room another day on
- * the same LAN/Hotspot IP never leaks or collides with old room sessions.
- */
 export function purgeStaleOrOtherRoomGuestTokens(
   keepPin?: string,
   nowMs: number = Date.now(),

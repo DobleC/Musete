@@ -58,7 +58,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
       aria-labelledby="rules-manual-title"
       data-testid="rules-manual-modal"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-wood-950/88 p-2.5 sm:p-4"
+      className="safe-modal-overlay fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-wood-950/88 sm:p-4"
     >
       <div
         onClick={(ev) => ev.stopPropagation()}

@@ -35,7 +35,7 @@ export function OptionalCastizoRulesSection({
     },
     {
       slug: "la-rebonita",
-      title: "La Rebonita (Real verdadera)",
+      title: "Real verdadera (La Rebonita)",
       description:
         "Tres sietes (Bastos, Espadas y Copas) más Sota de Oros (31) gana a cualquier otro 31.",
       enabled: rules.enableLaReal,

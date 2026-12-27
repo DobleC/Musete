@@ -44,7 +44,7 @@ export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
     <AnimatePresence>
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-4"
+          className="safe-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/80 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="hotspot-guide-title"

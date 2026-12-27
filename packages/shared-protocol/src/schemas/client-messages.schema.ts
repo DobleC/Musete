@@ -72,6 +72,9 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
     reconnectToken: z.string().min(16).max(128),
   }),
   z.object({
+    type: z.literal("LEAVE_ROOM"),
+  }),
+  z.object({
     type: z.literal("SELECT_SEAT"),
     targetSeat: SeatIndexSchema,
   }),

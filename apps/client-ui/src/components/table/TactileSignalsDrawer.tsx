@@ -218,7 +218,7 @@ export function TactileSignalsDrawer({
               </TactileButton>
             </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto p-4 sm:grid-cols-3">
+            <div className="safe-bottom-sheet grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto p-4 sm:grid-cols-3">
               {SIGNAL_CATALOG.map((item) => {
                 const isAllowed =
                   allowedSignals === null || allowedSignals.has(item.code);

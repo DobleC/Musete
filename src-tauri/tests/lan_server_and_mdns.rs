@@ -21,6 +21,7 @@ async fn serves_static_bundle_and_routes_four_peers_with_unicast_isolation() {
             pin: "4821".to_string(),
             static_dir,
             embedded_assets: None,
+            live_meta: None,
         },
         inbound_tx,
     )
@@ -238,6 +239,7 @@ async fn serves_embedded_assets_when_standalone_exe_has_no_external_dist_dir() {
             pin: "9999".to_string(),
             static_dir: std::path::PathBuf::from("non_existent_dist_folder"),
             embedded_assets: Some(resolver),
+            live_meta: None,
         },
         inbound_tx,
     )

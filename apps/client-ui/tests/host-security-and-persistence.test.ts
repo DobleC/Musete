@@ -178,4 +178,70 @@ describe("Host LAN Security Hardening & Perete Snapshot Integrity", () => {
     expect(loaded?.matchState.hand?.peretePrioritySeats).toEqual([2]);
     ctrl.dispose();
   });
+
+  it("supports instant LEAVE_ROOM in lobby, blocks boomerang reconnect after kick, and replaces mid-match kicked player with CPU", async () => {
+    const adapter = new SecurityTestAdapter();
+    const storage = new MemStorage();
+    const ctrl = new HostMatchController({
+      adapter,
+      roomName: "Mesa Kick Instantáneo",
+      pin: "5522",
+      hostDisplayName: "Host",
+      rngSeed: 7,
+      botThinkDelayMs: 0,
+      storage,
+    });
+    ctrl.connectLocalHostSession();
+
+    // 1. Voluntary LEAVE_ROOM in LOBBY immediately frees the seat without leaving "Reconectando"
+    ctrl.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "voluntary-peer",
+      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "5522", displayName: "Pablo" }),
+    });
+    expect(ctrl.getLobbyState().seats[1].kind).toBe("HUMAN");
+    ctrl.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "voluntary-peer",
+      rawJson: JSON.stringify({ type: "LEAVE_ROOM" }),
+    });
+    expect(ctrl.getLobbyState().seats[1].kind).toBe("EMPTY");
+
+    // 2. Disconnected guest kicked in LOBBY has its reconnectToken banned (receives KICKED_FROM_ROOM, never INVALID_RECONNECT_TOKEN)
+    ctrl.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "dropped-peer-1",
+      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "5522", displayName: "Diego" }),
+    });
+    const diegoToken = ctrl["peers"].seatTokens[1];
+    ctrl.handleInboundEvent({ kind: "peerDisconnected", peerId: "dropped-peer-1" });
+    await ctrl.getLocalLoopbackTransport().send({ type: "KICK_PLAYER", targetSeat: 1 });
+    expect(ctrl.getLobbyState().seats[1].kind).toBe("EMPTY");
+
+    ctrl.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "dropped-peer-2",
+      rawJson: JSON.stringify({ type: "RECONNECT_SESSION", pin: "5522", reconnectToken: diegoToken }),
+    });
+    expect(adapter.sentByPeer.get("dropped-peer-2")?.[0]).toMatchObject({
+      type: "KICKED_FROM_ROOM",
+    });
+
+    // 3. Mid-match KICK_PLAYER works immediately at any time without waiting and converts seat to CPU · Profesional
+    ctrl.handleInboundEvent({
+      kind: "peerMessage",
+      peerId: "midmatch-guest",
+      rawJson: JSON.stringify({ type: "JOIN_ROOM", pin: "5522", displayName: "Elena" }),
+    });
+    await ctrl.getLocalLoopbackTransport().send({ type: "GAME_ACTION", seq: 1, action: { type: "START_MATCH" } });
+    expect(ctrl.getAuthoritativeMatchState().phase).not.toBe("LOBBY");
+
+    await ctrl.getLocalLoopbackTransport().send({ type: "KICK_PLAYER", targetSeat: 1 });
+    expect(ctrl.getLobbyState().seats[1]).toMatchObject({
+      kind: "BOT",
+      botProfile: "EXTREMA",
+    });
+    expect(adapter.sentByPeer.get("midmatch-guest")?.some((m) => m.type === "KICKED_FROM_ROOM")).toBe(true);
+    ctrl.dispose();
+  });
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DiscoveredLanRoom } from "../adapters/index.js";
 import { HotspotWaveIcon, QrStampIcon } from "./icons/MusIcons.js";
 import {
@@ -27,6 +27,7 @@ export function JoinRoomPanel({
 }: JoinRoomPanelProps) {
   const [manualHost, setManualHost] = useState(initialHost);
   const [manualPin, setManualPin] = useState(initialPin);
+  const pinInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleManualJoin = (e: React.FormEvent): void => {
     e.preventDefault();
@@ -34,10 +35,26 @@ export function JoinRoomPanel({
     onJoinRoom({ hostInput: manualHost, pin: manualPin.trim() });
   };
 
+  const handleSelectDiscoveredRoom = (room: DiscoveredLanRoom): void => {
+    if (room.occupiedSeats >= 4) return;
+    const ip = room.addresses[0] ?? "127.0.0.1";
+    const hostPort = `${ip}:${room.port}`;
+    if (/^\d{4}$/.test(room.pin)) {
+      onJoinRoom({ hostInput: hostPort, pin: room.pin });
+      return;
+    }
+    setManualHost(hostPort);
+    if (/^\d{4}$/.test(manualPin.trim())) {
+      onJoinRoom({ hostInput: hostPort, pin: manualPin.trim() });
+      return;
+    }
+    pinInputRef.current?.focus();
+  };
+
   return (
     <WoodSurfacePanel
       as="section"
-      className="flex h-full flex-col justify-between p-5"
+      className="flex flex-col p-5"
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 border-b border-wood-700/70 pb-3">
@@ -67,6 +84,8 @@ export function JoinRoomPanel({
             ) : (
               <div className="space-y-2">
                 {discoveredRooms.map((room) => {
+                  const hasDirectPin = /^\d{4}$/.test(room.pin);
+                  const isRoomFull = room.occupiedSeats >= 4;
                   const ip = room.addresses[0] ?? "127.0.0.1";
                   return (
                     <WoodInsetWell
@@ -79,7 +98,7 @@ export function JoinRoomPanel({
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-ivory-300 tabular-nums">
                           <span className="font-mono">
-                            Código {room.pin}
+                            {hasDirectPin ? `Código ${room.pin}` : ip}
                           </span>
                           <span>·</span>
                           <span>{room.occupiedSeats}/4 asientos</span>
@@ -88,12 +107,9 @@ export function JoinRoomPanel({
                       <TactileButton
                         variant="brass"
                         size="md"
-                        onClick={() =>
-                          onJoinRoom({
-                            hostInput: `${ip}:${room.port}`,
-                            pin: room.pin,
-                          })
-                        }
+                        disabled={isRoomFull}
+                        data-testid={`join-discovered-room-${room.pin || ip}`}
+                        onClick={() => handleSelectDiscoveredRoom(room)}
                       >
                         Sentarme
                       </TactileButton>
@@ -140,6 +156,7 @@ export function JoinRoomPanel({
                 Pin
               </label>
               <input
+                ref={pinInputRef}
                 id="manual-pin-input"
                 type="text"
                 inputMode="numeric"

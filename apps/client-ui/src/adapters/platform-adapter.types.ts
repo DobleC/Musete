@@ -49,6 +49,7 @@ export const DiscoveredLanRoomSchema = z.object({
   occupiedSeats: z.number().int(),
   deckMode: z.string(),
   targetScore: z.number().int(),
+  removed: z.boolean().optional(),
 });
 
 export type DiscoveredLanRoom = z.infer<typeof DiscoveredLanRoomSchema>;
@@ -59,6 +60,13 @@ export interface StartLanHostConfig {
   readonly pin: string;
   readonly deckMode?: DeckMode;
   readonly targetScore?: TargetScore;
+}
+
+export interface UpdateLanHostMetadataConfig {
+  readonly roomName?: string;
+  readonly occupiedSeats: number;
+  readonly deckMode: DeckMode;
+  readonly targetScore: TargetScore;
 }
 
 export type StopScanFn = () => Promise<void>;
@@ -72,6 +80,7 @@ export interface PlatformAdapter {
     config: StartLanHostConfig,
     onInbound: (event: HostInboundEvent) => void
   ): Promise<HostServerInfo>;
+  updateLanHostMetadata?(config: UpdateLanHostMetadataConfig): Promise<void>;
   stopLanHost(): Promise<void>;
   sendToPeer(peerId: string, jsonPayload: string): Promise<void>;
   disconnectPeer?(peerId: string): Promise<void>;

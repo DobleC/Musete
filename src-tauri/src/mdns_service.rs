@@ -1,6 +1,7 @@
-use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
+use mdns_sd::{IfKind, ServiceDaemon, ServiceEvent, ServiceInfo};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
@@ -29,11 +30,14 @@ pub struct DiscoveredLanRoom {
     pub occupied_seats: u8,
     pub deck_mode: String,
     pub target_score: u16,
+    #[serde(default)]
+    pub removed: bool,
 }
 
 pub struct MdnsAdvertiser {
     daemon: ServiceDaemon,
     fullname: String,
+    shared_meta: Arc<RwLock<MdnsRoomMetadata>>,
     announce_task: tokio::task::JoinHandle<()>,
 }
 
@@ -78,6 +82,7 @@ impl MdnsAdvertiser {
     ) -> Result<Self, String> {
         let daemon =
             ServiceDaemon::new().map_err(|e| format!("Failed to create mDNS daemon: {e}"))?;
+        let _ = daemon.enable_interface(IfKind::All);
 
         let service_info = build_mdns_service_info(port, ips, meta)?;
         let fullname = service_info.get_fullname().to_string();
@@ -85,9 +90,11 @@ impl MdnsAdvertiser {
             .register(service_info)
             .map_err(|e| format!("Failed to register mDNS service: {e}"))?;
 
+        let shared_meta = Arc::new(RwLock::new(meta.clone()));
+        let meta_for_task = Arc::clone(&shared_meta);
         let daemon_clone = daemon.clone();
-        let meta_clone = meta.clone();
         let initial_ips = ips.to_vec();
+
         let announce_task = tokio::spawn(async move {
             let mut last_ips = initial_ips.clone();
             let mut interval = tokio::time::interval(Duration::from_secs(3));
@@ -105,9 +112,11 @@ impl MdnsAdvertiser {
                 };
                 if active_ips != &last_ips {
                     last_ips = active_ips.to_vec();
-                    if let Ok(info) = build_mdns_service_info(port, active_ips, &meta_clone) {
-                        let _ = daemon_clone.register(info);
-                    }
+                    let _ = daemon_clone.enable_interface(IfKind::All);
+                }
+                let snapshot = meta_for_task.read().expect("mdns meta poisoned").clone();
+                if let Ok(info) = build_mdns_service_info(port, active_ips, &snapshot) {
+                    let _ = daemon_clone.register(info);
                 }
             }
         });
@@ -115,8 +124,15 @@ impl MdnsAdvertiser {
         Ok(Self {
             daemon,
             fullname,
+            shared_meta,
             announce_task,
         })
+    }
+
+    pub fn update_metadata(&self, next: MdnsRoomMetadata) {
+        if let Ok(mut guard) = self.shared_meta.write() {
+            *guard = next;
+        }
     }
 
     pub fn shutdown(self) {
@@ -133,105 +149,134 @@ impl Drop for MdnsAdvertiser {
 }
 
 pub struct MdnsBrowserHandle {
-    daemon: ServiceDaemon,
+    daemon: Arc<RwLock<Option<ServiceDaemon>>>,
     task: tokio::task::JoinHandle<()>,
 }
 
 impl MdnsBrowserHandle {
-    pub fn stop(self) {
-        // Drop implementation aborts background task and stops browse daemon.
-    }
+    pub fn stop(self) {}
 }
 
 impl Drop for MdnsBrowserHandle {
     fn drop(&mut self) {
         self.task.abort();
-        let _ = self.daemon.stop_browse(MUSETE_MDNS_SERVICE_TYPE);
-        let _ = self.daemon.shutdown();
+        if let Ok(mut guard) = self.daemon.write() {
+            if let Some(d) = guard.take() {
+                let _ = d.stop_browse(MUSETE_MDNS_SERVICE_TYPE);
+                let _ = d.shutdown();
+            }
+        }
     }
+}
+
+fn map_resolved_room(info: &ServiceInfo) -> Option<DiscoveredLanRoom> {
+    let mut addresses: Vec<String> = info
+        .get_addresses_v4()
+        .into_iter()
+        .filter(|ip| !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified())
+        .map(|ip| ip.to_string())
+        .collect();
+    addresses.sort_by(|a, b| {
+        let a_hs = a.starts_with("192.168.43.") || a.starts_with("192.168.137.");
+        let b_hs = b.starts_with("192.168.43.") || b.starts_with("192.168.137.");
+        a_hs.cmp(&b_hs).then_with(|| a.cmp(b))
+    });
+    if addresses.is_empty() {
+        return None;
+    }
+
+    Some(DiscoveredLanRoom {
+        fullname: info.get_fullname().to_string(),
+        room_name: info.get_property_val_str("room").unwrap_or("Musete").to_string(),
+        pin: info.get_property_val_str("pin").unwrap_or("0000").to_string(),
+        addresses,
+        port: info.get_port(),
+        occupied_seats: info.get_property_val_str("seats").and_then(|v| v.parse().ok()).unwrap_or(1),
+        deck_mode: info.get_property_val_str("kings").unwrap_or("8_REYES").to_string(),
+        target_score: info.get_property_val_str("target").and_then(|v| v.parse().ok()).unwrap_or(40),
+        removed: false,
+    })
 }
 
 pub fn start_mdns_browser(
     on_discovered: mpsc::UnboundedSender<DiscoveredLanRoom>,
 ) -> Result<MdnsBrowserHandle, String> {
-    let daemon =
+    let initial_daemon =
         ServiceDaemon::new().map_err(|e| format!("Failed to create mDNS browser daemon: {e}"))?;
-    let initial_receiver = daemon
+    let _ = initial_daemon.enable_interface(IfKind::All);
+    let initial_rx = initial_daemon
         .browse(MUSETE_MDNS_SERVICE_TYPE)
         .map_err(|e| format!("Failed to browse mDNS: {e}"))?;
-    let daemon_for_loop = daemon.clone();
+
+    let daemon_slot = Arc::new(RwLock::new(Some(initial_daemon)));
+    let daemon_for_task = Arc::clone(&daemon_slot);
 
     let task = tokio::spawn(async move {
-        let mut receiver = initial_receiver;
-        let mut rebrowse_interval = tokio::time::interval(Duration::from_secs(4));
-        rebrowse_interval.tick().await;
+        let mut receiver = initial_rx;
+        let mut requery_interval = tokio::time::interval(Duration::from_secs(5));
+        requery_interval.tick().await;
+        let mut cycle_count: u32 = 0;
 
         loop {
             tokio::select! {
-                _ = rebrowse_interval.tick() => {
-                    let _ = daemon_for_loop.stop_browse(MUSETE_MDNS_SERVICE_TYPE);
-                    if let Ok(new_rx) = daemon_for_loop.browse(MUSETE_MDNS_SERVICE_TYPE) {
-                        receiver = new_rx;
+                _ = requery_interval.tick() => {
+                    cycle_count = cycle_count.wrapping_add(1);
+                    let recreate = cycle_count % 3 == 0;
+                    if recreate {
+                        if let Ok(fresh_daemon) = ServiceDaemon::new() {
+                            let _ = fresh_daemon.enable_interface(IfKind::All);
+                            if let Ok(new_rx) = fresh_daemon.browse(MUSETE_MDNS_SERVICE_TYPE) {
+                                receiver = new_rx;
+                                if let Ok(mut guard) = daemon_for_task.write() {
+                                    if let Some(old) = guard.replace(fresh_daemon) {
+                                        let _ = old.stop_browse(MUSETE_MDNS_SERVICE_TYPE);
+                                        let _ = old.shutdown();
+                                    }
+                                }
+                            }
+                        }
+                    } else if let Ok(guard) = daemon_for_task.read() {
+                        if let Some(ref d) = *guard {
+                            let _ = d.enable_interface(IfKind::All);
+                            if let Ok(new_rx) = d.browse(MUSETE_MDNS_SERVICE_TYPE) {
+                                receiver = new_rx;
+                            }
+                        }
                     }
                 }
                 ev = receiver.recv_async() => {
                     let Ok(event) = ev else {
-                        tokio::time::sleep(Duration::from_millis(250)).await;
+                        tokio::time::sleep(Duration::from_millis(200)).await;
                         continue;
                     };
-                    if let ServiceEvent::ServiceResolved(info) = event {
-                        let mut addresses: Vec<String> = info
-                            .get_addresses_v4()
-                            .into_iter()
-                            .filter(|ip| !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified())
-                            .map(|ip| ip.to_string())
-                            .collect();
-                        addresses.sort_by(|a, b| {
-                            let a_hotspot = a.starts_with("192.168.43.") || a.starts_with("192.168.137.");
-                            let b_hotspot = b.starts_with("192.168.43.") || b.starts_with("192.168.137.");
-                            a_hotspot.cmp(&b_hotspot).then_with(|| a.cmp(b))
-                        });
-
-                        if addresses.is_empty() {
-                            continue;
+                    match event {
+                        ServiceEvent::ServiceResolved(info) => {
+                            if let Some(room) = map_resolved_room(&info) {
+                                let _ = on_discovered.send(room);
+                            }
                         }
-
-                        let room_name = info
-                            .get_property_val_str("room")
-                            .unwrap_or("Musete")
-                            .to_string();
-                        let pin = info
-                            .get_property_val_str("pin")
-                            .unwrap_or("0000")
-                            .to_string();
-                        let occupied_seats = info
-                            .get_property_val_str("seats")
-                            .and_then(|v| v.parse::<u8>().ok())
-                            .unwrap_or(1);
-                        let deck_mode = info
-                            .get_property_val_str("kings")
-                            .unwrap_or("8_REYES")
-                            .to_string();
-                        let target_score = info
-                            .get_property_val_str("target")
-                            .and_then(|v| v.parse::<u16>().ok())
-                            .unwrap_or(40);
-
-                        let _ = on_discovered.send(DiscoveredLanRoom {
-                            fullname: info.get_fullname().to_string(),
-                            room_name,
-                            pin,
-                            addresses,
-                            port: info.get_port(),
-                            occupied_seats,
-                            deck_mode,
-                            target_score,
-                        });
+                        ServiceEvent::ServiceRemoved(_ty, fullname) => {
+                            let _ = on_discovered.send(DiscoveredLanRoom {
+                                fullname,
+                                room_name: String::new(),
+                                pin: String::new(),
+                                addresses: Vec::new(),
+                                port: 0,
+                                occupied_seats: 0,
+                                deck_mode: String::new(),
+                                target_score: 0,
+                                removed: true,
+                            });
+                        }
+                        _ => {}
                     }
                 }
             }
         }
     });
 
-    Ok(MdnsBrowserHandle { daemon, task })
+    Ok(MdnsBrowserHandle {
+        daemon: daemon_slot,
+        task,
+    })
 }

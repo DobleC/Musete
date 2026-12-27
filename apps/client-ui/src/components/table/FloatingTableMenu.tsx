@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { TargetScore, TeamId, TeamMap } from "@musete/mus-engine";
+import { SEATS, type SeatIndex, type TargetScore, type TeamId, type TeamMap } from "@musete/mus-engine";
 import { LogOut, MoreVertical, Volume2, VolumeX } from "lucide-react";
 import {
   formatAnimationSpeedLabel,
@@ -8,6 +8,7 @@ import {
 } from "../../store/use-ui-preferences-store.js";
 import { useSessionStore } from "../../store/use-session-store.js";
 import { SpeedGaugeIcon } from "../icons/CoinIcons.js";
+import { KickSeatIcon } from "../icons/LobbySeatIcons.js";
 import {
   BarajaIcon,
   PiedraIcon,
@@ -56,7 +57,10 @@ export function FloatingTableMenu({
   const animationSpeed = useUiPreferencesStore((s) => s.animationSpeed);
   const showHandPoints = useUiPreferencesStore((s) => s.showHandPoints);
   const toggleShowHandPoints = useUiPreferencesStore((s) => s.toggleShowHandPoints);
+  const lobby = useSessionStore((s) => s.lobby);
+  const assignedSeat = useSessionStore((s) => s.assignedSeat);
   const updateAnimationSpeed = useSessionStore((s) => s.updateAnimationSpeed);
+  const kickPlayer = useSessionStore((s) => s.kickPlayer);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -77,6 +81,13 @@ export function FloatingTableMenu({
       document.removeEventListener("keydown", closeOnEsc);
     };
   }, [menuOpen]);
+
+  const kickableSeats: SeatIndex[] =
+    lobby && assignedSeat !== null && assignedSeat === lobby.hostSeat
+      ? SEATS.filter(
+          (s) => s !== lobby.hostSeat && lobby.seats[s].kind === "HUMAN"
+        )
+      : [];
 
   const deckModeLabel = deckMode === "8_REYES" ? "8 Reyes" : "4 Reyes";
   const resolvedScores: TeamMap<number> = scores ?? { TEAM_A: 0, TEAM_B: 0 };
@@ -229,6 +240,28 @@ export function FloatingTableMenu({
               <span>Código QR de la sala</span>
             </button>
           )}
+
+          {lobby &&
+            kickableSeats.map((seat) => {
+              const occ = lobby.seats[seat];
+              if (occ.kind !== "HUMAN") return null;
+              return (
+                <button
+                  key={seat}
+                  type="button"
+                  role="menuitem"
+                  data-testid={`table-kick-seat-${seat}`}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    void kickPlayer(seat);
+                  }}
+                  className="flex min-h-[44px] w-full items-center gap-2 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-xs font-semibold text-terracotta-400 transition-colors duration-150 hover:bg-wood-800 cursor-pointer"
+                >
+                  <KickSeatIcon size={16} className="shrink-0" />
+                  <span className="truncate">Echar a {occ.displayName}</span>
+                </button>
+              );
+            })}
 
           {onLeave && (
             <button

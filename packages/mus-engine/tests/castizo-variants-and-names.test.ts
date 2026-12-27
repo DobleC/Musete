@@ -47,7 +47,10 @@ describe("T-GP-6.2: La Rebonita, El Perete, Castizo Hand Badges & Parallel Optim
     expect(isLaRealHand(fakeRebonitaSuit, { ...DEFAULT_ROOM_RULES, enableLaReal: true })).toBe(false);
 
     const cases: ReadonlyArray<{ hand: PlayerHand; id: string; label: string }> = [
-      { hand: rebonita, id: "LA_REBONITA", label: "La Rebonita" },
+      { hand: rebonita, id: "LA_REBONITA", label: "Real verdadera" },
+      { hand: fakeRebonitaSuit, id: "LA_REAL_GITANA", label: "Real gitana" },
+      { hand: h(7, 7, 7, 11), id: "LA_REAL_GITANA", label: "Real gitana" },
+      { hand: h(7, 7, 7, 12), id: "LA_REAL_GITANA", label: "Real gitana" },
       { hand: h(12, 3, 12, 3), id: "BARCO", label: "Piara" },
       { hand: h(1, 2, 1, 2), id: "PERRERA", label: "Perrera" },
       { hand: h(11, 11, 11, 11), id: "EL_BANCO_BILBAO", label: "El Banco Bilbao" },

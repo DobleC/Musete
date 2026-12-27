@@ -28,7 +28,7 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
     { cardId: "bastos_7", caption: "7 de Bastos" },
     { cardId: "espadas_7", caption: "7 de Espadas" },
     { cardId: "copas_7", caption: "7 de Copas" },
-    { cardId: "oros_10", caption: "Sota de Oros · La Rebonita" },
+    { cardId: "oros_10", caption: "Sota de Oros · Real verdadera" },
   ],
   sections: [
     {
@@ -133,13 +133,18 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
       meaning: "Las tres figuras distintas más un Pito: 31 puntos al Juego limpios sin llevar Pares.",
     },
     {
-      term: "La Rebonita (Real verdadera)",
+      term: "Real verdadera (La Rebonita)",
       composition: "7 de Bastos, 7 de Espadas, 7 de Copas y Sota de Oros",
       meaning: "Variante tradicional de 31 con palos exactos y Medias de sietes; vence a cualquier otro 31 incluso frente a la Mano.",
     },
     {
+      term: "Real gitana",
+      composition: "Tres sietes y cualquier figura",
+      meaning: "Combinación de 31 puntos al Juego con Medias de sietes y una figura (Sota, Caballo o Cerdo) sin reunir los palos exactos de la Real verdadera; puntúa como un 31 ordinario.",
+    },
+    {
       term: "Las de Madrid (37)",
-      composition: "Tres figuras de 10 puntos y un 7",
+      composition: "Tres figuras y un 7",
       meaning: "Juego clásico de 37 puntos, cuarto mejor Juego de la escala tras 31, 32 y 40.",
     },
     {
@@ -148,14 +153,24 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
       meaning: "Escalera baja de 22 al Punto sin Pares; en la variante tradicional permite cantar «¡Perete!», hablar primero y obligar al Mus aunque otros descarten 0 cartas.",
     },
     {
-      term: "Mus Negro",
-      composition: "Sin Cerdos, sin Pitos, sin Pares y sin Juego",
-      meaning: "Mano apagada de cartas intermedias desparejadas donde pedir Mus resulta natural.",
-    },
-    {
       term: "Equidistante",
       composition: "Cerdo, Caballo, 4 y Pito",
       meaning: "Mano repartida simétricamente por la baraja que suma 25 tantos al Punto.",
+    },
+    {
+      term: "Mus Negro",
+      composition: "Pedir Mus con una gran jugada",
+      meaning: "Farol que consiste en dar Mus llevando una mano muy fuerte (como Duples o 31) esperando que un rival corte para sorprenderle; si los demás también dan Mus, obliga a descartar al menos una carta y puede romper la jugada.",
+    },
+    {
+      term: "Mus Visto",
+      composition: "Carta descubierta al repartir",
+      meaning: "Incidencia propia de la mesa física que ocurre si al repartir queda una carta boca arriba por accidente; según la costumbre local, la Mano decide tras ver solo sus cartas si se juega así o se vuelve a repartir.",
+    },
+    {
+      term: "Mus Revuelto",
+      composition: "Error grave en el reparto físico",
+      meaning: "Situación de mesa presencial en la que se reparte un número incorrecto de cartas o se altera el orden del reparto; se anula la mano, se recogen todos los naipes y se vuelve a barajar y dar.",
     },
   ],
 };

@@ -22,6 +22,22 @@ export class HostOutboundMessenger {
     private readonly peers: HostPeerRegistry
   ) {}
 
+  public syncHostDiscoveryMetadata(lobby: LobbyState): void {
+    if (!this.adapter.updateLanHostMetadata) return;
+    const occupied = SEATS.filter((s) => {
+      const occ = lobby.seats[s];
+      return occ.kind === "BOT" || (occ.kind === "HUMAN" && occ.connected);
+    }).length;
+    void this.adapter
+      .updateLanHostMetadata({
+        roomName: lobby.roomName,
+        occupiedSeats: Math.max(1, occupied),
+        deckMode: lobby.rules.deckMode,
+        targetScore: lobby.rules.targetScore,
+      })
+      .catch(() => {});
+  }
+
   public sendToPeer(peerId: string, message: ServerMessage): void {
     if (peerId === LOCAL_HOST_PEER_ID) {
       this.loopback.deliverFromHost(message);
@@ -64,6 +80,7 @@ export class HostOutboundMessenger {
     lobby: LobbyState,
     matchState: MatchState
   ): void {
+    this.syncHostDiscoveryMetadata(lobby);
     this.sendToPeer(peerId, {
       type: "WELCOME_SESSION",
       assignedSeat: seat,
@@ -109,6 +126,7 @@ export class HostOutboundMessenger {
     lobby: LobbyState,
     excludePeerIds?: ReadonlySet<string>
   ): void {
+    this.syncHostDiscoveryMetadata(lobby);
     this.broadcastToAllSeats({ type: "LOBBY_UPDATED", lobby }, excludePeerIds);
   }
 

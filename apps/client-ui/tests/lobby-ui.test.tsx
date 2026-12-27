@@ -62,6 +62,16 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     expect(screen.getByText("Musete")).toBeTruthy();
     expect(screen.getByText("Crear sala")).toBeTruthy();
     expect(screen.getByText("Unirse a sala")).toBeTruthy();
+    act(() => {
+      useSessionStore.setState({
+        discoveredRooms: [
+          { fullname: "r1", roomName: "Mesa Abierta", pin: "6088", addresses: ["192.168.1.50"], port: 6498, occupiedSeats: 1, deckMode: "8_REYES", targetScore: 40 },
+          { fullname: "r2", roomName: "Mesa Llena", pin: "4099", addresses: ["192.168.1.51"], port: 6498, occupiedSeats: 4, deckMode: "8_REYES", targetScore: 40 },
+        ],
+      });
+    });
+    expect((screen.getByTestId("join-discovered-room-6088") as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByTestId("join-discovered-room-4099") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: /Guía sin router Wi-Fi/i })).toBeNull();
     expect(screen.getByAltText("Pito de Oros de la baraja española")).toBeTruthy();
     expect(document.body.textContent ?? "").not.toMatch(BANNED_UI_TERMS);
@@ -170,6 +180,12 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
       expect(screen.getByTestId("lobby-seat-name-0").textContent).toBe("Jugador");
       expect(screen.getByTestId("lobby-seat-name-2").textContent).toBe("Lucía");
     });
+
+    // Disconnected guest shows only the compact kick icon button next to rename (no redundant full-width button)
+    ctrl.handleInboundEvent({ kind: "peerDisconnected", peerId: "guest-1" });
+    await waitFor(() => expect(screen.getByText("Reconectando")).toBeTruthy());
+    expect(screen.getByTestId("kick-seat-btn-2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Echar de la sala$/i })).toBeNull();
 
     // Host kicks "Lucía" from Silla 3 -> seat returns to empty, then assigns CPU · Profesional
     fireEvent.click(screen.getByTestId("kick-seat-btn-2"));

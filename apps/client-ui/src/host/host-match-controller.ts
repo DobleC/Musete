@@ -1,11 +1,11 @@
 import { applyGameAction, createMatch, type EngineDomainEvent, type GameAction, type MatchState, type RoomRulesConfig } from "@musete/mus-engine";
-import { ClientMessageSchema, ROOM_INACTIVITY_TIMEOUT_MS, type ClientMessage, type LobbyState, type RoomClosedReason } from "@musete/shared-protocol";
+import { ROOM_INACTIVITY_TIMEOUT_MS, type ClientMessage, type LobbyState, type RoomClosedReason } from "@musete/shared-protocol";
 import type { HostInboundEvent, PlatformAdapter } from "../adapters/platform-adapter.types.js";
 import { LocalLoopbackTransport } from "../adapters/local-loopback-transport.js";
 import { useUiPreferencesStore, type AnimationSpeed } from "../store/use-ui-preferences-store.js";
 import { CpuTurnScheduler } from "./cpu-turn-scheduler.js";
 import { scheduleHostBotTurns } from "./host-bot-coordinator.js";
-import { executeHostLobbyCommand, prepareHostGameActionTransition } from "./host-lobby-commands.js";
+import { executeHostLobbyCommand, parseInboundPeerMessage, prepareHostGameActionTransition } from "./host-lobby-commands.js";
 import { bindActionToCallerSeat, createInitialLobbyState, hasAnyConnectedHuman } from "./host-lobby-manager.js";
 import { HostOutboundMessenger } from "./host-outbound-messenger.js";
 import { HostPeerRegistry, LOCAL_HOST_PEER_ID, normalizeRestoredLobbyConnections, type PeerTransitionResult } from "./host-peer-registry.js";
@@ -13,8 +13,6 @@ import { clearHostMatchSnapshot, saveHostMatchSnapshot, type HostMatchSnapshot, 
 import { RoomInactivityMonitor } from "./room-inactivity-monitor.js";
 
 export { LOCAL_HOST_PEER_ID };
-
-const MAX_INBOUND_JSON_CHARS = 4096;
 export const SIGNAL_INTERCEPT_WINDOW_MS = 5000;
 
 export interface HostMatchControllerOptions {
@@ -93,9 +91,7 @@ export class HostMatchController {
 
   public async closeRoom(reason: RoomClosedReason): Promise<void> {
     if (this.disposed) return;
-    const message = reason === "INACTIVITY_TIMEOUT"
-      ? "La sala se ha cerrado tras 10 minutos de inactividad."
-      : "El anfitrión ha cerrado la sala.";
+    const message = reason === "INACTIVITY_TIMEOUT" ? "La sala se ha cerrado tras 10 minutos de inactividad." : "El anfitrión ha cerrado la sala.";
     if (reason === "INACTIVITY_TIMEOUT" || this.matchState.phase === "LOBBY") clearHostMatchSnapshot(this.storage);
     this.dispose();
     await this.messenger.broadcastToRemotePeersAsync({ type: "ROOM_CLOSED", reason, message });
@@ -116,21 +112,8 @@ export class HostMatchController {
     if (this.disposed) return;
     if (event.kind === "peerDisconnected") return this.handlePeerDisconnected(event.peerId);
     if (event.kind !== "peerMessage") return;
-    if (event.rawJson.length > MAX_INBOUND_JSON_CHARS) {
-      this.messenger.rejectPeer(event.peerId, "PAYLOAD_TOO_LARGE", "Frame exceeds maximum allowed size", true);
-      return;
-    }
-    let parsedJson: unknown;
-    try { parsedJson = JSON.parse(event.rawJson); } catch {
-      this.messenger.rejectPeer(event.peerId, "INVALID_JSON", "Malformed JSON frame");
-      return;
-    }
-    const validated = ClientMessageSchema.safeParse(parsedJson);
-    if (!validated.success) {
-      this.messenger.rejectPeer(event.peerId, "INVALID_SCHEMA", validated.error.issues[0]?.message ?? "Invalid message payload");
-      return;
-    }
-    void this.handleClientMessage(event.peerId, validated.data);
+    const msg = parseInboundPeerMessage(event.peerId, event.rawJson, this.messenger);
+    if (msg) void this.handleClientMessage(event.peerId, msg);
   };
 
   public async handleClientMessage(peerId: string, message: ClientMessage): Promise<void> {
@@ -144,6 +127,9 @@ export class HostMatchController {
         return;
       case "RECONNECT_SESSION":
         this.applyPeerTransition(peerId, this.peers.tryReconnectSession(peerId, this.lobby, message));
+        return;
+      case "LEAVE_ROOM":
+        this.handlePeerVoluntaryLeave(peerId);
         return;
       case "SELECT_SEAT":
         if (this.matchState.phase === "LOBBY") {
@@ -170,7 +156,12 @@ export class HostMatchController {
             this.inactivityMonitor.recordActivity();
             this.lobby = out.lobby;
             this.matchState = out.matchState;
+            if (out.rulesUpdatedMidMatch) {
+              this.seq += 1;
+              this.messenger.syncPlayerViews(this.seq, this.matchState, []);
+            }
             this.persistSnapshot();
+            if (out.replacedWithBotMidMatch) this.scheduleBotTurnIfNeeded();
           }
         }
         return;
@@ -181,13 +172,15 @@ export class HostMatchController {
   }
 
   private canExecuteLobbyCommand(peerId: string, message: ClientMessage): boolean {
-    if (this.matchState.phase !== "LOBBY") return false;
     const callerSeat = this.peers.getSeatByPeer(peerId);
+    if (message.type === "KICK_PLAYER") return callerSeat === this.lobby.hostSeat;
+    if (this.matchState.phase !== "LOBBY") return false;
     return callerSeat === this.lobby.hostSeat || (message.type === "RENAME_PLAYER" && callerSeat === message.targetSeat);
   }
 
   private applyPeerTransition(peerId: string, result: PeerTransitionResult): void {
     if (!result.ok) {
+      if (result.code === "KICKED_FROM_ROOM") return this.messenger.kickAndDisconnectPeer(peerId, result.message);
       this.messenger.rejectPeer(peerId, result.code, result.message, result.shouldDisconnectPeer === true);
       return;
     }
@@ -199,6 +192,16 @@ export class HostMatchController {
     if (this.matchState.phase === "DISCARD" || (this.matchState.phase !== "LOBBY" && !this.cpuScheduler.hasPending())) {
       this.scheduleBotTurnIfNeeded();
     }
+  }
+
+  private handlePeerVoluntaryLeave(peerId: string): void {
+    const nextLobby = this.peers.leaveSeat(peerId, this.lobby, this.matchState.phase !== "LOBBY");
+    this.messenger.disconnectPeer(peerId);
+    if (!nextLobby) return;
+    this.lobby = nextLobby;
+    if (!hasAnyConnectedHuman(this.lobby)) this.cpuScheduler.cancel();
+    this.messenger.broadcastLobbyUpdate(this.lobby);
+    this.persistSnapshot();
   }
 
   private handlePeerDisconnected(peerId: string): void {
@@ -228,10 +231,7 @@ export class HostMatchController {
     this.matchState = prep.matchState;
 
     const result = applyGameAction(this.matchState, bindActionToCallerSeat(rawAction, callerSeat));
-    if (!result.ok) {
-      this.messenger.rejectPeer(peerId, result.errorCode, result.message);
-      return;
-    }
+    if (!result.ok) return this.messenger.rejectPeer(peerId, result.errorCode, result.message);
 
     this.inactivityMonitor.recordActivity();
     this.peers.lastProcessedSeqBySeat[callerSeat] = seq;

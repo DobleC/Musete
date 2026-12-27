@@ -53,7 +53,7 @@ export function isTerminalSessionStopMessage(
     return true;
   }
   if (msg.type === "ACTION_REJECTED") {
-    if (msg.code === "INVALID_PIN") return true;
+    if (msg.code === "INVALID_PIN" || msg.code === "KICKED_FROM_ROOM") return true;
     if (!hasWelcomed && msg.code === "ROOM_FULL") return true;
   }
   return false;

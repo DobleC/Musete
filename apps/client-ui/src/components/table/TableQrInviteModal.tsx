@@ -43,7 +43,7 @@ export function TableQrInviteModal({
       {isOpen && (
         <div
           data-testid="table-qr-invite-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-wood-950/90 p-3 sm:p-4"
+          className="safe-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-wood-950/90 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="table-qr-invite-modal-title"

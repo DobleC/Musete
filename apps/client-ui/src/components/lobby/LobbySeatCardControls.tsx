@@ -66,10 +66,15 @@ export function LobbySeatFooterControls({
   onSelectSeat,
   onConfigureBot,
 }: LobbySeatFooterControlsProps) {
-  if (!canMoveHereAsGuest && !canHostConfigureBot) return null;
+  if (!canMoveHereAsGuest && !canHostConfigureBot) {
+    return null;
+  }
 
   return (
-    <div className="mt-auto pt-1">
+    <div
+      className="mt-auto pt-1"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       {canMoveHereAsGuest && (
         <TactileButton
           variant="felt"

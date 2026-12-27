@@ -61,6 +61,7 @@ fn probe_udp_lan_candidates() -> Vec<LanInterfaceCandidate> {
     let default_ip = probe_udp_local_ip(&sock, Ipv4Addr::new(8, 8, 8, 8));
     let mut results = Vec::new();
     let mut seen = std::collections::HashSet::new();
+    let mut has_primary_wifi = false;
 
     if let Some(ip) = default_ip {
         let o = ip.octets();
@@ -70,6 +71,9 @@ fn probe_udp_lan_candidates() -> Vec<LanInterfaceCandidate> {
         if is_private_lan && seen.insert(ip) {
             let is_hotspot_subnet = (o[0] == 192 && o[1] == 168 && (o[2] == 43 || o[2] == 137))
                 || (o[0] == 172 && o[1] == 20 && o[2] == 10);
+            if !is_hotspot_subnet {
+                has_primary_wifi = true;
+            }
             results.push(LanInterfaceCandidate {
                 name: if is_hotspot_subnet { "ap0" } else { "wlan0" }.to_string(),
                 ip: ip.to_string(),
@@ -85,7 +89,8 @@ fn probe_udp_lan_candidates() -> Vec<LanInterfaceCandidate> {
             if let Some(ip) = probe_udp_local_ip(&sock, target) {
                 let o = ip.octets();
                 if o[0] == 192 && o[1] == 168 && o[2] == third && seen.insert(ip) {
-                    let is_hotspot = third == 43 || third == 137 || (o[3] == 1 && default_ip != Some(ip));
+                    let is_hotspot =
+                        third == 43 || third == 137 || has_primary_wifi || (o[3] == 1 && default_ip != Some(ip));
                     results.push(LanInterfaceCandidate {
                         name: if is_hotspot { "swlan0" } else { "wlan0" }.to_string(),
                         ip: ip.to_string(),
@@ -98,14 +103,19 @@ fn probe_udp_lan_candidates() -> Vec<LanInterfaceCandidate> {
         }
     }
 
-    if let Some(ip) = probe_udp_local_ip(&sock, Ipv4Addr::new(172, 20, 10, 2)) {
-        if ip.octets()[0..3] == [172, 20, 10] && seen.insert(ip) {
-            results.push(LanInterfaceCandidate {
-                name: "bridge100".to_string(),
-                ip: ip.to_string(),
-                priority: 92,
-                kind: "hotspot".to_string(),
-            });
+    for second in 16..=31u8 {
+        let probe_host = if second == 20 { Ipv4Addr::new(172, 20, 10, 2) } else { Ipv4Addr::new(172, second, 0, 1) };
+        if let Some(ip) = probe_udp_local_ip(&sock, probe_host) {
+            let o = ip.octets();
+            if o[0] == 172 && o[1] == second && default_ip != Some(ip) && seen.insert(ip) {
+                let is_ios_hs = o[1] == 20 && o[2] == 10;
+                results.push(LanInterfaceCandidate {
+                    name: if is_ios_hs { "bridge100" } else { "wlan0" }.to_string(),
+                    ip: ip.to_string(),
+                    priority: if is_ios_hs { 92 } else { 98 },
+                    kind: if is_ios_hs { "hotspot" } else { "wifi" }.to_string(),
+                });
+            }
         }
     }
 
@@ -221,7 +231,6 @@ mod tests {
         assert_eq!(ios_bridge.priority, 92);
         assert_eq!(ios_bridge.kind, "hotspot");
 
-        // Cellular CGNAT, 464XLAT & virtual interfaces must be rejected
         assert!(classify_ipv4_interface("rmnet_data0", Ipv4Addr::new(10, 24, 0, 9)).is_none());
         assert!(classify_ipv4_interface("clat4", Ipv4Addr::new(192, 0, 0, 4)).is_none());
         assert!(classify_ipv4_interface("pdp_ip0", Ipv4Addr::new(100, 64, 1, 2)).is_none());

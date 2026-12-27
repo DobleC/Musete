@@ -248,7 +248,7 @@ describe("GameTableScreen Felt Coin Clusters, Deck Anchors & Showdown (GP-11)", 
     expect(screen.getByTestId("showdown-hand-points-2").textContent).toBe("Reyes: 4·Pares: Duples·Juego: 40");
     expect(screen.getByTestId("showdown-hand-points-3").textContent).toBe("Punto: 22");
     expect(screen.getByTestId("showdown-hand-badge-0").textContent).toBe("Solomillo");
-    expect(screen.getByTestId("showdown-hand-badge-1").textContent).toBe("La Rebonita");
+    expect(screen.getByTestId("showdown-hand-badge-1").textContent).toBe("Real verdadera");
     expect(screen.getByTestId("showdown-hand-badge-2").textContent).toBe("Piara");
     expect(screen.getByTestId("showdown-hand-badge-3").textContent).toBe("El Perete");
     expect(modal.textContent).toContain("Pareja A gana el juego");

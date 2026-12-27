@@ -86,7 +86,7 @@ export function HandShowdownModal({
           ? { duration: 0 }
           : { duration: scaleDurationMs(180, animationSpeed) / 1000 }
       }
-      className="fixed inset-0 z-50 flex items-center justify-center bg-wood-950/92 p-3 sm:p-4 lg:p-6"
+      className="safe-modal-overlay fixed inset-0 z-50 flex items-center justify-center bg-wood-950/92 sm:p-4 lg:p-6"
     >
       <motion.div
         initial={isOff ? false : { opacity: 0, y: 10, scale: 0.98 }}

@@ -11,7 +11,12 @@ use axum::{
 };
 use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
-use std::{net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    net::SocketAddr,
+    path::PathBuf,
+    sync::{Arc, RwLock},
+    time::Duration,
+};
 use tokio::{
     sync::{mpsc, watch},
     task::JoinHandle,
@@ -22,16 +27,16 @@ use crate::{
     session_hub::{
         HostInboundEvent, SessionHub, MAX_CONCURRENT_WS_PEERS, PEER_OUTBOUND_QUEUE_CAPACITY,
     },
-    static_asset_cache::{
-        build_cached_asset_response, has_file_extension, StaticAssetCache,
-    },
+    state::{LiveRoomPublicMeta, SharedRoomPublicMeta},
+    static_asset_cache::{build_cached_asset_response, has_file_extension, StaticAssetCache},
 };
 
 pub use crate::static_asset_cache::EmbeddedAssetResolver;
 
 const MAX_WS_FRAME_BYTES: usize = 16 * 1024;
-const WS_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
-const WS_READ_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+const WS_PING_INTERVAL: Duration = Duration::from_secs(4);
+const WS_WRITE_TIMEOUT: Duration = Duration::from_secs(4);
+const WS_READ_IDLE_TIMEOUT: Duration = Duration::from_secs(12);
 
 #[derive(Clone)]
 pub struct LanServerConfig {
@@ -40,11 +45,13 @@ pub struct LanServerConfig {
     pub pin: String,
     pub static_dir: PathBuf,
     pub embedded_assets: Option<EmbeddedAssetResolver>,
+    pub live_meta: Option<SharedRoomPublicMeta>,
 }
 
 #[derive(Clone)]
 struct AxumSharedState {
-    room_name: String,
+    bound_port: u16,
+    live_meta: SharedRoomPublicMeta,
     hub: SessionHub,
     inbound_tx: mpsc::UnboundedSender<HostInboundEvent>,
     static_dir: PathBuf,
@@ -58,6 +65,10 @@ struct AxumSharedState {
 struct HealthResponse {
     app: &'static str,
     room_name: String,
+    port: u16,
+    occupied_seats: u8,
+    deck_mode: String,
+    target_score: u16,
     ws_path: &'static str,
 }
 
@@ -101,16 +112,25 @@ pub async fn start_http_ws_server(
     let listener = tokio::net::TcpListener::bind(bind_addr)
         .await
         .map_err(|e| format!("Failed to bind LAN server on {bind_addr}: {e}"))?;
-
     let bound_port = listener
         .local_addr()
         .map_err(|e| format!("Failed to read bound local_addr: {e}"))?
         .port();
 
+    let live_meta = config.live_meta.unwrap_or_else(|| {
+        Arc::new(RwLock::new(LiveRoomPublicMeta {
+            room_name: config.room_name,
+            occupied_seats: 1,
+            deck_mode: "8_REYES".to_string(),
+            target_score: 40,
+        }))
+    });
+
     let hub = SessionHub::new();
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
     let shared = AxumSharedState {
-        room_name: config.room_name,
+        bound_port,
+        live_meta,
         hub: hub.clone(),
         inbound_tx,
         static_dir: config.static_dir,
@@ -127,68 +147,43 @@ pub async fn start_http_ws_server(
 
     let mut server_shutdown_rx = shutdown_rx;
     let server_task = tokio::spawn(async move {
-        let low_latency_listener = listener.tap_io(|tcp_stream| {
-            let _ = tcp_stream.set_nodelay(true);
-        });
-        let server = axum::serve(
-            low_latency_listener,
-            app.into_make_service_with_connect_info::<SocketAddr>(),
-        )
-        .with_graceful_shutdown(async move {
-            let _ = server_shutdown_rx.changed().await;
-        });
-        let _ = server.await;
+        let low_latency = listener.tap_io(|s| { let _ = s.set_nodelay(true); });
+        let svc = app.into_make_service_with_connect_info::<SocketAddr>();
+        let _ = axum::serve(low_latency, svc)
+            .with_graceful_shutdown(async move { let _ = server_shutdown_rx.changed().await; })
+            .await;
     });
 
-    Ok(RunningHttpWsServer {
-        bound_port,
-        hub,
-        shutdown_tx: Some(shutdown_tx),
-        server_task: Some(server_task),
-    })
+    Ok(RunningHttpWsServer { bound_port, hub, shutdown_tx: Some(shutdown_tx), server_task: Some(server_task) })
 }
 
 async fn health_handler(State(state): State<AxumSharedState>) -> Json<HealthResponse> {
+    let meta = state.live_meta.read().expect("live_meta poisoned").clone();
     Json(HealthResponse {
         app: "Musete",
-        room_name: state.room_name,
+        room_name: meta.room_name,
+        port: state.bound_port,
+        occupied_seats: meta.occupied_seats,
+        deck_mode: meta.deck_mode,
+        target_score: meta.target_score,
         ws_path: "/ws",
     })
 }
 
-async fn static_or_spa_handler(
-    uri: Uri,
-    headers: HeaderMap,
-    State(state): State<AxumSharedState>,
-) -> Response {
+async fn static_or_spa_handler(uri: Uri, headers: HeaderMap, State(state): State<AxumSharedState>) -> Response {
     let raw_path = uri.path();
-    let target_path = if raw_path == "/" || raw_path.is_empty() {
-        "/index.html"
-    } else {
-        raw_path
-    };
-
+    let target_path = if raw_path == "/" || raw_path.is_empty() { "/index.html" } else { raw_path };
     let must_revalidate = target_path.ends_with(".html") || target_path == "/sw.js";
-    if let Some(asset) = state
-        .asset_cache
-        .resolve(&state.static_dir, &state.embedded_assets, target_path)
-        .await
-    {
+
+    if let Some(asset) = state.asset_cache.resolve(&state.static_dir, &state.embedded_assets, target_path).await {
         return build_cached_asset_response(asset, &headers, target_path, must_revalidate);
     }
-
     if has_file_extension(target_path) {
         return (StatusCode::NOT_FOUND, "Static asset not found").into_response();
     }
-
-    if let Some(index_asset) = state
-        .asset_cache
-        .resolve(&state.static_dir, &state.embedded_assets, "/index.html")
-        .await
-    {
-        return build_cached_asset_response(index_asset, &headers, "/index.html", true);
+    if let Some(idx) = state.asset_cache.resolve(&state.static_dir, &state.embedded_assets, "/index.html").await {
+        return build_cached_asset_response(idx, &headers, "/index.html", true);
     }
-
     (StatusCode::NOT_FOUND, "SPA index.html not found").into_response()
 }
 
@@ -196,7 +191,7 @@ fn is_allowed_ws_origin(headers: &HeaderMap) -> bool {
     let Some(origin_val) = headers.get(header::ORIGIN) else { return true };
     let Ok(origin) = origin_val.to_str() else { return false };
     let lower = origin.trim().to_ascii_lowercase();
-    matches!(lower.as_str(), "tauri://localhost" | "http://tauri.localhost" | "https://tauri.localhost")
+    matches!(lower.as_str(), "null" | "tauri://localhost" | "http://tauri.localhost" | "https://tauri.localhost")
         || lower.starts_with("http://")
 }
 
@@ -216,17 +211,12 @@ async fn ws_upgrade_handler(
     if state.hub.connected_count().await >= MAX_CONCURRENT_WS_PEERS {
         return (StatusCode::SERVICE_UNAVAILABLE, "Room connection limit reached").into_response();
     }
-
     ws.max_message_size(MAX_WS_FRAME_BYTES)
         .max_frame_size(MAX_WS_FRAME_BYTES)
         .on_upgrade(move |socket| handle_peer_socket(socket, remote_addr, state))
 }
 
-async fn handle_peer_socket(
-    socket: WebSocket,
-    remote_addr: SocketAddr,
-    state: AxumSharedState,
-) {
+async fn handle_peer_socket(socket: WebSocket, remote_addr: SocketAddr, state: AxumSharedState) {
     let peer_id = uuid::Uuid::new_v4().to_string();
     let (outbound_tx, mut outbound_rx) = mpsc::channel::<Arc<str>>(PEER_OUTBOUND_QUEUE_CAPACITY);
     if !state.hub.try_register_peer(peer_id.clone(), outbound_tx).await {
@@ -236,14 +226,10 @@ async fn handle_peer_socket(
     let (mut ws_sink, mut ws_stream) = socket.split();
     let (peer_closed_tx, mut peer_closed_rx) = watch::channel(false);
     let mut writer_shutdown = state.shutdown_rx.clone();
-
-    let _ = state.inbound_tx.send(HostInboundEvent::PeerConnected {
-        peer_id: peer_id.clone(),
-        remote_addr: remote_addr.to_string(),
-    });
+    let _ = state.inbound_tx.send(HostInboundEvent::PeerConnected { peer_id: peer_id.clone(), remote_addr: remote_addr.to_string() });
 
     let writer_task = tokio::spawn(async move {
-        let mut ping_interval = tokio::time::interval(Duration::from_secs(8));
+        let mut ping_interval = tokio::time::interval(WS_PING_INTERVAL);
         ping_interval.tick().await;
         loop {
             tokio::select! {
@@ -256,14 +242,12 @@ async fn handle_peer_socket(
                         let _ = timeout(Duration::from_millis(400), ws_sink.send(Message::Close(None))).await;
                         break;
                     };
-                    let send_res = timeout(WS_WRITE_TIMEOUT, ws_sink.send(Message::Text(payload.as_ref().into()))).await;
-                    if send_res.is_err() || send_res.unwrap().is_err() {
+                    if timeout(WS_WRITE_TIMEOUT, ws_sink.send(Message::Text(payload.as_ref().into()))).await.map_or(true, |r| r.is_err()) {
                         break;
                     }
                 }
                 _ = ping_interval.tick() => {
-                    let ping_res = timeout(WS_WRITE_TIMEOUT, ws_sink.send(Message::Ping(Vec::new().into()))).await;
-                    if ping_res.is_err() || ping_res.unwrap().is_err() {
+                    if timeout(WS_WRITE_TIMEOUT, ws_sink.send(Message::Ping(Vec::new().into()))).await.map_or(true, |r| r.is_err()) {
                         break;
                     }
                 }
@@ -273,10 +257,7 @@ async fn handle_peer_socket(
     });
 
     let mut reader_shutdown = state.shutdown_rx.clone();
-    loop {
-        if *reader_shutdown.borrow() || *peer_closed_rx.borrow() {
-            break;
-        }
+    while !*reader_shutdown.borrow() && !*peer_closed_rx.borrow() {
         tokio::select! {
             _ = reader_shutdown.changed() => break,
             _ = peer_closed_rx.changed() => break,
@@ -284,10 +265,7 @@ async fn handle_peer_socket(
                 let Ok(Some(Ok(message))) = next_frame else { break; };
                 match message {
                     Message::Text(text) => {
-                        let _ = state.inbound_tx.send(HostInboundEvent::PeerMessage {
-                            peer_id: peer_id.clone(),
-                            raw_json: text.to_string(),
-                        });
+                        let _ = state.inbound_tx.send(HostInboundEvent::PeerMessage { peer_id: peer_id.clone(), raw_json: text.to_string() });
                     }
                     Message::Close(_) => break,
                     _ => {}
@@ -298,7 +276,5 @@ async fn handle_peer_socket(
 
     state.hub.unregister_peer(&peer_id).await;
     writer_task.abort();
-    let _ = state
-        .inbound_tx
-        .send(HostInboundEvent::PeerDisconnected { peer_id });
+    let _ = state.inbound_tx.send(HostInboundEvent::PeerDisconnected { peer_id });
 }
