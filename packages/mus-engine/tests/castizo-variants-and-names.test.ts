@@ -37,7 +37,7 @@ function h(
 }
 
 describe("T-GP-6.2: La Rebonita, El Perete, Castizo Hand Badges & Parallel Optimal CPUs", () => {
-  it("recognizes all 11 Castizo named hands and Mus Negro accurately", () => {
+  it("recognizes all 21 Castizo named hands with 4 -> 3 -> 2 card priority and Mus Negro", () => {
     const rebonita: PlayerHand = [c("bastos", 7), c("espadas", 7), c("copas", 7), c("oros", 10)];
     const fakeRebonitaSuit: PlayerHand = [c("oros", 7), c("espadas", 7), c("copas", 7), c("oros", 10)];
 
@@ -49,15 +49,27 @@ describe("T-GP-6.2: La Rebonita, El Perete, Castizo Hand Badges & Parallel Optim
     const cases: ReadonlyArray<{ hand: PlayerHand; id: string; label: string }> = [
       { hand: rebonita, id: "LA_REBONITA", label: "La Rebonita" },
       { hand: h(12, 3, 12, 3), id: "BARCO", label: "Piara" },
+      { hand: h(1, 2, 1, 2), id: "PERRERA", label: "Perrera" },
+      { hand: h(11, 11, 11, 11), id: "EL_BANCO_BILBAO", label: "El Banco Bilbao" },
       { hand: h(12, 3, 12, 2), id: "SOLOMILLO", label: "Solomillo" },
       { hand: h(1, 2, 1, 3), id: "BESUGO", label: "Besugo" },
+      { hand: h(10, 10, 10, 2), id: "CORDOBESES", label: "Cordobeses" },
       { hand: h(12, 3, 1, 2), id: "DUPLES_GALLEGOS", label: "Duples Gallegos" },
       { hand: h(12, 3, 11, 11), id: "DUPLES_CASTELLANOS", label: "Duples Castellanos" },
       { hand: h(12, 12, 10, 10), id: "DUPLES_VASCOS", label: "Duples Vascos" },
       { hand: h(12, 11, 10, 2), id: "LA_LEY_DEL_MUS", label: "La Ley del Mus" },
+      { hand: h(10, 11, 7, 4), id: "JUEGO_JESUSIANO", label: "Juego Jesusiano" },
+      { hand: h(10, 11, 6, 5), id: "JUEGO_JESUSIANO", label: "Juego Jesusiano" },
+      { hand: h(12, 11, 1, 2), id: "LA_JUGADA_LADRONA", label: "La jugada ladrona" },
       { hand: h(4, 5, 6, 7), id: "EL_PERETE", label: "El Perete" },
       { hand: h(3, 11, 4, 2), id: "EQUIDISTANTE", label: "Equidistante" },
       { hand: h(12, 11, 10, 7), id: "LAS_DE_MADRID", label: "Las de Madrid" },
+      { hand: h(11, 11, 11, 5), id: "EL_BANCO_BILBAO", label: "El Banco Bilbao" },
+      { hand: h(4, 4, 4, 6), id: "DEL_SASTRE", label: "Del sastre" },
+      { hand: h(12, 11, 10, 5), id: "ESCOPETA_PERRO_Y_GATO", label: "Escopeta, perro y gato" },
+      { hand: h(12, 11, 6, 5), id: "ESCOPETA_Y_PERRO", label: "Escopeta y perro" },
+      { hand: h(10, 10, 6, 5), id: "BOTICARIAS", label: "Boticarias" },
+      { hand: h(1, 2, 6, 5), id: "TORIBIO", label: "Toribio" },
     ];
 
     for (const entry of cases) {

@@ -61,7 +61,7 @@ export const STRATEGY_GUIDE_CHAPTER: RulesStrategyGuideChapterShape = {
         "Si tu pareja tiene 39 piedras y llevas la Grande asegurada en paso, nunca aceptes un Órdago rival en lances posteriores: deja pasar la apuesta, pues la Grande se cuenta primero y os da el «¡Fuera!» sin riesgo.",
         "Si la pareja rival está a falta de 1 sola piedra (39 en juego a 40, o 29 en juego a 30), jamás podéis conceder una dejada: decir ambos «No quiero» les entrega esa piedra en el acto y pierdes el juego.",
       ],
-    ],
+    },
   ],
   glossaryTable: [
     {

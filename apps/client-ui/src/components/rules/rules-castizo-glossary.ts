@@ -78,6 +78,51 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
       meaning: "Mano imbatible a la Chica acompañada de Duples de Pitos (4 tantos al Punto).",
     },
     {
+      term: "El Banco Bilbao",
+      composition: "Tres o cuatro Caballos",
+      meaning: "Jugada clásica de Medias o Duples de Caballos.",
+    },
+    {
+      term: "Cordobeses",
+      composition: "Tres Sotas y un Pito",
+      meaning: "Jugada de 31 puntos al Juego escoltada por Medias de Sotas.",
+    },
+    {
+      term: "Juego Jesusiano",
+      composition: "Sota, Caballo, 7 y 4 (o Sota, Caballo, 6 y 5)",
+      meaning: "Combinación de 31 puntos al Juego sin Cerdos ni Pitos formada por dos figuras menores y dos cartas que suman 11.",
+    },
+    {
+      term: "La jugada ladrona",
+      composition: "Cerdo, Caballo y dos Pitos",
+      meaning: "Mano versátil que suma 22 al Punto con Par de Pitos y buenas opciones a Grande y Chica.",
+    },
+    {
+      term: "Del sastre",
+      composition: "Tres cuatros",
+      meaning: "Medias de cuatros (tres cartas de índice 4 en la mano).",
+    },
+    {
+      term: "Escopeta, perro y gato",
+      composition: "Cerdo, Caballo y Sota",
+      meaning: "Trío de las tres figuras distintas en la misma mano.",
+    },
+    {
+      term: "Escopeta y perro",
+      composition: "Un Cerdo y un Caballo",
+      meaning: "Pareja de figuras mayores acompañando al resto de la mano.",
+    },
+    {
+      term: "Boticarias",
+      composition: "Dos Sotas",
+      meaning: "Par de Sotas en la mano.",
+    },
+    {
+      term: "Toribio",
+      composition: "Dos Pitos",
+      meaning: "Par de Pitos en la mano.",
+    },
+    {
       term: "La Una",
       composition: "Cualquier suma exacta de 31 puntos",
       meaning: "Nombre clásico del mejor Juego posible (31), premiado con 3 piedras de valor propio.",
