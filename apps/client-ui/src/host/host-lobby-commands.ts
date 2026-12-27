@@ -146,7 +146,7 @@ export function prepareHostGameActionTransition(params: {
         );
         return { ok: false };
       }
-      const { lobby: filledLobby, filledSeats } = autoFillEmptySeatsWithCpus(lobby, "OPTIMA");
+      const { lobby: filledLobby, filledSeats } = autoFillEmptySeatsWithCpus(lobby);
       const enforceTactile =
         isSingleHumanWithThreeCpus(filledLobby) && filledLobby.rules.signalsMode !== "DIGITAL_TACTIL";
       const effectiveLobby = enforceTactile

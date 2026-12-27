@@ -44,9 +44,9 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     expect(screen.queryByRole("button", { name: /Salir de la sala/i })).toBeNull();
     expect(screen.queryByText(/PIN:\s*\d{4}/i)).toBeNull();
 
-    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({ kind: "BOT", botProfile: "OPTIMA" });
+    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({ kind: "BOT", botProfile: "EXTREMA" });
     expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", botProfile: "EXTREMA" });
-    expect(useSessionStore.getState().lobby?.seats[3]).toMatchObject({ kind: "BOT", botProfile: "OPTIMA" });
+    expect(useSessionStore.getState().lobby?.seats[3]).toMatchObject({ kind: "BOT", botProfile: "EXTREMA" });
 
     for (const seatIdx of [2, 3, 4]) {
       const selectEl = screen.getByLabelText(`Configurar asiento ${seatIdx}`) as HTMLSelectElement;
@@ -191,18 +191,18 @@ describe("HomeScreen, LobbyScreen Castizo Variants & Tembleque RulesManualModal 
     fireEvent.click(startBtn);
 
     await waitFor(() => expect(screen.getByTestId("game-table-screen")).toBeTruthy());
-    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "OPTIMA" });
+    expect(useSessionStore.getState().lobby?.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "EXTREMA" });
     expect(useSessionStore.getState().lobby?.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
   });
 
-  it("renders all 8 visible RulesManualModal chapters (with chapter 9 Strategy hidden), Tembleque glossary, '¡Fuera!', and zero 'Adentro'", async () => {
+  it("renders all 11 progressive RulesManualModal chapters, Tembleque glossary, '¡Fuera!', and zero 'Adentro'", async () => {
     setPlatformAdapterForTesting(new MockNativeHostAdapter());
     render(<App />);
 
     fireEvent.click(screen.getByRole("button", { name: /^Reglamento$/i }));
     const modal = screen.getByTestId("rules-manual-modal");
     expect(modal).toBeTruthy();
-    expect(RULES_CHAPTERS.length).toBe(8);
+    expect(RULES_CHAPTERS.length).toBe(11);
     expect(screen.queryByTestId("rules-chapter-tab-estrategia-optima")).toBeNull();
 
     const visitedTexts: string[] = [modal.textContent ?? ""];

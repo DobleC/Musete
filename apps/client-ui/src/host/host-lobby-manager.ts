@@ -78,7 +78,7 @@ export function createInitialLobbyState(options: {
     ...DEFAULT_ROOM_RULES,
     ...options.rules,
   };
-  const profile = options.defaultBotProfile ?? "OPTIMA";
+  const profile = options.defaultBotProfile ?? "EXTREMA";
   const fillBots = options.fillWithBots ?? false;
   const hostBaseName = normalizeBasePlayerName(
     options.hostDisplayName || DEFAULT_PLAYER_NAME
@@ -96,13 +96,11 @@ export function createInitialLobbyState(options: {
       };
     }
     if (fillBots) {
-      const seatProfile: BotProfile =
-        options.defaultBotProfile ?? (seat === getPartnerSeat(0) ? "EXTREMA" : profile);
       return {
         kind: "BOT",
         seat,
         displayName: getDefaultCpuSeatName(seat),
-        botProfile: seatProfile,
+        botProfile: profile,
       };
     }
     return { kind: "EMPTY", seat };
@@ -193,7 +191,7 @@ export function createBotSeatOccupant(
 
 export function autoFillEmptySeatsWithCpus(
   lobby: LobbyState,
-  defaultRivalProfile: BotProfile = "OPTIMA",
+  defaultRivalProfile: BotProfile = "EXTREMA",
   defaultPartnerProfile: BotProfile = "EXTREMA"
 ): { readonly lobby: LobbyState; readonly filledSeats: readonly SeatIndex[] } {
   const filledSeats: SeatIndex[] = [];

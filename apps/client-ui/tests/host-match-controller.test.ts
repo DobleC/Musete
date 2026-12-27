@@ -152,9 +152,9 @@ describe("HostMatchController, Auto-Fill CPUs & Human Cadence (T3.2 / T-GP-2.1)"
 
       const lobby = controller.getLobbyState();
       expect(lobby.seats[0]).toMatchObject({ kind: "HUMAN", displayName: "Anfitrión" });
-      expect(lobby.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "OPTIMA" });
+      expect(lobby.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "EXTREMA" });
       expect(lobby.seats[2]).toMatchObject({ kind: "BOT", displayName: "CPU 3", botProfile: "EXTREMA" });
-      expect(lobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "OPTIMA" });
+      expect(lobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "EXTREMA" });
       expect(lobby.rules.signalsMode).toBe("DIGITAL_TACTIL");
       expect(controller.getAuthoritativeMatchState().config.signalsMode).toBe("DIGITAL_TACTIL");
 
@@ -216,9 +216,9 @@ describe("HostMatchController, Auto-Fill CPUs & Human Cadence (T3.2 / T-GP-2.1)"
 
     const lobby = controller.getLobbyState();
     expect(lobby.seats[0]).toMatchObject({ kind: "HUMAN", displayName: "Carlos" });
-    expect(lobby.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "OPTIMA" });
+    expect(lobby.seats[1]).toMatchObject({ kind: "BOT", displayName: "CPU 2", botProfile: "EXTREMA" });
     expect(lobby.seats[2]).toMatchObject({ kind: "HUMAN", displayName: "Marta" });
-    expect(lobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "OPTIMA" });
+    expect(lobby.seats[3]).toMatchObject({ kind: "BOT", displayName: "CPU 4", botProfile: "EXTREMA" });
     expect(controller.getAuthoritativeMatchState().phase).toBe("SPEAK_MUS");
     controller.dispose();
 

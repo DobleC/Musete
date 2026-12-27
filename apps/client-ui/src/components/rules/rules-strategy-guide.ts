@@ -1,10 +1,13 @@
-import type { RulesCastizoGlossaryEntry } from "./rules-castizo-glossary.js";
-import type { RulesManualCardExample, RulesManualSection } from "./rules-manual-content.js";
+import type {
+  RulesCastizoGlossaryEntry,
+  RulesManualCardExample,
+  RulesManualSection,
+} from "./rules-manual-types.js";
 
 export interface RulesStrategyGuideChapterShape {
-  readonly id: "estrategia-optima";
+  readonly id: "estrategia-basica";
   readonly shortTitle: "Estrategia";
-  readonly title: "Guía Táctica de Mesa (Lecciones de CPU Profesional)";
+  readonly title: string;
   readonly lead: string;
   readonly exampleCards: readonly RulesManualCardExample[];
   readonly sections: readonly RulesManualSection[];
@@ -13,105 +16,85 @@ export interface RulesStrategyGuideChapterShape {
 }
 
 /**
- * Compendio táctico de bolsillo con las métricas exactas extraídas del Gran Coliseo Estocástico.
+ * Guía pedagógica de estrategia tradicional de mesa para aprender a tomar decisiones con criterio.
  */
 export const STRATEGY_GUIDE_CHAPTER: RulesStrategyGuideChapterShape = {
-  id: "estrategia-optima",
+  id: "estrategia-basica",
   shortTitle: "Estrategia",
-  title: "Guía Táctica de Mesa (Lecciones de CPU Profesional)",
-  lead: "Principios cuantitativos destilados tras 371 616 vacas espejo sobre los 128 reglamentos de sala, donde CPU Profesional alcanza 1775.6 puntos Elo y vence el 62.9 % de las vacas frente a CPU Avanzada (76.1 % global ante las 4 CPUs).",
+  title: "Principios de Estrategia Básica",
+  lead: "Dominadas las reglas, mejorar en el Mus consiste en aprovechar la posición de la Mano, descartar sin apego a jugadas flojas y leer lo que delatan los rivales al hablar.",
   exampleCards: [
-    { cardId: "oros_12", caption: "Cerdo · Guardar" },
+    { cardId: "oros_12", caption: "Cerdo · Conservar" },
     { cardId: "copas_7", caption: "7 · Descartar" },
-    { cardId: "espadas_7", caption: "7 · Descartar" },
-    { cardId: "bastos_4", caption: "4 · Romper par bajo" },
+    { cardId: "espadas_7", caption: "7 · Romper par bajo" },
+    { cardId: "bastos_4", caption: "4 · Descartar" },
   ],
   sections: [
     {
-      heading: "1. Corte posicional y el pecado del Postre",
-      body: "La Mano gana todos los empates de la ronda y por eso corta con mucha mayor soltura que el Postre: un 22.6 % frente a un 15.7 % en 8 Reyes, y un 14.2 % frente a un 9.6 % en 4 Reyes.",
+      heading: "1. Respetar la posición: Mano frente a Postre",
+      body: "Ir de Mano o ir de Postre cambia por completo el valor de unas mismas cartas. Como la Mano gana todos los empates, puede cortar el Mus con una sola jugada fuerte bien respaldada; en cambio, cortar siendo Postre con cartas vulnerables (como un Juego bajo de 33 a 36 sin Pares) regala la iniciativa y los desempates a la pareja contraria.",
       bullets: [
-        "El pecado del Postre: cortar suelto con Juego bajo (33–37) sin Pares o con un Par de Caballos seco regala la iniciativa y cuesta piedras a largo plazo.",
-        "Emboscada de Mus Negro: camuflar ocasionalmente una jugada hecha dando Mus en Postre tras tres peticiones previas renta +1.49 piedras netas por mano en 8 Reyes (+1.54 en 4 Reyes).",
+        "En Postre conviene exigir manos que peleen al menos dos lances claros antes de decir «Corto».",
+        "De vez en cuando, pedir «Mus» llevando ya una gran jugada cuando los otros tres han pedido Mus antes (jugar de Mus Negro fingido) permite camuflar la fuerza si alguien corta detrás.",
       ],
     },
     {
-      heading: "2. Descarte quirúrgico y el precipicio del mazo",
-      body: "Atarse a una pareja baja arruina el potencial de robo en 8 Reyes: romper un par de sietes o inferior acompañado de un Cerdo (guardando solo el Cerdo y tirando tres naipes) eleva el valor esperado de +1.06 a +2.24 piedras con sietes, y de +0.67 a +2.25 piedras con cincos.",
+      heading: "2. Cómo descartarse para ligar jugadas grandes",
+      body: "En modalidad de 8 Reyes abundan los Cerdos y los Pitos en el mazo, por lo que quedarse atado a una pareja intermedia suele ser un error. Si tienes un Cerdo acompañado de una pareja baja (de cuatros, cincos, seises o sietes), compensa romper ese par bajo: guarda solo el Cerdo y tira las otras tres cartas buscando robar más Cerdos, figuras o Pitos.",
       bullets: [
-        "Disciplina en 4 Reyes: solo se tiran las 4 cartas en el 11.1 % de las manos; conserva siempre al menos un Caballo o un Dos como freno defensivo.",
-        "Vigilancia del talón: en 8 Reyes la densidad de Cerdos sube hasta el 24.6 % al apurar el mazo virgen, pero se desploma al 5.5 % en cuanto el Postre baraja el montón quemado de descartes.",
+        "En 4 Reyes, donde escasean las figuras y los Pitos, conviene ser más conservador y guardar un Caballo o un Dos como freno defensivo en vez de tirar las cuatro cartas a ciegas.",
+        "Fíjate siempre en cuántas cartas quedan en el mazo: cuando aún no se han barajado los descartes y han salido pocos Cerdos, el robo final concentra las mejores cartas.",
       ],
     },
     {
-      heading: "3. La regla del menos uno, bloqueadores y lectura rival",
-      body: "Tras doble paso rival en un lance, sus manos quedan topadas y basta un 44.3 % de equidad en Postre para envidar con beneficio gracias a las dejadas. A la inversa, saber decir No quiero a tiempo con jugadas dominadas ahorra las sangrías que deciden el 76.1 % de las vacas.",
+      heading: "3. Lectura de mesa, envites y dejadas",
+      body: "Escuchar los descartes y las declaraciones previas da pistas muy fiables. Quien declara «Pares: No» jamás puede sumar 40 al Juego ni esconder pareja de Cerdos o de Pitos; y quien solo tira 1 carta en el descarte y canta «Juego: Sí» suele haber buscado completar 31 o 40 teniendo tres figuras en la mano.",
       bullets: [
-        "Rival que descarta 1 sola carta y declara «Juego: Sí»: en 8 Reyes lleva 31 (67.3 %) o 40 (15.0 %) el 82.3 % de las veces, con un 0 % matemático de tener 32 o 33.",
-        "Bloqueo por «Pares: No»: quien niega Pares tiene un 0 % de sumar 40 al Juego y jamás guarda dobles figuras iguales ni pareja de Cerdos o Pitos.",
+        "Si los dos rivales dicen «Paso» en un lance, han confesado no llevar jugada máxima: envidar 2 piedras desde el Postre fuerza muchas dejadas rentables.",
+        "Saber decir «No quiero» a tiempo ante una subida fuerte ahorra las pérdidas grandes que acaban costando el juego.",
       ],
     },
     {
-      heading: "4. Silencio de Mano y orden de cobro en «Para salirse»",
-      body: "En Mano y con marcador holgado conviene callar señas máximas autónomas y frenar emisiones cuando la caza rival supera el 20 %, evitando radiografiar nuestra jugada antes de envidar. Al entrar en «Para salirse», gobierna siempre el orden sagrado de cobro (Dejada en vivo → Grande → Chica → Pares → Juego o Punto):",
+      heading: "4. Trabajo en pareja y sangre fría en «Para salirse»",
+      body: "No envides pisando el lance donde tu compañero ya te ha pasado seña de jugada máxima, salvo para provocar al rival sabiendo que tu socio defenderá detrás. Cuando cualquiera de las dos parejas entra en «Para salirse», manda el orden de cobro (Dejada inmediata → Grande → Chica → Pares → Juego o Punto):",
       bullets: [
-        "Con 39 piedras propias y la Grande en paso ganada con una Piara, suelta (No quiero) incluso ante un Órdago al Juego: la Grande cobra antes y te saca «¡Fuera!» sin riesgo.",
-        "Con el rival en 39 piedras y siendo último defensor, queda prohibido decir No quiero: la piedra inmediata de la dejada le entrega el juego en el acto.",
+        "Si tu pareja tiene 39 piedras y llevas la Grande asegurada en paso, nunca aceptes un Órdago rival en lances posteriores: deja pasar la apuesta, pues la Grande se cuenta primero y os da el «¡Fuera!» sin riesgo.",
+        "Si la pareja rival está a falta de 1 sola piedra (39 en juego a 40, o 29 en juego a 30), jamás podéis conceder una dejada: decir ambos «No quiero» les entrega esa piedra en el acto y pierdes el juego.",
       ],
-    },
+    ],
   ],
   glossaryTable: [
     {
-      term: "Corte en 8 Reyes",
-      composition: "Mano 22.6 % · Postre 15.7 %",
-      meaning: "Corta ágil en Mano para atar los desempates; en Postre exige mano redonda de dos lances.",
+      term: "Cortar con criterio",
+      composition: "Suelto en Mano · Exigente en Postre",
+      meaning: "La Mano gana todo empate; en Postre evita cortar con Juegos bajos aislados o pares medios.",
     },
     {
-      term: "Corte en 4 Reyes",
-      composition: "Mano 14.2 % · Postre 9.6 %",
-      meaning: "Con menos Cerdos y Pitos en baraja, un Cerdo con Pito en Mano ya justifica cerrar el Mus.",
+      term: "Romper pares bajos",
+      composition: "En 8 Reyes (pares del 4 al 7)",
+      meaning: "Con un Cerdo y pareja baja, guarda solo el Cerdo y roba tres cartas buscando Pares altos y 31.",
     },
     {
-      term: "Mus Negro en Postre",
-      composition: "+1.49 / +1.54 piedras",
-      meaning: "Camuflar de vez en cuando jugada hecha tras tres Muses previos castiga los envites rivales.",
+      term: "Pista de «Pares: No»",
+      composition: "Imposible tener 40 ni dobles figuras",
+      meaning: "Un jugador sin Pares nunca suma 40 al Juego ni lleva dos Cerdos o dos Pitos.",
     },
     {
-      term: "Romper par bajo (≤ 7)",
-      composition: "+1.06 → +2.24 piedras",
-      meaning: "Con Cerdo y pareja de sietes o cincos (+0.67 → +2.25), guarda solo el Cerdo y roba tres.",
+      term: "Presión tras doble paso",
+      composition: "Envidar 2 desde atrás",
+      meaning: "Cuando ambos rivales pasan, apostar corto desde el Postre recoge numerosas piedras de dejada.",
     },
     {
-      term: "Tiro de 4 en 4 Reyes",
-      composition: "Solo 11.1 % de las manos",
-      meaning: "No tires las cuatro cartas si llevas Caballo o Dos; limpiar basura a ciegas favorece al rival.",
+      term: "Ahorrar en defensa",
+      composition: "Decir «No quiero» a tiempo",
+      meaning: "Ceder 1 piedra de dejada con cartas dominadas evita perder 5 o 10 piedras al recuento.",
     },
     {
-      term: "Precipicio del mazo",
-      composition: "24.6 % → 5.5 % de Cerdos",
-      meaning: "Apura el robo al final del talón virgen y frena expectativas en cuanto se barajan descartes.",
-    },
-    {
-      term: "Ataque tras doble paso",
-      composition: "Desde 44.3 % de equidad",
-      meaning: "En Postre, presiona con manos medias cuando ambos rivales han pasado: sus dejadas pagan.",
-    },
-    {
-      term: "Descarte de 1 + «Juego: Sí»",
-      composition: "82.3 % es 31 (67.3 %) o 40",
-      meaning: "En 8 Reyes, respeta al máximo al rival que roba una carta y canta Juego: nunca lleva 32 ni 33.",
-    },
-    {
-      term: "Silencio de Mano",
-      composition: "Caza rival > 20 %",
-      meaning: "Calla señas autónomas al abrir mano con marcador cómodo para no regalar lectura a la contra.",
-    },
-    {
-      term: "Ley del orden en 39",
-      composition: "Grande antes que Juego",
-      meaning: "Suelta incluso una Piara al Juego si la Grande en paso ya canta «¡Fuera!», y nunca des dejada al rival en 39.",
+      term: "Regla de las 39 piedras",
+      composition: "Dejada en vivo y orden de cobro",
+      meaning: "Con el rival a 1 piedra de salirse está prohibido abandonar un envite; con 39 propias, fía el cierre al primer lance ganado.",
     },
   ],
   callout:
-    "Para consultar las tablas combinatorias completas, matrices de equidad y ejercicios comentados, revisa la Guía Maestra de 5 volúmenes en la Wiki oficial: https://github.com/DobleC/Musete/wiki.",
+    "Consejo clásico de peña: las piedras de una en una dan la vaca; los envites temerarios sin posición la regalan.",
 };
