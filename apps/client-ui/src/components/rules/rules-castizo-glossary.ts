@@ -128,7 +128,7 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
       meaning: "Nombre clásico del mejor Juego posible (31), premiado con 3 piedras de valor propio.",
     },
     {
-      term: "La Ley del Mus («Llegó la ley»)",
+      term: "La Ley del Mus",
       composition: "Cerdo, Caballo, Sota y Pito",
       meaning: "Las tres figuras distintas más un Pito: 31 puntos al Juego limpios sin llevar Pares.",
     },

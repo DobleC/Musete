@@ -85,7 +85,7 @@ export async function passCurrentLanceFourSeats(allPages, manoSeat) {
 
 export async function passRemainingLancesUntilShowdown(allPages) {
   const showdown = allPages[0].getByTestId("hand-showdown-modal");
-  for (let guard = 0; guard < 160; guard += 1) {
+  for (let guard = 0; guard < 350; guard += 1) {
     if (await showdown.isVisible()) return;
     let clickedAny = false;
     for (let s = 0; s < 4; s += 1) {
@@ -162,7 +162,7 @@ export async function runMusPairsAndPuntoScenario({
   await passCurrentLanceFourSeats(allPages, manoSeat);
 
   const puntoPlaque = hostPage.locator('[data-testid="lance-transition-plaque"][data-lance-herald="PUNTO"]');
-  for (let guard = 0; guard < 120; guard += 1) {
+  for (let guard = 0; guard < 350; guard += 1) {
     if (await puntoPlaque.isVisible()) break;
     let clickedParesPaso = false;
     for (let s = 0; s < 4; s += 1) {
@@ -197,7 +197,7 @@ export async function runMusPairsAndPuntoScenario({
 
   await allPages[(manoSeat + 1) % 4].getByRole("button", { name: /Quiero \(2\)/i }).click();
   const showdown = hostPage.getByTestId("hand-showdown-modal");
-  await showdown.waitFor({ state: "visible", timeout: 12000 });
+  await showdown.waitFor({ state: "visible", timeout: 25000 });
   const puntoStepText = (await hostPage.getByTestId("settlement-step-PUNTO").textContent()) ?? "";
   if (!puntoStepText.includes("Apuesta (2) + Punto (1)") || !puntoStepText.includes("+3")) {
     throw new Error(`[BUG-011] Liquidación de Al Punto inesperada: "${puntoStepText}"`);

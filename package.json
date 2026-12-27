@@ -1,6 +1,6 @@
 {
   "name": "musete",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "DobleC",
   "private": true,
   "description": "Musete - Juego de Mus multiplataforma local-first (Web PWA + Tauri v2 Desktop & Mobile)",

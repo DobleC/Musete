@@ -212,7 +212,7 @@ export function RulesManualModal({ isOpen, onClose, initialChapterId }: RulesMan
                 >
                   {chapter.glossaryTable.map((entry) => (
                     <div key={entry.term} className="space-y-0.5 px-3.5 py-2.5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <div className="flex flex-col gap-0.5 sm:landscape:flex-row sm:landscape:flex-wrap sm:landscape:items-baseline sm:landscape:justify-between sm:landscape:gap-x-3">
                         <span className="font-display text-sm font-bold text-ink-950">
                           {entry.term}
                         </span>

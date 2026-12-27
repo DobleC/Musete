@@ -1,6 +1,6 @@
 use axum::{
     extract::{
-        ws::{Message, WebSocket, WebSocketUpgrade},
+        ws::{rejection::WebSocketUpgradeRejection, Message, WebSocket, WebSocketUpgrade},
         ConnectInfo, State,
     },
     http::{header, HeaderMap, StatusCode, Uri},
@@ -193,31 +193,26 @@ async fn static_or_spa_handler(
 }
 
 fn is_allowed_ws_origin(headers: &HeaderMap) -> bool {
-    let Some(origin_val) = headers.get(header::ORIGIN) else {
-        return true;
-    };
-    let Ok(origin) = origin_val.to_str() else {
-        return false;
-    };
+    let Some(origin_val) = headers.get(header::ORIGIN) else { return true };
+    let Ok(origin) = origin_val.to_str() else { return false };
     let lower = origin.trim().to_ascii_lowercase();
-    if lower == "tauri://localhost"
-        || lower == "http://tauri.localhost"
-        || lower == "https://tauri.localhost"
-    {
-        return true;
-    }
-    lower.starts_with("http://")
+    matches!(lower.as_str(), "tauri://localhost" | "http://tauri.localhost" | "https://tauri.localhost")
+        || lower.starts_with("http://")
 }
 
 async fn ws_upgrade_handler(
-    ws: WebSocketUpgrade,
     headers: HeaderMap,
     ConnectInfo(remote_addr): ConnectInfo<SocketAddr>,
     State(state): State<AxumSharedState>,
+    ws: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
 ) -> Response {
     if !is_allowed_ws_origin(&headers) {
         return (StatusCode::FORBIDDEN, "Disallowed WebSocket Origin").into_response();
     }
+    let ws = match ws {
+        Ok(upgrade) => upgrade,
+        Err(rejection) => return rejection.into_response(),
+    };
     if state.hub.connected_count().await >= MAX_CONCURRENT_WS_PEERS {
         return (StatusCode::SERVICE_UNAVAILABLE, "Room connection limit reached").into_response();
     }
