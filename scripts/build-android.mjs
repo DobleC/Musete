@@ -70,22 +70,6 @@ const env = {
     .join(path.delimiter),
 };
 
-if (!skipRust) {
-  console.log("[android-build] 1/3 Building web frontend & Rust arm64-v8a library...");
-  const tauriModeFlag = args.has("--aab") ? "--aab" : "--apk";
-  const tauriRes = spawnSync(
-    "corepack",
-    ["pnpm", "exec", "tauri", "android", "build", tauriModeFlag, "--target", "aarch64"],
-    { cwd: rootDir, env, stdio: "inherit", shell: true }
-  );
-  if (tauriRes.status !== 0) {
-    console.error("[android-build] Tauri/Cargo Android compilation failed.");
-    process.exit(tauriRes.status ?? 1);
-  }
-} else {
-  console.log("[android-build] 1/3 Skipping Rust compilation (--skip-rust)...");
-}
-
 const builtSo = path.join(
   rootDir,
   "src-tauri",
@@ -94,6 +78,31 @@ const builtSo = path.join(
   "release",
   "libmusete_lib.so"
 );
+
+if (!skipRust) {
+  console.log("[android-build] 1/3 Building web frontend & Rust arm64-v8a library...");
+  const prevMtimeMs = fs.existsSync(builtSo) ? fs.statSync(builtSo).mtimeMs : 0;
+  const tauriModeFlag = args.has("--aab") ? "--aab" : "--apk";
+  const tauriRes = spawnSync(
+    "corepack",
+    ["pnpm", "exec", "tauri", "android", "build", tauriModeFlag, "--target", "aarch64"],
+    { cwd: rootDir, env, stdio: "inherit", shell: true }
+  );
+  const builtFreshSo =
+    fs.existsSync(builtSo) && fs.statSync(builtSo).mtimeMs > prevMtimeMs;
+  if (tauriRes.status !== 0 && !(process.platform === "win32" && builtFreshSo)) {
+    console.error("[android-build] Tauri/Cargo Android compilation failed.");
+    process.exit(tauriRes.status ?? 1);
+  }
+  if (tauriRes.status !== 0 && process.platform === "win32" && builtFreshSo) {
+    console.log(
+      "[android-build] Rust library compiled cleanly; bypassing Windows symlink error via direct copy."
+    );
+  }
+} else {
+  console.log("[android-build] 1/3 Skipping Rust compilation (--skip-rust)...");
+}
+
 if (!fs.existsSync(builtSo)) {
   console.error(`[android-build] Missing compiled native library: ${builtSo}`);
   process.exit(1);
