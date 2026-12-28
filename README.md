@@ -17,8 +17,8 @@ Organiza una partida de Mus de 4 jugadores en cualquier sitio —un bar, una cas
 | **Web / PWA** | Solitario vs CPUs · Invitado QR en sala LAN | **En producción** ([doblec.github.io/Musete](https://doblec.github.io/Musete/)) |
 | **Windows** | Anfitrión LAN/Hotspot (`.exe` / NSIS / MSI) · Solitario | **Compilado y verificado** |
 | **Android** | Anfitrión LAN/Hotspot (`.apk` / `.aab` API 36) · Solitario | **Compilado y verificado** |
-| **macOS** | Anfitrión LAN/Hotspot (`.app` / `.dmg`) | Configuración Tauri v2 lista *(sin compilar ni probar)* |
-| **Linux** | Anfitrión LAN/Hotspot (`.deb` / `.rpm` / `.AppImage`) | Configuración Tauri v2 lista *(sin compilar ni probar)* |
+| **macOS** | Anfitrión LAN/Hotspot (`.dmg` Universal) | **Compilado en GitHub Actions** *(sin probar en hardware local)* |
+| **Linux** | Anfitrión LAN/Hotspot (`.AppImage`) | **Compilado en GitHub Actions** *(sin probar en hardware local)* |
 | **iOS** | Anfitrión LAN/Hotspot (`.ipa` + `Info.ios.plist`) | Permisos e iconos listos *(sin inicializar ni compilar)* |
 
 ---

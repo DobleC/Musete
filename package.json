@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:visual": "node apps/client-ui/tests/visual-audit-playwright.mjs",
     "build:web": "corepack pnpm --filter @musete/client-ui build",
-    "build:desktop": "corepack pnpm --filter @musete/client-ui build && cargo build --release --manifest-path src-tauri/Cargo.toml",
+    "build:desktop": "node scripts/build-desktop.mjs",
     "build:android": "node scripts/build-android.mjs --apk",
     "build:android-aab": "node scripts/build-android.mjs --aab",
     "android:keystore": "node scripts/generate-android-keystore.mjs",

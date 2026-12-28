@@ -66,7 +66,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: musete-windows
-          path: src-tauri/target/release/musete.exe
+          path: src-tauri/target/release/Musete_*_windows_x64.exe
           if-no-files-found: error
 
   build-linux:
@@ -104,13 +104,17 @@ jobs:
       - name: Build Linux portable AppImage
         env:
           NO_STRIP: "true"
-        run: pnpm exec tauri build --bundles appimage
+        run: |
+          pnpm exec tauri build --bundles appimage
+          VERSION=$(node -p "require('./package.json').version")
+          SRC=$(ls src-tauri/target/release/bundle/appimage/*.AppImage | head -n 1)
+          cp "$SRC" "src-tauri/target/release/bundle/appimage/Musete_${VERSION}_linux_amd64.AppImage"
 
       - name: Upload Linux AppImage artifact
         uses: actions/upload-artifact@v4
         with:
           name: musete-linux
-          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          path: src-tauri/target/release/bundle/appimage/Musete_*_linux_amd64.AppImage
           if-no-files-found: error
 
   build-macos:
@@ -141,13 +145,17 @@ jobs:
           pnpm install --frozen-lockfile
 
       - name: Build macOS Universal Binary (.dmg)
-        run: pnpm exec tauri build --target universal-apple-darwin --bundles dmg
+        run: |
+          pnpm exec tauri build --target universal-apple-darwin --bundles dmg
+          VERSION=$(node -p "require('./package.json').version")
+          SRC=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -n 1)
+          cp "$SRC" "src-tauri/target/universal-apple-darwin/release/bundle/dmg/Musete_${VERSION}_macos_universal.dmg"
 
       - name: Upload macOS DMG artifact
         uses: actions/upload-artifact@v4
         with:
           name: musete-macos
-          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/Musete_*_macos_universal.dmg
           if-no-files-found: error
 
   build-android:
@@ -224,7 +232,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: musete-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk
+          path: src-tauri/gen/android/app/build/outputs/apk/arm64/release/Musete_*_android_arm64.apk
           if-no-files-found: error
 
   draft-release:

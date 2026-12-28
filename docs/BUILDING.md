@@ -15,8 +15,8 @@ Esta guía recoge los requisitos previos, el flujo de desarrollo local, las inst
 - Dependencias nativas según el sistema operativo anfitrión:
   - **Windows *(verificado)*:** *Microsoft C++ Build Tools* (Visual Studio 2022 Build Tools con la carga de trabajo «Desarrollo para el escritorio con C++») y *WebView2 Runtime* (preinstalado en Windows 10/11).
   - **Android *(verificado)*:** **JDK 17** (por ejemplo *Microsoft OpenJDK 17*) y *Android SDK / NDK* (mediante *Android Studio* o *Android Command-Line Tools*: `platform-tools`, `platforms;android-36`, `build-tools;36.0.0` y `ndk;26.3.11579264`) en `JAVA_HOME`, `ANDROID_HOME` y `NDK_HOME`.
-  - **macOS *(sin verificar)*:** *Xcode Command Line Tools* (`xcode-select --install`).
-  - **Linux *(sin verificar, Debian/Ubuntu y derivados)*:**
+  - **macOS *(compilado en CI)*:** *Xcode Command Line Tools* (`xcode-select --install`).
+  - **Linux *(compilado en CI, Debian/Ubuntu y derivados)*:**
     ```bash
     sudo apt update && sudo apt install -y \
       libwebkit2gtk-4.1-dev build-essential curl wget file \
@@ -74,13 +74,13 @@ pnpm run build:web
 
 ### 3.2 Escritorio — Windows (`.exe` autónomo, NSIS y MSI)
 
-#### Opción A: Ejecutable autónomo rápido (`musete.exe` portable)
+#### Opción A: Ejecutable autónomo rápido (`Musete_1.1.0_windows_x64.exe` portable)
 Compila el frontend web y enlaza el binario nativo en modo `release` con la *feature* `custom-protocol` activada por defecto (incrustando dentro del propio `.exe` el HTML/JS/CSS, las fuentes locales y los SVGs de la baraja tanto para la ventana nativa como para el servidor LAN `axum` de invitados QR):
 
 ```bash
 pnpm run build:desktop
 ```
-- **Binario portable resultante:** `src-tauri/target/release/musete.exe`
+- **Binario portable resultante:** `src-tauri/target/release/Musete_1.1.0_windows_x64.exe`
 
 #### Opción B: Instaladores oficiales de Windows (`.exe` NSIS y `.msi` WiX)
 Ejecuta el empaquetador completo de Tauri v2, que invoca automáticamente `beforeBuildCommand` y genera los instaladores declarados en `src-tauri/tauri.conf.json`:
@@ -119,14 +119,14 @@ El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `
    ```bash
    pnpm run build:android-aab
    ```
-   - **Salida AAB:** `src-tauri/gen/android/app/build/outputs/bundle/arm64Release/app-arm64-release.aab`
+   - **Salida AAB:** `src-tauri/gen/android/app/build/outputs/bundle/arm64Release/Musete_1.1.0_android_arm64.aab`
    - *(Si solo has cambiado iconos o recursos Android sin tocar código Rust/Web, añade `-- --skip-rust` para reempaquetar rápido.)*
 
 4. **Compilar el `.apk` firmado para instalar directamente en teléfonos (`arm64-v8a`):**
    ```bash
    pnpm run build:android
    ```
-   - **Salida APK:** `src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk`
+   - **Salida APK:** `src-tauri/gen/android/app/build/outputs/apk/arm64/release/Musete_1.1.0_android_arm64.apk`
 
 5. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
    ```bash
@@ -135,9 +135,9 @@ El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `
 
 ---
 
-### 3.4 Plataformas con Configuración Preparada *(Sin Verificar)*
+### 3.4 macOS, Linux *(Compilados en CI)* e iOS *(Sin Verificar)*
 
-> **Aviso:** El desarrollo principal se ha llevado a cabo en Windows y Android. Las instrucciones siguientes reflejan el flujo estándar de Tauri v2 para plataformas que **aún no se han compilado ni probado** en hardware real.
+> **Aviso:** **macOS** (`.dmg` Universal) y **Linux** (`.AppImage`) compilan correctamente en GitHub Actions (`macos-latest` y `ubuntu-latest`), aunque están pendientes de prueba en hardware local. **iOS** sigue sin inicializarse ni compilarse al requerir macOS y cuenta de Apple Developer.
 
 #### macOS (`.app`, `.dmg` y Universal Binary)
 Desde un equipo con **macOS** y *Xcode Command Line Tools*:
@@ -145,18 +145,22 @@ Desde un equipo con **macOS** y *Xcode Command Line Tools*:
 # Arquitectura nativa del Mac actual (Apple Silicon o Intel):
 pnpm exec tauri build
 
-# O Binario Universal (Apple Silicon + Intel):
+# O Binario Universal portátil (.dmg compatible con Apple Silicon + Intel):
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
-pnpm exec tauri build --target universal-apple-darwin
+pnpm exec tauri build --target universal-apple-darwin --bundles dmg
 ```
-- **Artefactos esperados (`v1.1.0`):** `src-tauri/target/<target>/release/bundle/macos/Musete.app` y `.../dmg/Musete_1.1.0_<arch>.dmg`.
+- **Artefactos generados (`v1.1.0`):** `src-tauri/target/universal-apple-darwin/release/bundle/dmg/Musete_1.1.0_universal.dmg` (y `.app` si no se limita a `--bundles dmg`).
 
-#### Linux (`.deb`, `.rpm` y `.AppImage`)
-Desde Linux con WebKitGTK 4.1 instalado:
+#### Linux (`.AppImage`, `.deb` y `.rpm`)
+Desde Linux (o **WSL 2** en Windows) con WebKitGTK 4.1 instalado:
 ```bash
-pnpm exec tauri build
+# Formato portátil (.AppImage; en Ubuntu 24.04+ usar NO_STRIP=true):
+NO_STRIP=true pnpm exec tauri build --bundles appimage
+
+# O todos los paquetes (.deb, .rpm y .AppImage):
+NO_STRIP=true pnpm exec tauri build
 ```
-- **Paquetes esperados (`v1.1.0`):** `musete_1.1.0_amd64.deb`, `musete-1.1.0-1.x86_64.rpm` y `Musete_1.1.0_amd64.AppImage` en `src-tauri/target/release/bundle/`. *(O `pnpm run build:desktop` para obtener únicamente el binario `src-tauri/target/release/musete`.)*
+- **Paquetes generados (`v1.1.0`):** `Musete_1.1.0_amd64.AppImage`, `musete_1.1.0_amd64.deb` y `musete-1.1.0-1.x86_64.rpm` en `src-tauri/target/release/bundle/`. *(O `pnpm run build:desktop` para obtener únicamente el binario `src-tauri/target/release/musete`.)*
 
 #### iOS (`.ipa` y Xcode)
 En el repositorio solo están preparados los permisos de red local (`src-tauri/Info.ios.plist`) y los 18 iconos en `src-tauri/icons/ios/`; el proyecto Xcode (`src-tauri/gen/apple/`) nunca se ha inicializado. Requiere **macOS**, **Xcode** y **CocoaPods**:

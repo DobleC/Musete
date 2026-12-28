@@ -163,13 +163,24 @@ if (gradleRes.status !== 0) {
   process.exit(gradleRes.status ?? 1);
 }
 
+const pkgVersion = JSON.parse(
+  fs.readFileSync(path.join(rootDir, "package.json"), "utf8")
+).version;
+
 if (buildAab) {
   const aabCandidates = [
     path.join(androidProjectDir, "app", "build", "outputs", "bundle", "arm64Release", "app-arm64-release.aab"),
     path.join(androidProjectDir, "app", "build", "outputs", "bundle", "release", "app-release.aab"),
   ];
   const aabPath = aabCandidates.find((p) => fs.existsSync(p)) ?? aabCandidates[0];
-  console.log(`\nOK: Play Store Android App Bundle (.aab) generated at:\n  ${aabPath}`);
+  const namedAabPath = path.join(
+    path.dirname(aabPath),
+    `Musete_${pkgVersion}_android_arm64.aab`
+  );
+  if (fs.existsSync(aabPath)) {
+    fs.copyFileSync(aabPath, namedAabPath);
+  }
+  console.log(`\nOK: Play Store Android App Bundle (.aab) generated at:\n  ${namedAabPath}`);
 }
 
 if (buildApk) {
@@ -183,5 +194,12 @@ if (buildApk) {
     "release",
     "app-arm64-release.apk"
   );
-  console.log(`\nOK: Android APK generated at:\n  ${apkPath}`);
+  const namedApkPath = path.join(
+    path.dirname(apkPath),
+    `Musete_${pkgVersion}_android_arm64.apk`
+  );
+  if (fs.existsSync(apkPath)) {
+    fs.copyFileSync(apkPath, namedApkPath);
+  }
+  console.log(`\nOK: Android APK generated at:\n  ${namedApkPath}`);
 }
