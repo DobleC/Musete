@@ -14,12 +14,12 @@ Organiza una partida de Mus de 4 jugadores en cualquier sitio —un bar, una cas
 
 | Plataforma | Rol Soportado | Estado |
 | :--- | :--- | :--- |
-| **Web / PWA** | Solitario vs CPUs · Invitado QR en sala LAN | **En producción** ([doblec.github.io/Musete](https://doblec.github.io/Musete/)) |
+| **Web / PWA** | Solitario vs CPUs · Invitado QR en sala LAN | **En producción** ([Web](https://doblec.github.io/Musete/)) |
 | **Windows** | Anfitrión LAN/Hotspot (`.exe` / NSIS / MSI) · Solitario | **Compilado y verificado** |
 | **Android** | Anfitrión LAN/Hotspot (`.apk` / `.aab` API 36) · Solitario | **Compilado y verificado** |
-| **macOS** | Anfitrión LAN/Hotspot (`.dmg` Universal) | **Compilado en GitHub Actions** *(sin probar en hardware local)* |
-| **Linux** | Anfitrión LAN/Hotspot (`.AppImage`) | **Compilado en GitHub Actions** *(sin probar en hardware local)* |
-| **iOS** | Anfitrión LAN/Hotspot (`.ipa` + `Info.ios.plist`) | Permisos e iconos listos *(sin inicializar ni compilar)* |
+| **macOS** | Anfitrión LAN/Hotspot (`.dmg` Universal) · Solitario | **Compilado en GitHub Actions** |
+| **Linux** | Anfitrión LAN/Hotspot (`.AppImage`) · Solitario | **Compilado en GitHub Actions** |
+| **iOS** | Anfitrión LAN/Hotspot (`.ipa` + `Info.ios.plist`) | Sin compilar *(requiere macOS)* |
 
 ---
 

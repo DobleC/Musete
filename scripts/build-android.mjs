@@ -59,6 +59,8 @@ const env = {
   JAVA_HOME: javaHome,
   ANDROID_HOME: androidHome,
   NDK_HOME: ndkHome,
+  CARGO_PROFILE_RELEASE_DEBUG: "1",
+  CARGO_PROFILE_RELEASE_STRIP: "none",
   PATH: [
     javaHome ? path.join(javaHome, "bin") : "",
     androidHome ? path.join(androidHome, "platform-tools") : "",
