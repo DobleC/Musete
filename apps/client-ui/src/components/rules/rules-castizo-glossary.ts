@@ -89,7 +89,7 @@ export const CASTIZO_GLOSSARY_CHAPTER: RulesCastizoGlossaryChapterShape = {
     },
     {
       term: "Juego Jesusiano",
-      composition: "Sota, Caballo, 7 y 4 (o Sota, Caballo, 6 y 5)",
+      composition: "Sota, Caballo y 7-4 o 6-5",
       meaning: "Combinación de 31 puntos al Juego sin Cerdos ni Pitos formada por dos figuras menores y dos cartas que suman 11.",
     },
     {
