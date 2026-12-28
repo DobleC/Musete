@@ -196,20 +196,24 @@ jobs:
           pnpm install --frozen-lockfile
 
       - name: Configure optional Android Release Keystore from Secrets
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > src-tauri/gen/android/upload-keystore.jks
-          cat <<EOF > src-tauri/gen/android/keystore.properties
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > src-tauri/gen/android/upload-keystore.jks
+            cat <<EOF > src-tauri/gen/android/keystore.properties
           storePassword=$KEYSTORE_PASS
           keyPassword=$KEY_PASS
           keyAlias=$KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
+            echo "Android release keystore configured."
+          else
+            echo "No Android keystore secret configured; falling back to debug signing."
+          fi
 
       - name: Build Android APK (arm64-v8a)
         run: |
