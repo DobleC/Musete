@@ -41,6 +41,7 @@
 | **BUG-031** | Auditoría Visual / `1280×800` | En escritorio (`1280×800`), cuando el Postre ocupaba la Silla 4 (`leftOf=0`), `table-physical-deck` (`left: 8.2%`) solapaba la esquina superior izquierda del abanico propio ampliado (`my-hand-card-*`). | `[x]` Resuelto |
 | **BUG-032** | Conectividad Android / LAN & Sala | Fallos intermitentes al conectar desde navegadores a salas en Android (bloqueo de WebView en segundo plano y ausencia de `WifiLock` inicial), necesidad de reiniciar la app para descubrir salas abiertas y demora/rebote al expulsar jugadores desconectados o salidos. | `[x]` Resuelto |
 | **BUG-033** | UX Móvil / Escritorio (Android & `HomeScreen`) | Solapamiento de las barras del sistema Android sobre los menús (`LobbyScreen` / `HomeScreen`), botón grande redundante *"Echar de la sala"* en sillas desconectadas, botón *"Sentarme"* activo en salas llenas (`4/4`) y hueco vacío vertical en `Crear sala` en escritorio al listarse varias salas. | `[x]` Resuelto |
+| **BUG-034** | Reglas Castizas y Audio de Reparto | `Escopeta y perro` saltaba también con reyes o caballos repetidos (`>= 1` en vez de `=== 1`), y un `AudioContext` suspendido (p. ej. al volver de segundo plano) descartaba silenciosamente la secuencia completa de barajado/corte/reparto. | `[x]` Resuelto |
 
 ---
 
@@ -801,3 +802,21 @@
   - `apps/client-ui/src/host/host-outbound-messenger.ts`
 - **Barrera Anti-Regresión:**
   - Aserciones añadidas en `apps/client-ui/tests/lobby-ui.test.tsx` verificando ausencia del botón redundante *"Echar de la sala"* en sillas desconectadas y estado `disabled` en salas `4/4`.
+
+---
+
+### BUG-034 — Condición exacta de «Escopeta y perro» y pérdida de audio de reparto con `AudioContext` suspendido
+- **Fecha:** 2026-12-28
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  1. `detectCastizoHandBadge` etiquetaba como *"Escopeta y perro"* manos con más de un Rey/Cerdo o más de un Caballo (p. ej. dos reyes y un caballo, o un rey y dos caballos).
+  2. Aunque tras ganar un juego `CONTINUE_AFTER_SHOWDOWN` sí emite `HAND_DEALT` sin `GAME_WON` y dispara `playShuffleAndCut` + `playDealSequence`, si el `AudioContext` estaba suspendido (p. ej. tras cambiar brevemente de pestaña/app o al reactivarse desde segundo plano, ya que `visibilitychange` lo suspendía sin reanudarlo), `getReadyAudioBus()` lanzaba `resume()` pero devolvía `null`, perdiéndose íntegra la secuencia acústica del reparto.
+- **Solución Aplicada:**
+  1. Cambiada la condición en `packages/mus-engine/src/evaluators/hand-names.ts` de `cerdos >= 1 && caballos >= 1` a `cerdos === 1 && caballos === 1`.
+  2. En `apps/client-ui/src/audio/sound-effects.ts`, añadida reanudación automática de `AudioContext` al volver `visibilityState === "visible"` o desmutear, y sustituido `getReadyAudioBus()` por `withReadyAudioBus()` para ejecutar la reproducción cuando `ctx.resume()` se resuelva en `< 400 ms` en lugar de descartarla.
+- **Archivos Afectados:**
+  - `packages/mus-engine/src/evaluators/hand-names.ts`
+  - `packages/mus-engine/tests/castizo-variants-and-names.test.ts`
+  - `apps/client-ui/src/audio/sound-effects.ts`
+- **Barrera Anti-Regresión:**
+  - Aserciones negativas en `packages/mus-engine/tests/castizo-variants-and-names.test.ts` verificando que manos con reyes o caballos repetidos no reciben la etiqueta `ESCOPETA_Y_PERRO`.

@@ -15,8 +15,8 @@ export interface HotspotGuideModalProps {
 const HOTSPOT_STEPS = [
   {
     step: "1",
-    title: "El anfitrión enciende el Punto de Acceso Wi-Fi",
-    body: "En los ajustes rápidos del móvil o portátil del Jugador 1, activa Compartir Internet / Punto de acceso personal. No hace falta cobertura móvil ni consume datos: el teléfono crea una red local directa entre vosotros.",
+    title: "El anfitrión enciende la Conexión Compartida",
+    body: "El Jugador 1 comparte su conexión. No hace falta cobertura ni consume datos, tan solo se crea una red local entre los invitados.",
   },
   {
     step: "2",
@@ -26,7 +26,7 @@ const HOTSPOT_STEPS = [
   {
     step: "3",
     title: "Escanear el código QR o entrar con el código de 4 cifras",
-    body: "El anfitrión pulsa Abrir mesa local y muestra en pantalla el sello QR. Los demás apuntan con su cámara (Safari o Chrome) o eligen la mesa detectada automáticamente.",
+    body: "El anfitrión pulsa Abrir mesa local y muestra en pantalla el sello QR. Los demás apuntan con su cámara o eligen la mesa detectada automáticamente.",
   },
 ] as const;
 
@@ -73,7 +73,7 @@ export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
                       id="hotspot-guide-title"
                       className="font-display text-[clamp(1.15rem,2.8vw,1.4rem)] font-bold leading-snug text-ivory-100"
                     >
-                      Cómo jugar sin router Wi-Fi (Punto de acceso local)
+                      Cómo jugar sin Wi-Fi
                     </h2>
                     <p className="mt-0.5 text-xs text-ivory-300">
                       Partida 100 % autónoma en terrazas, bares, trenes o casas rurales
@@ -123,7 +123,7 @@ export function HotspotGuideModal({ isOpen, onClose }: HotspotGuideModalProps) {
                     <strong className="text-brass-300">
                       Recomendación práctica:
                     </strong>{" "}
-                    Conviene que el mismo dispositivo que enciende el Punto de Acceso sea
+                    Conviene que el mismo dispositivo que enciende la Conexión Compartida sea
                     quien pulse <em>Abrir mesa local</em>. Así evitas el bloqueo entre
                     invitados que aplican algunos teléfonos.
                   </p>

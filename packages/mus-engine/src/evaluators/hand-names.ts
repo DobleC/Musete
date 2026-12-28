@@ -169,12 +169,12 @@ export function detectCastizoHandBadge(
   if (cuatros === 3) {
     return { id: "DEL_SASTRE", label: "Del sastre", subtitle: "Tres cuatros" };
   }
-  if (cerdos >= 1 && caballos >= 1 && sotas >= 1) {
+  if (cerdos === 1 && caballos === 1 && sotas === 1) {
     return { id: "ESCOPETA_PERRO_Y_GATO", label: "Escopeta, perro y gato", subtitle: "Cerdo, caballo y sota" };
   }
 
   // Jugadas de 2 cartas
-  if (cerdos >= 1 && caballos >= 1) {
+  if (cerdos === 1 && caballos === 1) {
     return { id: "ESCOPETA_Y_PERRO", label: "Escopeta y perro", subtitle: "Cerdo y caballo" };
   }
   if (sotas === 2) {

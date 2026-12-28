@@ -81,6 +81,14 @@ describe("T-GP-6.2: La Rebonita, El Perete, Castizo Hand Badges & Parallel Optim
       expect(detectCastizoHandLabel(entry.hand, DEFAULT_ROOM_RULES)).toBe(entry.label);
     }
     expect(detectCastizoHandBadge(h(10, 7, 6, 4), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(12, 12, 11, 5), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(12, 12, 11, 10), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(12, 11, 11, 10), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(12, 11, 11, 5), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(12, 3, 12, 11), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(10, 10, 10, 5), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(10, 10, 10, 10), DEFAULT_ROOM_RULES)).toBeNull();
+    expect(detectCastizoHandBadge(h(1, 2, 1, 5), DEFAULT_ROOM_RULES)).toBeNull();
 
     expect(isPereteCards(h(7, 4, 6, 5))).toBe(true);
     expect(isPereteCards(h(7, 5, 5, 4))).toBe(false);
