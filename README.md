@@ -6,7 +6,7 @@
 
 Organiza una partida de Mus de 4 jugadores en cualquier sitio —un bar, una casa rural o sin cobertura móvil— con un anfitrión nativo y entrada instantánea por **Código QR** desde el navegador del resto de teléfonos (sin instalar nada), o juega en solitario contra **CPUs** locales.
 
-[**Jugar ahora (Web PWA)**](https://doblec.github.io/Musete/) · [**Wiki y Guía Estratégica**](https://github.com/DobleC/Musete/wiki) · [**Guía de Compilación (`BUILDING.md`)**](./docs/BUILDING.md) · [**Política de Privacidad**](https://doblec.github.io/Musete/privacy/)
+[**Jugar ahora (Web PWA)**](https://doblec.github.io/Musete/) · [**Descargas (Releases)**](https://github.com/DobleC/Musete/releases) · [**Wiki y Guía Estratégica**](https://github.com/DobleC/Musete/wiki) · [**Guía de Compilación (`BUILDING.md`)**](./docs/BUILDING.md) · [**Política de Privacidad**](https://doblec.github.io/Musete/privacy/)
 
 ---
 

@@ -52,6 +52,8 @@ Esta guía recoge los requisitos previos, el flujo de desarrollo local, las inst
 
 ## 3. Compilación (Build) por Plataforma
 
+> **Compilación remota bajo demanda (GitHub Actions):** El workflow [`.github/workflows/build-release.yml`](../.github/workflows/build-release.yml) solo se ejecuta manualmente desde la pestaña *Actions* (`workflow_dispatch`, nunca en *push*) y permite compilar a la carta **Windows**, **Ubuntu/Linux**, **macOS Universal** y **Android APK**, con opción de adjuntar los artefactos a un borrador (*Draft*) de GitHub Release.
+
 ### 3.1 Web / PWA Estática Offline
 
 Genera la aplicación web optimizada lista para alojar en cualquier servidor estático (GitHub Pages, Cloudflare Pages, Netlify, Nginx) con soporte **PWA instalable y 100 % offline** (precacheando fuentes `.woff2` y los **41 naipes SVG reglamentarios** del Mus: 40 cartas sin 8s ni 9s + reverso):
