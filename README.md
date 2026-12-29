@@ -10,7 +10,7 @@ Organiza una partida de Mus de 4 jugadores en cualquier sitio —un bar, una cas
 
 ---
 
-## Estado por Plataforma (`v1.1.0`)
+## Estado por Plataforma [![Última versión](https://img.shields.io/github/v/release/DobleC/Musete?label=versi%C3%B3n&color=D49A3A)](https://github.com/DobleC/Musete/releases/latest)
 
 | Plataforma | Rol Soportado | Estado |
 | :--- | :--- | :--- |
