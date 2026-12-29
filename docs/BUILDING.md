@@ -227,7 +227,7 @@ pnpm run playstore:assets
 # 3. Regenerar SOLO iconos multiplataforma y Feature Graphic:
 node scripts/generate-play-store-assets.mjs --only-brand
 
-# 4. Regenerar SOLO las capturas de mesa activa (04 a 07 en móvil, tablet y escritorio 16:9):
+# 4. Regenerar SOLO las capturas de mesa activa (01 a 04 en móvil, tablet y escritorio 16:9):
 node scripts/generate-play-store-assets.mjs --only-table
 ```
 

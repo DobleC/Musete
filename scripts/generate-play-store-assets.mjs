@@ -170,20 +170,20 @@ try {
   if (!onlyTable) {
     await hostPage.fill("#player-name-input", "Carlos");
 
-    console.log("2/8 Capturando 01-home (Pantalla de inicio)...");
-    await capturePhoneAndTablet(hostPage, "01-inicio-modos");
+    console.log("2/8 Capturando 05-inicio-modos (Pantalla de inicio)...");
+    await capturePhoneAndTablet(hostPage, "05-inicio-modos");
 
-    console.log("3/8 Capturando 02-manual (Reglamento y Glosario de Tembleque)...");
+    console.log("3/8 Capturando 06-reglamento-glosario (Reglamento y Glosario de Tembleque)...");
     await hostPage.getByRole("button", { name: /^Reglamento$/i }).click();
     const rulesModal = hostPage.getByTestId("rules-manual-modal");
     await rulesModal.waitFor({ state: "visible" });
     await hostPage.getByTestId("rules-chapter-tab-vocabulario-castizo").click();
     await hostPage.waitForTimeout(150);
-    await capturePhoneAndTablet(hostPage, "02-reglamento-glosario");
+    await capturePhoneAndTablet(hostPage, "06-reglamento-glosario");
     await hostPage.getByRole("button", { name: /Cerrar reglamento/i }).click();
     await rulesModal.waitFor({ state: "hidden" });
 
-    console.log("4/8 Capturando 03-lobby (Sala de espera con QR, parejas y variantes)...");
+    console.log("4/8 Capturando 07-sala-qr-parejas (Sala de espera con QR, parejas y variantes)...");
     await hostPage.getByRole("button", { name: /Abrir mesa local/i }).click();
     await hostPage.waitForSelector('[data-testid="room-pin-badge"]');
     await hostPage.getByRole("button", { name: /^Táctiles$/i }).click();
@@ -206,30 +206,30 @@ try {
     }
     await hostPage.evaluate(() => globalThis.window.scrollTo(0, 0));
     await hostPage.waitForTimeout(200);
-    await capturePhoneAndTablet(hostPage, "03-sala-qr-parejas");
+    await capturePhoneAndTablet(hostPage, "07-sala-qr-parejas");
     for (const g of guests) {
       await g.ctx.close();
     }
   }
 
-  console.log("5/8 Capturando 04-mesa-habla-mus (Seed 918273: 3 Reyes + As de Oros, 12-9 piedras)...");
+  console.log("5/8 Capturando 01-mesa-habla-mus (Seed 918273: 3 Reyes + As de Oros, 12-9 piedras)...");
   await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario04MusSpeakSnapshot(), deliverToHost);
-  await capturePhoneAndTablet(hostPage, "04-mesa-habla-mus");
+  await capturePhoneAndTablet(hostPage, "01-mesa-habla-mus");
 
-  console.log("6/8 Capturando 05-mesa-envite-grande (Seed 445566: Duples de Reyes y Cerdos, 27-23 piedras, Envite 12)...");
+  console.log("6/8 Capturando 02-mesa-envite-grande (Seed 445566: Duples de Reyes y Cerdos, 27-23 piedras, Envite 12)...");
   await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario05EnviteGrandeSnapshot(), deliverToHost);
-  await capturePhoneAndTablet(hostPage, "05-mesa-envite-grande");
+  await capturePhoneAndTablet(hostPage, "02-mesa-envite-grande");
 
-  console.log("7/8 Capturando 06-recuento-ordago (Seed 778899: Recuento 4 lances con La Rebonita, Solomillo y Duples)...");
+  console.log("7/8 Capturando 03-recuento-ordago (Seed 778899: Recuento 4 lances con La Rebonita, Solomillo y Duples)...");
   await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario06ShowdownSnapshot(), deliverToHost);
   await hostPage.getByTestId("hand-showdown-modal").waitFor({ state: "visible" });
-  await capturePhoneAndTablet(hostPage, "06-recuento-ordago");
+  await capturePhoneAndTablet(hostPage, "03-recuento-ordago");
 
-  console.log("8/8 Capturando 07-senas-tactiles (Seed 334411: Mano 31 + 2 Reyes con señas activas iluminadas)...");
+  console.log("8/8 Capturando 04-senas-tactiles (Seed 334411: Mano 31 + 2 Reyes con señas activas iluminadas)...");
   await loadSnapshotScenarioOnHost(hostPage, baseUrl, buildScenario07SignalsSnapshot(), deliverToHost);
   await hostPage.getByRole("button", { name: /Pasar seña al compañero/i }).click();
   await hostPage.getByTestId("emit-signal-DOS_REYES").waitFor({ state: "visible" });
-  await capturePhoneAndTablet(hostPage, "07-senas-tactiles");
+  await capturePhoneAndTablet(hostPage, "04-senas-tactiles");
 
   fs.writeFileSync(
     path.join(outDir, "PLAY_STORE_FICHA_ES.md"),
