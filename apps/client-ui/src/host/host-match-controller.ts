@@ -43,6 +43,7 @@ export class HostMatchController {
   private readonly cpuScheduler: CpuTurnScheduler;
   private readonly inactivityMonitor: RoomInactivityMonitor;
   private readonly storage: SnapshotStorageBackend | null | undefined;
+  private debugBotsPaused = false;
   private disposed = false;
 
   public constructor(private readonly options: HostMatchControllerOptions) {
@@ -81,6 +82,18 @@ export class HostMatchController {
   public getLobbyState(): LobbyState { return this.lobby; }
   public getAuthoritativeMatchState(): MatchState { return this.matchState; }
 
+  public isDebugBotsPaused(): boolean { return import.meta.env.VITE_MUSETE_DEBUG === "true" && this.debugBotsPaused; }
+  public setDebugBotsPaused(paused: boolean): void {
+    if (import.meta.env.VITE_MUSETE_DEBUG !== "true" || this.disposed) return;
+    this.debugBotsPaused = paused;
+    if (paused) this.cpuScheduler.cancel(); else this.scheduleBotTurnIfNeeded();
+  }
+  public applyDebugStateMutation(mutator: (state: MatchState) => { readonly state: MatchState; readonly events: readonly EngineDomainEvent[] } | null): boolean {
+    if (import.meta.env.VITE_MUSETE_DEBUG !== "true" || this.disposed) return false;
+    const out = mutator(this.matchState); if (!out) return false;
+    this.cpuScheduler.cancel(); this.inactivityMonitor.recordActivity(); this.commitStateTransition(out.state, out.events); return true;
+  }
+
   public connectLocalHostSession(): void {
     this.inactivityMonitor.recordActivity();
     void this.loopbackTransport.connect();
@@ -97,16 +110,8 @@ export class HostMatchController {
     await this.messenger.broadcastToRemotePeersAsync({ type: "ROOM_CLOSED", reason, message });
   }
 
-  public dispose(): void {
-    this.disposed = true;
-    this.clearSignalExpiryTimer();
-    this.inactivityMonitor.dispose();
-    this.cpuScheduler.dispose();
-  }
-
-  private clearSignalExpiryTimer(): void {
-    if (this.signalExpiryTimer !== null) { clearTimeout(this.signalExpiryTimer); this.signalExpiryTimer = null; }
-  }
+  public dispose(): void { this.disposed = true; this.clearSignalExpiryTimer(); this.inactivityMonitor.dispose(); this.cpuScheduler.dispose(); }
+  private clearSignalExpiryTimer(): void { if (this.signalExpiryTimer !== null) { clearTimeout(this.signalExpiryTimer); this.signalExpiryTimer = null; } }
 
   public handleInboundEvent = (event: HostInboundEvent): void => {
     if (this.disposed) return;
@@ -269,6 +274,7 @@ export class HostMatchController {
   }
 
   private scheduleBotTurnIfNeeded(recentEvents: readonly EngineDomainEvent[] = []): void {
+    if (import.meta.env.VITE_MUSETE_DEBUG === "true" && this.debugBotsPaused) { this.cpuScheduler.cancel(); return; }
     scheduleHostBotTurns(
       {
         isDisposed: () => this.disposed,

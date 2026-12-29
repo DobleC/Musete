@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { getPlatformAdapter } from "./adapters/index.js";
 import { preloadAllCardAssets } from "./presentation/card-asset-preloader.js";
@@ -16,6 +16,15 @@ import { GameTableScreen } from "./components/GameTableScreen.js";
 import { QrGuestStatusScreen } from "./components/QrGuestStatusScreen.js";
 import { HotspotWaveIcon } from "./components/icons/MusIcons.js";
 import { TactileButton } from "./components/ui/SurfacePrimitives.js";
+
+const LazyDebugToolsOverlay =
+  import.meta.env.VITE_MUSETE_DEBUG === "true"
+    ? lazy(() =>
+        import("./debug/DebugToolsOverlay.js").then((m) => ({
+          default: m.DebugToolsOverlay,
+        }))
+      )
+    : null;
 
 export function App() {
   const role = useSessionStore((s) => s.role);
@@ -180,6 +189,12 @@ export function App() {
         <GameTableScreen />
       ) : (
         <LobbyScreen />
+      )}
+
+      {LazyDebugToolsOverlay && (
+        <Suspense fallback={null}>
+          <LazyDebugToolsOverlay />
+        </Suspense>
       )}
     </div>
   );

@@ -123,7 +123,10 @@ export function DesktopTableLayout(props: DesktopTableLayoutProps) {
       data-team-b-score={playerView.scores.TEAM_B}
       className="mx-auto flex h-dvh max-h-dvh w-full max-w-6xl flex-col justify-between gap-2 overflow-hidden bg-wood-950 px-4 py-2.5 select-none"
     >
-      <main className="bg-felt-weave felt-tailor-stitch relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-shell)] border border-wood-700/85 px-5 py-3 shadow-[var(--shadow-frame)]">
+      <main
+        data-musete-felt="true"
+        className="bg-felt-weave felt-tailor-stitch relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-shell)] border border-wood-700/85 px-5 py-3 shadow-[var(--shadow-frame)]"
+      >
         <FloatingSignalsTrigger
           signalsMode={playerView.config.signalsMode}
           signalsProhibited={hand.signalsProhibited}

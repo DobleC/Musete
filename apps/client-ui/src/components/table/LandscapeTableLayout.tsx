@@ -64,7 +64,10 @@ export function LandscapeTableLayout({
       data-team-b-score={playerView.scores.TEAM_B}
       className="safe-table-viewport mx-auto flex w-full max-w-5xl flex-col justify-between bg-wood-950 select-none"
     >
-      <main className="bg-felt-weave felt-tailor-stitch relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-shell)] border border-wood-700/85 px-2.5 py-1.5">
+      <main
+        data-musete-felt="true"
+        className="bg-felt-weave felt-tailor-stitch relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-[var(--radius-shell)] border border-wood-700/85 px-2.5 py-1.5"
+      >
         <FloatingSignalsTrigger
           signalsMode={playerView.config.signalsMode}
           signalsProhibited={hand.signalsProhibited}

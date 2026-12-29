@@ -8,6 +8,16 @@ const args = new Set(process.argv.slice(2));
 const skipRust = args.has("--skip-rust");
 const buildAab = args.has("--aab") || !args.has("--apk");
 const buildApk = args.has("--apk") || args.has("--all") || !args.has("--aab");
+const isDebugToolsBuild =
+  process.env.VITE_MUSETE_DEBUG === "true" || args.has("--debug");
+const rustProfileDir = isDebugToolsBuild ? "debug" : "release";
+
+if (buildAab && isDebugToolsBuild) {
+  console.error(
+    "[android-build] ERROR: Refusing to build Play Store .aab with VITE_MUSETE_DEBUG=true."
+  );
+  process.exit(1);
+}
 
 const localAppData =
   process.env.LOCALAPPDATA ??
@@ -75,19 +85,33 @@ const builtSo = path.join(
   "src-tauri",
   "target",
   "aarch64-linux-android",
-  "release",
+  rustProfileDir,
   "libmusete_lib.so"
 );
 
 if (!skipRust) {
-  console.log("[android-build] 1/3 Building web frontend & Rust arm64-v8a library...");
+  console.log(
+    `[android-build] 1/3 Building web frontend & Rust arm64-v8a library (${rustProfileDir})...`
+  );
   const prevMtimeMs = fs.existsSync(builtSo) ? fs.statSync(builtSo).mtimeMs : 0;
   const tauriModeFlag = args.has("--aab") ? "--aab" : "--apk";
-  const tauriRes = spawnSync(
-    "corepack",
-    ["pnpm", "exec", "tauri", "android", "build", tauriModeFlag, "--target", "aarch64"],
-    { cwd: rootDir, env, stdio: "inherit", shell: true }
-  );
+  const tauriArgs = [
+    "pnpm",
+    "exec",
+    "tauri",
+    "android",
+    "build",
+    tauriModeFlag,
+    ...(isDebugToolsBuild ? ["--debug"] : []),
+    "--target",
+    "aarch64",
+  ];
+  const tauriRes = spawnSync("corepack", tauriArgs, {
+    cwd: rootDir,
+    env,
+    stdio: "inherit",
+    shell: true,
+  });
   const builtFreshSo =
     fs.existsSync(builtSo) && fs.statSync(builtSo).mtimeMs > prevMtimeMs;
   if (tauriRes.status !== 0 && !(process.platform === "win32" && builtFreshSo)) {
@@ -123,7 +147,7 @@ const jniDest = path.join(
 fs.mkdirSync(path.dirname(jniDest), { recursive: true });
 fs.copyFileSync(builtSo, jniDest);
 
-if (ndkHome && fs.existsSync(ndkHome)) {
+if (!isDebugToolsBuild && ndkHome && fs.existsSync(ndkHome)) {
   const stripBinName = process.platform === "win32" ? "llvm-strip.exe" : "llvm-strip";
   const prebuiltRoot = path.join(ndkHome, "toolchains", "llvm", "prebuilt");
   if (fs.existsSync(prebuiltRoot)) {
@@ -137,7 +161,11 @@ if (ndkHome && fs.existsSync(ndkHome)) {
     }
   }
 }
-console.log("[android-build] 2/3 Copied & stripped libmusete_lib.so into jniLibs/arm64-v8a.");
+console.log(
+  isDebugToolsBuild
+    ? "[android-build] 2/3 Copied unstripped debug libmusete_lib.so into jniLibs/arm64-v8a."
+    : "[android-build] 2/3 Copied & stripped libmusete_lib.so into jniLibs/arm64-v8a."
+);
 
 const androidProjectDir = path.join(rootDir, "src-tauri", "gen", "android");
 if (androidHome && fs.existsSync(androidHome)) {
@@ -159,7 +187,11 @@ if (fs.existsSync(keystorePropsPath)) {
 
 const gradleTasks = [];
 if (buildAab) gradleTasks.push("bundleArm64Release");
-if (buildApk) gradleTasks.push("assembleArm64Release");
+if (buildApk) {
+  gradleTasks.push(
+    isDebugToolsBuild ? "assembleArm64Debug" : "assembleArm64Release"
+  );
+}
 
 console.log(`[android-build] 3/3 Running Gradle tasks: ${gradleTasks.join(", ")}...`);
 const gradleCmd = process.platform === "win32" ? ".\\gradlew.bat" : "./gradlew";
@@ -195,6 +227,10 @@ if (buildAab) {
 }
 
 if (buildApk) {
+  const apkVariantDir = isDebugToolsBuild ? "debug" : "release";
+  const apkRawName = isDebugToolsBuild
+    ? "app-arm64-debug.apk"
+    : "app-arm64-release.apk";
   const apkPath = path.join(
     androidProjectDir,
     "app",
@@ -202,12 +238,13 @@ if (buildApk) {
     "outputs",
     "apk",
     "arm64",
-    "release",
-    "app-arm64-release.apk"
+    apkVariantDir,
+    apkRawName
   );
+  const apkSuffix = isDebugToolsBuild ? "_DEBUG" : "";
   const namedApkPath = path.join(
     path.dirname(apkPath),
-    `Musete_${pkgVersion}_android_arm64.apk`
+    `Musete_${pkgVersion}_android_arm64${apkSuffix}.apk`
   );
   if (fs.existsSync(apkPath)) {
     fs.copyFileSync(apkPath, namedApkPath);

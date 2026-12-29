@@ -102,7 +102,7 @@ export function FloatingTableMenu({
   return (
     <div
       ref={menuRef}
-      className="absolute top-2 right-2 z-30 lg:top-3 lg:right-3"
+      className="absolute top-2 right-2 z-40 lg:top-3 lg:right-3"
     >
       <button
         type="button"

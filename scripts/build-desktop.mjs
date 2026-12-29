@@ -8,6 +8,11 @@ const pkg = JSON.parse(
   fs.readFileSync(path.join(rootDir, "package.json"), "utf8")
 );
 const version = pkg.version;
+const isDebugBuild =
+  process.env.VITE_MUSETE_DEBUG === "true" ||
+  process.argv.includes("--debug");
+const profileDir = isDebugBuild ? "debug" : "release";
+const debugSuffix = isDebugBuild ? "_DEBUG" : "";
 
 function runStep(cmd, args, label) {
   console.log(`[desktop-build] ${label}...`);
@@ -29,26 +34,30 @@ runStep(
 );
 runStep(
   "cargo",
-  ["build", "--release", "--manifest-path", "src-tauri/Cargo.toml"],
-  "2/2 Compiling native release binary"
+  isDebugBuild
+    ? ["build", "--manifest-path", "src-tauri/Cargo.toml"]
+    : ["build", "--release", "--manifest-path", "src-tauri/Cargo.toml"],
+  isDebugBuild
+    ? "2/2 Compiling native debug binary (with debug symbols)"
+    : "2/2 Compiling native release binary"
 );
 
-const releaseDir = path.join(rootDir, "src-tauri", "target", "release");
+const outputDir = path.join(rootDir, "src-tauri", "target", profileDir);
 if (process.platform === "win32") {
-  const rawExe = path.join(releaseDir, "musete.exe");
+  const rawExe = path.join(outputDir, "musete.exe");
   const arch = process.arch === "arm64" ? "arm64" : "x64";
   const namedExe = path.join(
-    releaseDir,
-    `Musete_${version}_windows_${arch}.exe`
+    outputDir,
+    `Musete_${version}_windows_${arch}${debugSuffix}.exe`
   );
   fs.copyFileSync(rawExe, namedExe);
   console.log(`\nOK: Windows portable executable generated at:\n  ${namedExe}`);
 } else {
-  const rawBin = path.join(releaseDir, "musete");
+  const rawBin = path.join(outputDir, "musete");
   const osTag = process.platform === "darwin" ? "macos" : "linux";
   const namedBin = path.join(
-    releaseDir,
-    `Musete_${version}_${osTag}_${process.arch}`
+    outputDir,
+    `Musete_${version}_${osTag}_${process.arch}${debugSuffix}`
   );
   fs.copyFileSync(rawBin, namedBin);
   console.log(`\nOK: Native portable binary generated at:\n  ${namedBin}`);

@@ -17,6 +17,7 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    sourcemap: process.env.VITE_MUSETE_DEBUG === "true",
     rollupOptions: {
       output: {
         manualChunks(id) {

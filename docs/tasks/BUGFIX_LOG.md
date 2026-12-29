@@ -42,6 +42,8 @@
 | **BUG-032** | Conectividad Android / LAN & Sala | Fallos intermitentes al conectar desde navegadores a salas en Android (bloqueo de WebView en segundo plano y ausencia de `WifiLock` inicial), necesidad de reiniciar la app para descubrir salas abiertas y demora/rebote al expulsar jugadores desconectados o salidos. | `[x]` Resuelto |
 | **BUG-033** | UX Móvil / Escritorio (Android & `HomeScreen`) | Solapamiento de las barras del sistema Android sobre los menús (`LobbyScreen` / `HomeScreen`), botón grande redundante *"Echar de la sala"* en sillas desconectadas, botón *"Sentarme"* activo en salas llenas (`4/4`) y hueco vacío vertical en `Crear sala` en escritorio al listarse varias salas. | `[x]` Resuelto |
 | **BUG-034** | Reglas Castizas y Audio de Reparto | `Escopeta y perro` saltaba también con reyes o caballos repetidos (`>= 1` en vez de `=== 1`), y un `AudioContext` suspendido (p. ej. al volver de segundo plano) descartaba silenciosamente la secuencia completa de barajado/corte/reparto. | `[x]` Resuelto |
+| **BUG-035** | UI Mesa / Capas `z-index` | Los bocadillos de voz de lance (`SeatVoiceBubble`) aparecían por encima del menú de opciones (`FloatingTableMenu`) cuando estaba abierto. | `[x]` Resuelto |
+| **BUG-036** | UI Mesa / Animación Monedillas | Al cruzar un múltiplo de 5 tantos (`exchangedForFive`), `TableCoinCluster` activaba `fullSweep` retirando y recolocando todas las monedas existentes en vez de animar solo las monedas netas entrantes o salientes. | `[x]` Resuelto |
 
 ---
 
@@ -820,3 +822,31 @@
   - `apps/client-ui/src/audio/sound-effects.ts`
 - **Barrera Anti-Regresión:**
   - Aserciones negativas en `packages/mus-engine/tests/castizo-variants-and-names.test.ts` verificando que manos con reyes o caballos repetidos no reciben la etiqueta `ESCOPETA_Y_PERRO`.
+
+---
+
+### BUG-035 — Bocadillos de voz de lance sobre el menú de opciones abierto
+- **Fecha:** 2026-12-29
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  - Con el menú flotante de opciones de mesa (`FloatingTableMenu`) desplegado, cuando aparecía un bocadillo de voz de lance (`SeatVoiceBubble`, p. ej. del rival derecho), este se renderizaba por encima del menú abierto en lugar de quedar debajo.
+- **Causa Raíz:**
+  - El contenedor raíz de `FloatingTableMenu.tsx` creaba un contexto de apilamiento en `z-30` (atrapando el `z-40` de su panel desplegable hijo), y se renderizaba antes en el DOM que `SideRivalRail`, `TableSeatAvatar` y `ViewerStatusStrip`, cuyos `SeatVoiceBubble` también usaban `z-30` directamente en el contexto de `<main>` (ganando por orden de aparición en DOM).
+- **Solución Aplicada:**
+  - Elevado el contenedor raíz de `FloatingTableMenu.tsx` de `z-30` a `z-40` para que el menú desplegable quede siempre por encima de los bocadillos de voz (`z-30`), el mazo (`z-20`) y las placas del tapete, manteniendo por encima el aviso efímero de señas táctiles (`active-signal-banner`, `fixed z-40` tras `<main>`) y los modales/alertas globales (`z-50`).
+- **Archivos Afectados:**
+  - `apps/client-ui/src/components/table/FloatingTableMenu.tsx`
+
+---
+
+### BUG-036 — Recolocación completa de monedas (`fullSweep`) al cambiar 5 piedras por 1 amarraco
+- **Fecha:** 2026-12-29
+- **Estado:** `[x]` Resuelto
+- **Síntoma:**
+  - Cuando una pareja cruzaba un múltiplo de 5 tantos (p. ej. de 18 a 22 o de 18 a 23), todas las monedas de plata ya presentes en mesa salían y volvían a entrar animadas desde el borde (y lo mismo ocurría en cobre si `nextCount >= prevCount`, p. ej. `3 -> 3` o `2 -> 3`).
+- **Causa Raíz:**
+  - En `TableCoinCluster.tsx`, la bandera `fullSweep` se activaba siempre que `exchangedForFive && nextCount >= prevCount`, forzando `keptCount = 0` tanto para plata como para cobre, y el disparo de transición en cobre también se forzaba al crecer `fiveBuckets` aunque `effectiveCount` no cambiara.
+- **Solución Aplicada:**
+  - Eliminada la rama `fullSweep` y el disparo forzado por `fiveBuckets` en cobre sin cambio de conteo, de modo que en toda transición normal (fuera de *Para salirse* y reinicio de juego) las `Math.min(prevCount, count)` monedas persistentes permanecen fijas y solo se animan las monedas netas que entran o salen, conservando el pequeño retardo (`placeDurationSec * 0.32`) en la entrada de la nueva moneda de plata cuando hay cambio de 5.
+- **Archivos Afectados:**
+  - `apps/client-ui/src/components/table/TableCoinCluster.tsx`

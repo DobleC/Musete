@@ -1,6 +1,6 @@
 {
   "name": "musete",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "DobleC",
   "private": true,
   "description": "Musete - Juego de Mus multiplataforma local-first (Web PWA + Tauri v2 Desktop & Mobile)",
@@ -20,6 +20,11 @@
     "build:desktop": "node scripts/build-desktop.mjs",
     "build:android": "node scripts/build-android.mjs --apk",
     "build:android-aab": "node scripts/build-android.mjs --aab",
+    "dev:debug": "node scripts/build-debug.mjs --dev",
+    "build:web:debug": "node scripts/build-debug.mjs --web",
+    "build:desktop:debug": "node scripts/build-debug.mjs --desktop",
+    "build:android:debug": "node scripts/build-debug.mjs --android",
+    "build:ios:debug": "node scripts/build-debug.mjs --ios",
     "android:keystore": "node scripts/generate-android-keystore.mjs",
     "playstore:assets": "node scripts/generate-play-store-assets.mjs",
     "extract:deck": "node scripts/extract-deck.mjs"

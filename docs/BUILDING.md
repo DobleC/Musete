@@ -74,13 +74,13 @@ pnpm run build:web
 
 ### 3.2 Escritorio — Windows (`.exe` autónomo, NSIS y MSI)
 
-#### Opción A: Ejecutable autónomo rápido (`Musete_1.1.0_windows_x64.exe` portable)
+#### Opción A: Ejecutable autónomo rápido (`Musete_1.1.1_windows_x64.exe` portable)
 Compila el frontend web y enlaza el binario nativo en modo `release` con la *feature* `custom-protocol` activada por defecto (incrustando dentro del propio `.exe` el HTML/JS/CSS, las fuentes locales y los SVGs de la baraja tanto para la ventana nativa como para el servidor LAN `axum` de invitados QR):
 
 ```bash
 pnpm run build:desktop
 ```
-- **Binario portable resultante:** `src-tauri/target/release/Musete_1.1.0_windows_x64.exe`
+- **Binario portable resultante:** `src-tauri/target/release/Musete_1.1.1_windows_x64.exe`
 
 #### Opción B: Instaladores oficiales de Windows (`.exe` NSIS y `.msi` WiX)
 Ejecuta el empaquetador completo de Tauri v2, que invoca automáticamente `beforeBuildCommand` y genera los instaladores declarados en `src-tauri/tauri.conf.json`:
@@ -88,9 +88,9 @@ Ejecuta el empaquetador completo de Tauri v2, que invoca automáticamente `befor
 ```bash
 pnpm exec tauri build
 ```
-- **Instaladores generados (`v1.1.0`):**
-  - `src-tauri/target/release/bundle/nsis/Musete_1.1.0_x64-setup.exe`
-  - `src-tauri/target/release/bundle/msi/Musete_1.1.0_x64_en-US.msi`
+- **Instaladores generados (`v1.1.1`):**
+  - `src-tauri/target/release/bundle/nsis/Musete_1.1.1_x64-setup.exe`
+  - `src-tauri/target/release/bundle/msi/Musete_1.1.1_x64_en-US.msi`
 
 ---
 
@@ -99,7 +99,7 @@ pnpm exec tauri build
 El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `src-tauri/gen/android/` junto con las *capabilities* móviles (`src-tauri/capabilities/mobile.json`):
 - `AndroidManifest.xml` con todos los permisos requeridos para partidas locales sin Internet (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` para mDNS, `WAKE_LOCK` y `android:usesCleartextTraffic="true"` para WebSockets LAN) y sin `LEANBACK_LAUNCHER` para evitar requisitos de Android TV en Play Store.
 - `BuildTask.kt` adaptado para copiar automáticamente `libmusete_lib.so` a `jniLibs/` en Windows sin exigir privilegios de administrador ni *Modo Desarrollador* para *symlinks*.
-- `app/build.gradle.kts` configurado con `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`, `versionCode = 2` (`1.1.0`), alineación de páginas ELF de 16 KB, símbolos nativos de depuración incrustados en el `.aab` (`scripts/build-android.mjs` activa automáticamente `CARGO_PROFILE_RELEASE_DEBUG=1` y `CARGO_PROFILE_RELEASE_STRIP=none`, mientras Escritorio compila sin símbolos de depuración) y soporte automático de firma de producción mediante `src-tauri/gen/android/keystore.properties` (con respaldo a firma `debug` si aún no se ha generado el keystore local).
+- `app/build.gradle.kts` configurado con `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`, `versionCode = 2` (`1.1.1`), alineación de páginas ELF de 16 KB, símbolos nativos de depuración incrustados en el `.aab` (`scripts/build-android.mjs` activa automáticamente `CARGO_PROFILE_RELEASE_DEBUG=1` y `CARGO_PROFILE_RELEASE_STRIP=none`, mientras Escritorio compila sin símbolos de depuración) y soporte automático de firma de producción mediante `src-tauri/gen/android/keystore.properties` (con respaldo a firma `debug` si aún no se ha generado el keystore local).
 
 > **Importante:** No ejecutes `tauri android init` (sobrescribiría las personalizaciones de `AndroidManifest.xml`, `build.gradle.kts`, `MainActivity.kt` y `BuildTask.kt`).
 
@@ -119,14 +119,14 @@ El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `
    ```bash
    pnpm run build:android-aab
    ```
-   - **Salida AAB:** `src-tauri/gen/android/app/build/outputs/bundle/arm64Release/Musete_1.1.0_android_arm64.aab`
+   - **Salida AAB:** `src-tauri/gen/android/app/build/outputs/bundle/arm64Release/Musete_1.1.1_android_arm64.aab`
    - *(Si solo has cambiado iconos o recursos Android sin tocar código Rust/Web, añade `-- --skip-rust` para reempaquetar rápido.)*
 
 4. **Compilar el `.apk` firmado para instalar directamente en teléfonos (`arm64-v8a`):**
    ```bash
    pnpm run build:android
    ```
-   - **Salida APK:** `src-tauri/gen/android/app/build/outputs/apk/arm64/release/Musete_1.1.0_android_arm64.apk`
+   - **Salida APK:** `src-tauri/gen/android/app/build/outputs/apk/arm64/release/Musete_1.1.1_android_arm64.apk`
 
 5. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
    ```bash
@@ -149,7 +149,7 @@ pnpm exec tauri build
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 pnpm exec tauri build --target universal-apple-darwin --bundles dmg
 ```
-- **Artefactos generados (`v1.1.0`):** `src-tauri/target/universal-apple-darwin/release/bundle/dmg/Musete_1.1.0_universal.dmg` (y `.app` si no se limita a `--bundles dmg`).
+- **Artefactos generados (`v1.1.1`):** `src-tauri/target/universal-apple-darwin/release/bundle/dmg/Musete_1.1.1_universal.dmg` (y `.app` si no se limita a `--bundles dmg`).
 
 #### Linux (`.AppImage`, `.deb` y `.rpm`)
 Desde Linux (o **WSL 2** en Windows) con WebKitGTK 4.1 instalado:
@@ -160,7 +160,7 @@ NO_STRIP=true pnpm exec tauri build --bundles appimage
 # O todos los paquetes (.deb, .rpm y .AppImage):
 NO_STRIP=true pnpm exec tauri build
 ```
-- **Paquetes generados (`v1.1.0`):** `Musete_1.1.0_amd64.AppImage`, `musete_1.1.0_amd64.deb` y `musete-1.1.0-1.x86_64.rpm` en `src-tauri/target/release/bundle/`. *(O `pnpm run build:desktop` para obtener únicamente el binario `src-tauri/target/release/musete`.)*
+- **Paquetes generados (`v1.1.1`):** `Musete_1.1.1_amd64.AppImage`, `musete_1.1.1_amd64.deb` y `musete-1.1.1-1.x86_64.rpm` en `src-tauri/target/release/bundle/`. *(O `pnpm run build:desktop` para obtener únicamente el binario `src-tauri/target/release/musete`.)*
 
 #### iOS (`.ipa` y Xcode)
 En el repositorio solo están preparados los permisos de red local (`src-tauri/Info.ios.plist`) y los 18 iconos en `src-tauri/icons/ios/`; el proyecto Xcode (`src-tauri/gen/apple/`) nunca se ha inicializado. Requiere **macOS**, **Xcode** y **CocoaPods**:
@@ -171,6 +171,39 @@ pnpm exec tauri ios dev
 pnpm exec tauri ios build
 ```
 > **Permisos de Red Local en iOS 14+:** Asegúrate de copiar las claves `NSLocalNetworkUsageDescription`, `NSBonjourServices` (`_musete._tcp`) y `NSAllowsLocalNetworking` desde `src-tauri/Info.ios.plist` al `Info.plist` generado en `src-tauri/gen/apple/` antes de firmar y desplegar.
+
+---
+
+### 3.5 Compilación con Herramientas Debug (*Opt-In*)
+
+Las herramientas debug de partida (botón rojo `DBG` en la esquina inferior izquierda con edición de cartas, forzado de acciones por asiento, asignación de puntos y ajuste de juegos/vacas) **solo se incluyen** si compilas expresamente con `VITE_MUSETE_DEBUG=true` mediante los scripts dedicados. En todos los builds normales (`build:web`, `build:desktop`, `build:android`, `build:android-aab`), en GitHub Pages y en GitHub Actions, Vite/Rollup elimina físicamente el código debug del bundle final (*tree-shaking*).
+
+```bash
+# Servidor local Vite con herramientas debug:
+pnpm run dev:debug
+
+# Bundle Web con herramientas debug (apps/client-ui/dist/):
+pnpm run build:web:debug
+
+# Ejecutable portable de Escritorio con herramientas debug — Windows, Linux y macOS
+# (perfil Cargo debug + símbolos completos + sourcemaps):
+pnpm run build:desktop:debug
+# -> Windows: src-tauri/target/debug/Musete_1.1.1_windows_x64_DEBUG.exe
+# -> Linux:   src-tauri/target/debug/Musete_1.1.1_linux_x64_DEBUG
+# -> macOS:   src-tauri/target/debug/Musete_1.1.1_macos_arm64_DEBUG (o x64)
+
+# Paquetes/instaladores de Escritorio en perfil debug (.AppImage/.dmg/NSIS en target/debug/bundle/):
+node scripts/build-debug.mjs --desktop-bundle
+
+# APK de Android con herramientas debug (variante Gradle arm64Debug + símbolos nativos sin strip, nunca .aab):
+pnpm run build:android:debug
+# -> src-tauri/gen/android/app/build/outputs/apk/arm64/debug/Musete_1.1.1_android_arm64_DEBUG.apk
+
+# iOS con herramientas debug (requiere macOS + Xcode; compila perfil debug de Cargo y Xcode Debug):
+pnpm run build:ios:debug
+```
+
+> **Salvaguarda de Play Store:** `scripts/build-android.mjs` bloquea y aborta cualquier intento de generar un paquete `.aab` si `VITE_MUSETE_DEBUG=true` está activo.
 
 ---
 

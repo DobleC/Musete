@@ -99,26 +99,18 @@ function renderCoinFormation(
 ): React.ReactNode {
   const rows = getCoinRowDistribution(count);
   const enteringWithdrawn = Boolean(kind === "silver" && transition?.enteringWithdrawn);
-  const fullSweep = Boolean(
-    !enteringWithdrawn &&
-      transition &&
-      transition.exchangedForFive &&
-      transition.nextCount >= transition.prevCount
-  );
   const keptCount = enteringWithdrawn
     ? count
     : transition
-      ? fullSweep
-        ? 0
-        : Math.min(transition.prevCount, count)
+      ? Math.min(transition.prevCount, count)
       : count;
 
   const removedIndices = enteringWithdrawn
     ? Array.from({ length: count }, (_, i) => i)
     : transition
       ? Array.from(
-          { length: Math.max(0, transition.prevCount - (fullSweep ? 0 : count)) },
-          (_, i) => (fullSweep ? 0 : count) + i
+          { length: Math.max(0, transition.prevCount - count) },
+          (_, i) => count + i
         )
       : [];
 
@@ -228,8 +220,7 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
 
   if (
     prevRef.current.count !== effectiveCount ||
-    prevRef.current.withdrawn !== amarracosWithdrawn ||
-    (!isSilver && prevRef.current.fiveBuckets < fiveBuckets && prevRef.current.count > 0)
+    prevRef.current.withdrawn !== amarracosWithdrawn
   ) {
     const prev = prevRef.current;
     const nextSeq = prev.seq + 1;
@@ -244,6 +235,8 @@ export const TableCoinCluster: React.FC<TableCoinClusterProps> = ({
         ? null
         : { id: nextSeq, prevCount: prev.count, nextCount: effectiveCount, exchangedForFive, enteringWithdrawn }
     );
+  } else if (prevRef.current.fiveBuckets !== fiveBuckets) {
+    prevRef.current = { ...prevRef.current, fiveBuckets };
   }
 
   const placeDurationSec =
