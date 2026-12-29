@@ -195,6 +195,45 @@
   padding-bottom: calc(1rem + var(--safe-bottom));
 }
 
+/* Barra de acciones de escritorio: mantiene 58px en ventanas compactas (<= 820px)
+   y escala suavemente en pantalla completa o monitores altos sin recorte. */
+.desktop-action-bar {
+  min-height: clamp(58px, calc(58px + (100vh - 820px) * 0.085), 84px);
+  min-height: clamp(58px, calc(58px + (100dvh - 820px) * 0.085), 84px);
+  padding-inline: clamp(14px, calc(14px + (100vh - 820px) * 0.035), 24px);
+  padding-inline: clamp(14px, calc(14px + (100dvh - 820px) * 0.035), 24px);
+  padding-block: clamp(6px, calc(6px + (100vh - 820px) * 0.027), 14px);
+  padding-block: clamp(6px, calc(6px + (100dvh - 820px) * 0.027), 14px);
+  font-size: clamp(0.875rem, calc(0.875rem + (100vh - 820px) * 0.008), 1.0625rem);
+  font-size: clamp(0.875rem, calc(0.875rem + (100dvh - 820px) * 0.008), 1.0625rem);
+}
+
+.desktop-action-bar .desktop-action-bar-caption {
+  font-size: clamp(0.875rem, calc(0.875rem + (100vh - 820px) * 0.008), 1.0625rem);
+  font-size: clamp(0.875rem, calc(0.875rem + (100dvh - 820px) * 0.008), 1.0625rem);
+}
+
+.desktop-action-bar button {
+  min-height: clamp(44px, calc(44px + (100vh - 820px) * 0.035), 54px);
+  min-height: clamp(44px, calc(44px + (100dvh - 820px) * 0.035), 54px);
+  min-width: clamp(44px, calc(44px + (100vh - 820px) * 0.035), 54px);
+  min-width: clamp(44px, calc(44px + (100dvh - 820px) * 0.035), 54px);
+  font-size: clamp(0.9375rem, calc(0.9375rem + (100vh - 820px) * 0.006), 1.0625rem);
+  font-size: clamp(0.9375rem, calc(0.9375rem + (100dvh - 820px) * 0.006), 1.0625rem);
+}
+
+.desktop-action-bar [data-testid="bet-stepper"] {
+  grid-template-columns: repeat(5, clamp(44px, calc(44px + (100vh - 820px) * 0.035), 54px)) minmax(0, 1fr);
+  grid-template-columns: repeat(5, clamp(44px, calc(44px + (100dvh - 820px) * 0.035), 54px)) minmax(0, 1fr);
+}
+
+.desktop-action-bar [data-testid="bet-stepper"] > button:not(:last-child) {
+  width: 100%;
+  height: clamp(44px, calc(44px + (100vh - 820px) * 0.035), 54px);
+  height: clamp(44px, calc(44px + (100dvh - 820px) * 0.035), 54px);
+  padding-inline: 0;
+}
+
 @media (min-width: 640px) {
   .safe-menu-screen {
     padding-top: calc(2rem + var(--safe-top));

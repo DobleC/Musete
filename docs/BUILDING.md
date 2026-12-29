@@ -94,12 +94,12 @@ pnpm exec tauri build
 
 ---
 
-### 3.3 Móvil — Android (`.apk` y `.aab` para Google Play)
+### 3.3 Móvil — Android (`.apk`)
 
 El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `src-tauri/gen/android/` junto con las *capabilities* móviles (`src-tauri/capabilities/mobile.json`):
-- `AndroidManifest.xml` con todos los permisos requeridos para partidas locales sin Internet (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` para mDNS, `WAKE_LOCK` y `android:usesCleartextTraffic="true"` para WebSockets LAN) y sin `LEANBACK_LAUNCHER` para evitar requisitos de Android TV en Play Store.
+- `AndroidManifest.xml` con todos los permisos requeridos para partidas locales sin Internet (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` para mDNS, `WAKE_LOCK` y `android:usesCleartextTraffic="true"` para WebSockets LAN) y sin `LEANBACK_LAUNCHER` para evitar requisitos de Android TV.
 - `BuildTask.kt` adaptado para copiar automáticamente `libmusete_lib.so` a `jniLibs/` en Windows sin exigir privilegios de administrador ni *Modo Desarrollador* para *symlinks*.
-- `app/build.gradle.kts` configurado con `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`, `versionCode = 2` (`1.1.1`), alineación de páginas ELF de 16 KB, símbolos nativos de depuración incrustados en el `.aab` (`scripts/build-android.mjs` activa automáticamente `CARGO_PROFILE_RELEASE_DEBUG=1` y `CARGO_PROFILE_RELEASE_STRIP=none`, mientras Escritorio compila sin símbolos de depuración) y soporte automático de firma de producción mediante `src-tauri/gen/android/keystore.properties` (con respaldo a firma `debug` si aún no se ha generado el keystore local).
+- `app/build.gradle.kts` configurado con `minSdk = 24`, `targetSdk = 36`, `compileSdk = 36`, `versionCode = 2` (`1.1.1`), alineación de páginas ELF de 16 KB y soporte automático de firma de producción mediante `src-tauri/gen/android/keystore.properties` (con respaldo a firma `debug` si aún no se ha generado el keystore local).
 
 > **Importante:** No ejecutes `tauri android init` (sobrescribiría las personalizaciones de `AndroidManifest.xml`, `build.gradle.kts`, `MainActivity.kt` y `BuildTask.kt`).
 
@@ -115,20 +115,14 @@ El repositorio incluye ya generado y preconfigurado todo el proyecto Gradle en `
    ```
    Crea `src-tauri/gen/android/upload-keystore.jks` y `src-tauri/gen/android/keystore.properties` (ambos excluidos de Git en `.gitignore`). Haz una copia de seguridad segura de ambos archivos fuera del ordenador.
 
-3. **Compilar el paquete oficial `.aab` (Android App Bundle) firmado para Google Play Console:**
-   ```bash
-   pnpm run build:android-aab
-   ```
-   - **Salida AAB:** `src-tauri/gen/android/app/build/outputs/bundle/arm64Release/Musete_1.1.1_android_arm64.aab`
-   - *(Si solo has cambiado iconos o recursos Android sin tocar código Rust/Web, añade `-- --skip-rust` para reempaquetar rápido.)*
-
-4. **Compilar el `.apk` firmado para instalar directamente en teléfonos (`arm64-v8a`):**
+3. **Compilar el `.apk` firmado para instalar directamente en teléfonos (`arm64-v8a`):**
    ```bash
    pnpm run build:android
    ```
    - **Salida APK:** `src-tauri/gen/android/app/build/outputs/apk/arm64/release/Musete_1.1.1_android_arm64.apk`
+   - *(Si solo has cambiado iconos o recursos Android sin tocar código Rust/Web, añade `-- --skip-rust` para reempaquetar rápido.)*
 
-5. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
+4. **Ejecutar en dispositivo físico o emulador en modo desarrollo:**
    ```bash
    pnpm exec tauri android dev
    ```
@@ -176,7 +170,7 @@ pnpm exec tauri ios build
 
 ### 3.5 Compilación con Herramientas Debug (*Opt-In*)
 
-Las herramientas debug de partida (botón rojo `DBG` en la esquina inferior izquierda con edición de cartas, forzado de acciones por asiento, asignación de puntos y ajuste de juegos/vacas) **solo se incluyen** si compilas expresamente con `VITE_MUSETE_DEBUG=true` mediante los scripts dedicados. En todos los builds normales (`build:web`, `build:desktop`, `build:android`, `build:android-aab`), en GitHub Pages y en GitHub Actions, Vite/Rollup elimina físicamente el código debug del bundle final (*tree-shaking*).
+Las herramientas debug de partida (botón rojo `DBG` en la esquina inferior izquierda con edición de cartas, forzado de acciones por asiento, asignación de puntos y ajuste de juegos/vacas) **solo se incluyen** si compilas expresamente con `VITE_MUSETE_DEBUG=true` mediante los scripts dedicados. En todos los builds normales (`build:web`, `build:desktop`, `build:android`), en GitHub Pages y en GitHub Actions, Vite/Rollup elimina físicamente el código debug del bundle final (*tree-shaking*).
 
 ```bash
 # Servidor local Vite con herramientas debug:
@@ -195,15 +189,13 @@ pnpm run build:desktop:debug
 # Paquetes/instaladores de Escritorio en perfil debug (.AppImage/.dmg/NSIS en target/debug/bundle/):
 node scripts/build-debug.mjs --desktop-bundle
 
-# APK de Android con herramientas debug (variante Gradle arm64Debug + símbolos nativos sin strip, nunca .aab):
+# APK de Android con herramientas debug (variante Gradle arm64Debug + símbolos nativos sin strip):
 pnpm run build:android:debug
 # -> src-tauri/gen/android/app/build/outputs/apk/arm64/debug/Musete_1.1.1_android_arm64_DEBUG.apk
 
 # iOS con herramientas debug (requiere macOS + Xcode; compila perfil debug de Cargo y Xcode Debug):
 pnpm run build:ios:debug
 ```
-
-> **Salvaguarda de Play Store:** `scripts/build-android.mjs` bloquea y aborta cualquier intento de generar un paquete `.aab` si `VITE_MUSETE_DEBUG=true` está activo.
 
 ---
 

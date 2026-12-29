@@ -29,7 +29,7 @@ export interface BettingActionBarProps {
 
 /**
  * Barra inferior del pulgar compactada (-46% respecto a los 116px anteriores):
- * 62px fijos en Portrait (60px en Landscape, 58px en Desktop) sin saltos verticales.
+ * 62px fijos en Portrait, 60px en Landscape y 58px->84px fluidos en Desktop.
  */
 export function BettingActionBar({
   phase,
@@ -62,7 +62,7 @@ export function BettingActionBar({
     ? "h-[62px] shrink-0 px-2 py-1.5"
     : isLandscape
       ? "h-[60px] shrink-0 px-2 py-1.5"
-      : "min-h-[58px] shrink-0 px-3.5 py-1.5";
+      : "desktop-action-bar shrink-0";
 
   if (
     phase === "HAND_SHOWDOWN" ||
@@ -154,7 +154,7 @@ export function BettingActionBar({
       <div
         className={
           isDesktop
-            ? "flex items-center gap-2.5 text-sm font-bold leading-none text-brass-300"
+            ? "desktop-action-bar-caption flex items-center gap-2.5 text-sm font-bold leading-none text-brass-300"
             : "sr-only"
         }
       >

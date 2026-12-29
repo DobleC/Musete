@@ -109,7 +109,6 @@ pnpm exec tauri dev
 pnpm run build:web           # Build Web/PWA offline (apps/client-ui/dist/, preview en :6498)
 pnpm run build:desktop       # Ejecutable nativo portable (Windows: musete.exe)
 pnpm run build:android       # APK firmado arm64-v8a (API 36)
-pnpm run build:android-aab   # AAB firmado para Google Play Console
 pnpm run check:governance    # Límites <= 280 líneas + ESLint + empaquetado + auditor Anti-IA
 pnpm run typecheck           # TypeScript estricto en todo el monorepo
 pnpm test                    # Tests unitarios y de integración (Vitest)
